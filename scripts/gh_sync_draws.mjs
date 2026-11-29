@@ -179,7 +179,7 @@ settled.forEach((r, i) => {
 for (const app of dueApps) {
   const filePath = path.join(ROOT, app.file);
 
-  // ---- 1) 取数结果：成功的都留下（第一个作为写入依据，其余用于交叉校验）----
+  // ---- 1) 取数结果：成功的都留下（最新期号最大者作为写入依据，其余用于交叉校验）----
   const results = fetched.get(app.name);
 
   const ok = results.filter(r => r.items);
@@ -194,7 +194,8 @@ for (const app of dueApps) {
   }
 
   // ---- 2) 交叉校验：多源同时可用时，对相同期号逐位比对，任何不一致都放弃写入 ----
-  const primary = ok[0];
+  // 最快源优先：慢源未更新不阻塞新期写入；期号并列时保持源顺序（乐彩在前）。
+  const primary = ok.reduce((a, b) => (Number(latest(b.items).issue) > Number(latest(a.items).issue) ? b : a));
   const items = primary.items;
   if (ok.length > 1) {
     const base = new Map(items.map(d => [d.issue, `${d.d1}${d.d2}${d.d3}`]));
