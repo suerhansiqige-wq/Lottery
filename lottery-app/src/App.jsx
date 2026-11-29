@@ -445,6 +445,12 @@ function App() {
     setZhiXuanGaoBeiZuLiu(numbers);
   }, []);
 
+  // 投注策略新增框号码（保本投注 ∪ 综合滤直选高倍，从 FullDataTable 计算结果中获取）
+  const [strategyExtraNumbers, setStrategyExtraNumbers] = useState([]);
+  const handleStrategyExtraNumbersChange = useCallback((numbers) => {
+    setStrategyExtraNumbers(numbers);
+  }, []);
+
   // ============================================================
   // 【算法锁定】分解容错计算（候选集 = 直选高倍组六号码池）
   // ============================================================
@@ -991,6 +997,7 @@ return (
             onZhiXuanGaoBeiChange={(v) => setZhiXuanGaoBeiText(nextIssue, v)}
             wuRongCuoNumbers={wuRongCuoNumbers}
             onZhiXuanGaoBeiZuLiuChange={handleZhiXuanGaoBeiZuLiuChange}
+            onStrategyExtraNumbersChange={handleStrategyExtraNumbersChange}
           />
         </main>
       </div>
@@ -1005,6 +1012,7 @@ return (
           onDecompSubmit={onDecompSubmit}
           submitFlash={submitFlash}
           wuRongCuoNumbers={wuRongCuoNumbers}
+          strategyExtraNumbers={strategyExtraNumbers}
         />
       </div>
 

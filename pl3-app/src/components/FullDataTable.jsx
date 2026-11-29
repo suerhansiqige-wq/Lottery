@@ -786,6 +786,8 @@ function FullDataTable({
   wuRongCuoNumbers = [],
   // 直选高倍组六号码回调（用于分解容错模块）
   onZhiXuanGaoBeiZuLiuChange,
+  // 投注策略新增框号码回调（保本投注 ∪ 综合滤直选高倍）
+  onStrategyExtraNumbersChange,
 }) {
 
   const displayData = data.slice(-showCount)
@@ -1216,6 +1218,15 @@ function FullDataTable({
     return jiaoJi.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
 
+  // 投注策略新增框：保本投注号码 ∪（综合列 滤除 直选高倍列号码）
+  const tailStrategyExtraNumbers = useMemo(() => {
+    const zu3 = tailZhiXuanGaoBeiNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
+    const baoBen = [...zu3, ...tailWuRongCuoNumbers, ...BAOZI_NUMS, ...tailRongCuo1JiaoJi];
+    const gaoBeiSet = new Set(tailZhiXuanGaoBeiNumbers);
+    const zongHeDiff = computeZongHeNumbers(appNextIssue).filter(n => !gaoBeiSet.has(n));
+    return [...new Set([...baoBen, ...zongHeDiff])].sort();
+  }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiNumbers, tailWuRongCuoNumbers, tailRongCuo1JiaoJi]);
+
   // 容错1~8号码去掉容错1交集，用于组三直选框
   const tailRongCuo1to8MinusJiaoJi = useMemo(() => {
     // 计算智取容错1~8
@@ -1253,6 +1264,13 @@ function FullDataTable({
       onZhiXuanGaoBeiZuLiuChange(tailZhiXuanGaoBeiZuLiu);
     }
   }, [tailZhiXuanGaoBeiZuLiu, onZhiXuanGaoBeiZuLiuChange]);
+
+  // 通知父组件投注策略新增框号码变化
+  useEffect(() => {
+    if (onStrategyExtraNumbersChange) {
+      onStrategyExtraNumbersChange(tailStrategyExtraNumbers);
+    }
+  }, [tailStrategyExtraNumbers, onStrategyExtraNumbersChange]);
 
   const renderAddSubProCell = (issue, index) => {
     if (!SHOW_ADDSUB_PRO_COL) return null;

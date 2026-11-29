@@ -355,7 +355,7 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
 }
 
 /** 投注策略：容错1原样 + 智3博3交集 + 8滤3剩余 + 2滤双方1，各格独立复制 */
-function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult }) {
+function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [] }) {
   const sameIssue = !!decompIssue && decompIssue === bozhongIssue;
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
@@ -383,12 +383,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: '博众容错2滤博众容错1、智取容错1', ...diff(bzL[1].numbers, bzL[0].numbers, zqL[0].numbers), accent: '#1565c0' },
     ];
     const row2 = [
+      { label: '保本加综合滤直选高倍', ...stat(strategyExtraNumbers), accent: '#c62828' },
       { label: '智取容错3交博众容错3', ...inter(zqL[2].numbers, bzL[2].numbers), accent: '#1565c0' },
       { label: '智取容错8滤智取容错3', ...diff(zqL[7].numbers, zqL[2].numbers), accent: ACCENT.zq.head },
       { label: '博众容错8滤博众容错3', ...diff(bzL[7].numbers, bzL[2].numbers), accent: ACCENT.bz.head },
     ];
     return { row1, row2 };
-  }, [ready, sameIssue, decompResult, bozhongResult]);
+  }, [ready, sameIssue, decompResult, bozhongResult, strategyExtraNumbers]);
 
   return (
     <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
@@ -409,7 +410,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} />
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map(cell => (
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} />
               ))}
@@ -433,6 +434,7 @@ export default function DecompRongCuoPanel({
   onDecompSubmit,
   submitFlash,
   wuRongCuoNumbers = [],
+  strategyExtraNumbers = [],
 }) {
   // 无容错号码只进「保本投注」框：从两套结果的容错1~8 / 交集 / 合并频次中剔除
   const wuSet = useMemo(() => new Set(wuRongCuoNumbers), [wuRongCuoNumbers]);
@@ -458,6 +460,7 @@ export default function DecompRongCuoPanel({
         bozhongIssue={bozhongIssue}
         decompResult={zq}
         bozhongResult={bz}
+        strategyExtraNumbers={strategyExtraNumbers}
       />
       {/* 智取（黄）与博众（绿）并排等高贴边 */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
