@@ -1020,10 +1020,10 @@ function FullDataTable({
   // 列口径 = 两框合并 − 10豹子：基础池并入无容错（保本框里有、列里也必须有），
   // 豹子只留在保本框（列里剔除），保证 直选高倍列 = 直选高倍框 + 保本框 − 10豹子
   const tailZhiXuanGaoBeiNumbers = useMemo(() => {
-    return [...new Set([...tailZhiXuanGaoBeiBase, ...tailWuRongCuo])]
+    return [...new Set([...tailZhiXuanGaoBeiBase, ...tailWuRongCuoNumbers])]
       .filter(n => !BAOZI_NUMS.includes(n))
       .sort();
-  }, [tailZhiXuanGaoBeiBase, tailWuRongCuo]);
+  }, [tailZhiXuanGaoBeiBase, tailWuRongCuoNumbers]);
 
   // 容错1交集（智取容错1 ∩ 博众容错1），用于从直选高倍中剔除
   const tailRongCuo1JiaoJi = useMemo(() => {
