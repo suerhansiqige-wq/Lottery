@@ -16,7 +16,7 @@
 //   现每彩种 4 源：乐彩网 / 博众网 / 500彩票网 / 彩吧，全部非官方。
 //   两个应用共8条取数线并行发起（Promise.allSettled），单源20秒超时，互不拖累。
 // 【2026-11-28 时刻表】云端以 --scheduled 运行时按时刻表轮流抓取：
-//   福彩3D 北京 21:19 起每 2 分钟（奇数分），排列三 21:28 起每 2 分钟（偶数分），
+//   福彩3D 北京 21:25 起每 2 分钟（奇数分），排列三 21:40 起每 2 分钟（偶数分），
 //   两彩种逐分轮流、互不同时，直到北京 00:10 收工。
 //   本机手动运行不带 --scheduled，两彩种都抓，不受时刻表限制。
 // 各源实测返回的期号与号码逐位一致（26318：福彩3D=226、排列三=504）。
@@ -94,10 +94,10 @@ const APPS = [
   {
     name: '福彩3D',
     file: 'lottery-app/src/data/lotteryData.js',
-    startOffset: 19, // 北京 21:19 起，每 2 分钟（奇数分）
+    startOffset: 25, // 北京 21:25 起，每 2 分钟（奇数分）
     sources: [
-      { label: '乐彩网', parser: 'lecai', url: 'https://data.17500.cn/3d_desc.txt' },
       { label: '博众网', parser: 'bzsoft', encoding: 'gbk', url: 'https://www.bzsoft.com.cn/chart/tb_fbt.asp?qs=30&cz=1' },
+      { label: '乐彩网', parser: 'lecai', url: 'https://data.17500.cn/3d_desc.txt' },
       { label: '500彩票网', parser: 'chart500', url: 'https://datachart.500.com/sd/zoushi/newinc/jbzs.php?expect=30' },
       { label: '彩吧', fetcher: caibaFetcher('3d'), url: 'https://www.55125.cn/kaijiang/3d/' },
     ],
@@ -105,10 +105,10 @@ const APPS = [
   {
     name: '排列三',
     file: 'pl3-app/src/data/lotteryData.js',
-    startOffset: 28, // 北京 21:28 起，每 2 分钟（偶数分）
+    startOffset: 40, // 北京 21:40 起，每 2 分钟（偶数分）
     sources: [
-      { label: '乐彩网', parser: 'lecai', url: 'https://data.17500.cn/pl32_desc.txt' },
       { label: '博众网', parser: 'bzsoft', encoding: 'gbk', url: 'https://www.bzsoft.com.cn/chart/tb_fbt.asp?qs=30&cz=2' },
+      { label: '乐彩网', parser: 'lecai', url: 'https://data.17500.cn/pl32_desc.txt' },
       { label: '500彩票网', parser: 'chart500', url: 'https://datachart.500.com/pls/zoushi/newinc/jbzs.php?expect=30' },
       { label: '彩吧', fetcher: caibaFetcher('p3'), url: 'https://www.55125.cn/kaijiang/p3/' },
     ],
@@ -116,17 +116,25 @@ const APPS = [
 ];
 
 // ---------------- 时刻表闸门（仅云端 --scheduled 模式生效） ----------------
-// 以“北京 21:00 之后过了多少分钟”计：福彩3D 从第 19 分钟起每逢奇数分钟抓取，
-// 排列三从第 28 分钟起每逢偶数分钟抓取，第 190 分钟（北京 00:10）后收工。
+// 以“北京 21:00 之后过了多少分钟”计：福彩3D 从第 25 分钟起每逢奇数分钟抓取，
+// 排列三从第 40 分钟起每逢偶数分钟抓取，第 190 分钟（北京 00:10）后收工。
+// 已保存闸门：sync_state.json 记录各彩种最近一次保存的北京日期，
+// 今日已保存的彩种当天不再轮巡（状态随数据提交入库，云端每轮可读）。
 const SCHEDULED = process.argv.includes('--scheduled');
 const bjNow = new Date(Date.now() + 8 * 3600e3);
+const todayBJ = bjNow.toISOString().slice(0, 10);
+const STATE_FILE = path.join(ROOT, 'scripts', 'sync_state.json');
+let syncState = {};
+try { syncState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')); } catch { /* 无记录视为未保存 */ }
+let stateDirty = false;
+const savedToday = (app) => (syncState[app.name] || {}).date === todayBJ;
 const minsSince21 = ((bjNow.getUTCHours() * 60 + bjNow.getUTCMinutes()) - 21 * 60 + 1440) % 1440;
-const isDue = (app) => minsSince21 >= app.startOffset && minsSince21 <= 190 && (minsSince21 - app.startOffset) % 2 === 0;
+const isDue = (app) => !savedToday(app) && minsSince21 >= app.startOffset && minsSince21 <= 190 && (minsSince21 - app.startOffset) % 2 === 0;
 const dueApps = SCHEDULED ? APPS.filter(isDue) : APPS;
 if (SCHEDULED) {
   const hh = String(bjNow.getUTCHours()).padStart(2, '0');
   const mm = String(bjNow.getUTCMinutes()).padStart(2, '0');
-  APPS.forEach(a => console.log(`[时刻表] 北京 ${hh}:${mm} ${a.name} ${isDue(a) ? '轮到抓取' : '未到抓取时刻，跳过'}`));
+  APPS.forEach(a => console.log(`[时刻表] 北京 ${hh}:${mm} ${a.name} ${savedToday(a) ? '今日已保存，跳过' : isDue(a) ? '轮到抓取' : '未到抓取时刻，跳过'}`));
   if (dueApps.length === 0) {
     console.log('[时刻表] 本轮没有彩种轮到抓取，直接结束');
     process.exit(0);
@@ -288,6 +296,8 @@ for (const app of dueApps) {
     const updated = content.substring(0, pos).trimEnd() + '\n' + entries + '\n' + content.substring(pos);
     fs.writeFileSync(filePath, updated, 'utf-8');
     console.log(`[${app.name}] 新增 ${fresh.length} 期：${fresh.map(fmt).join(' ')}`);
+    syncState[app.name] = { date: todayBJ, issue: fresh[fresh.length - 1].issue };
+    stateDirty = true;
 
     // ---- 4) 同步更新 lotteryDataOptimized.js（紧凑格式）----
     const optimizedFilePath = filePath.replace('lotteryData.js', 'lotteryDataOptimized.js');
@@ -325,6 +335,11 @@ for (const app of dueApps) {
     console.log(`[${app.name}] 同步失败：${err.message}`);
     problems.push(`${app.name} 同步异常：${err.message}`);
   }
+}
+
+if (stateDirty) {
+  fs.writeFileSync(STATE_FILE, JSON.stringify(syncState, null, 2) + '\n', 'utf-8');
+  console.log('[状态] 今日保存进度已记录，后续轮次不再轮巡已保存彩种');
 }
 
 if (degraded.length > 0) {

@@ -5,7 +5,7 @@ on:
     # ⚠ GitHub Actions 的 cron 只认 UTC（北京 = UTC + 8），且最小粒度 5 分钟、实测严重延迟，
     #   因此 cron 只作点火种子与断链兜底，真正的节奏由下方「1 分钟自接力链」维持。
     # 抓取时刻表（脚本 --scheduled 内置）：
-    #   福彩3D 北京 21:19 起每 2 分钟（奇数分），排列三 21:28 起每 2 分钟（偶数分），
+    #   福彩3D 北京 21:25 起每 2 分钟（奇数分），排列三 21:40 起每 2 分钟（偶数分），
     #   两彩种逐分轮流，北京 00:10 收工。
     - cron: '15,45 13-15 * * *'                # 北京 21:15/21:45、22:15/22:45、23:15/23:45 点火/断链兜底
     - cron: '5 16 * * *'                       # 北京 00:05 末班兜底
@@ -22,6 +22,7 @@ on:
       - 'lottery-app/src/data/lotteryDataOptimized.js'
       - 'pl3-app/src/data/lotteryData.js'
       - 'pl3-app/src/data/lotteryDataOptimized.js'
+      - 'scripts/sync_state.json'
 
 # contents: write      —— 允许把新开奖数据提交回仓库
 # pages: write + id-token: write —— 允许在**同一次运行内**直接构建并发布 Pages。
@@ -81,7 +82,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lottery-app/src/data/lotteryData.js lottery-app/src/data/lotteryDataOptimized.js pl3-app/src/data/lotteryData.js pl3-app/src/data/lotteryDataOptimized.js
+          git add lottery-app/src/data/lotteryData.js lottery-app/src/data/lotteryDataOptimized.js pl3-app/src/data/lotteryData.js pl3-app/src/data/lotteryDataOptimized.js scripts/sync_state.json
           if git diff --cached --quiet; then
             echo "无新开奖数据，不提交"
             echo "data_changed=false" >> "$GITHUB_OUTPUT"
@@ -97,7 +98,7 @@ jobs:
       # 【为什么】schedule 实测会延迟数小时甚至整天不触发，云端不能只靠 cron。
       #   本步在每次运行结束前（无论取数成败）用 GITHUB_TOKEN 触发下一次 workflow_dispatch，
       #   形成 1 分钟一环的自接力链；cron 只作为点火种子与断链兜底。
-      #   每轮由脚本时刻表决定抓谁：奇数分福彩3D（21:19 起）、偶数分排列三（21:28 起），
+      #   每轮由脚本时刻表决定抓谁：奇数分福彩3D（21:25 起）、偶数分排列三（21:40 起），
       #   各自 2 分钟一轮、逐分轮流，北京 00:10 收工。
       #   接力窗口 UTC 13:15~16:12（北京 21:15~次日 00:12），窗口外不接力，链自然终止。
       #   已有其他排队/运行中的同步时不重复点火，保持单链、防止链数倍增。
