@@ -992,13 +992,13 @@ function FullDataTable({
       .sort();
   };
 
-  // 下期直选高倍列候选池
-  const tailZhiXuanGaoBeiNumbers = useMemo(() => computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length), [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
+  // 下期直选高倍列候选池（基础池：4列交集剔3列）
+  const tailZhiXuanGaoBeiBase = useMemo(() => computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length), [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
 
   // 直选高倍组六号码（排除组三，用于分解容错模块）
   const tailZhiXuanGaoBeiZuLiu = useMemo(() => {
-    return tailZhiXuanGaoBeiNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
-  }, [tailZhiXuanGaoBeiNumbers]);
+    return tailZhiXuanGaoBeiBase.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
+  }, [tailZhiXuanGaoBeiBase]);
 
   // 无容错号码（从直选高倍组六号码分解而来）
   const tailWuRongCuoNumbers = useMemo(() => {
@@ -1016,6 +1016,14 @@ function FullDataTable({
     const allNumbers = [...new Set([...decompWuRongCuo, ...bozhongWuRongCuo])];
     return allNumbers.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
+
+  // 列口径 = 两框合并 − 10豹子：基础池并入无容错（保本框里有、列里也必须有），
+  // 豹子只留在保本框（列里剔除），保证 直选高倍列 = 直选高倍框 + 保本框 − 10豹子
+  const tailZhiXuanGaoBeiNumbers = useMemo(() => {
+    return [...new Set([...tailZhiXuanGaoBeiBase, ...tailWuRongCuo])]
+      .filter(n => !BAOZI_NUMS.includes(n))
+      .sort();
+  }, [tailZhiXuanGaoBeiBase, tailWuRongCuo]);
 
   // 容错1交集（智取容错1 ∩ 博众容错1），用于从直选高倍中剔除
   const tailRongCuo1JiaoJi = useMemo(() => {
@@ -1686,7 +1694,7 @@ function FullDataTable({
                   })()}
                   {/* 直选高倍 - 预留行：下期直选高倍注数（尚未开奖，无对错） */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && (() => {
-                    const filtered = computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length);
+                    const filtered = tailZhiXuanGaoBeiNumbers;
                     return (
                       <td key="zhixuanggNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
@@ -1707,7 +1715,7 @@ function FullDataTable({
           <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <ZhiXuanGaoBeiModule
               issue={selfPickIssue}
-              reservedNumbers={tailZhiXuanGaoBeiNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n))}
+              reservedNumbers={tailZhiXuanGaoBeiNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n) && !tailWuRongCuoNumbers.includes(n))}
             />
             <BaoBenTouZhuModule
               issue={selfPickIssue}
