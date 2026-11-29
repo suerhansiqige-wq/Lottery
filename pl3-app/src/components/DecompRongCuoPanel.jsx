@@ -378,14 +378,14 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     };
     const row1 = [
       { ...zqL[0], label: '智取容错1', accent: ACCENT.zq.head },
-      { label: '智取容错3交博众容错3', ...inter(zqL[2].numbers, bzL[2].numbers), accent: '#1565c0' },
       { ...bzL[0], label: '博众容错1', accent: ACCENT.bz.head },
-      { label: '智取容错8滤智取容错3', ...diff(zqL[7].numbers, zqL[2].numbers), accent: ACCENT.zq.head },
-      { label: '博众容错8滤博众容错3', ...diff(bzL[7].numbers, bzL[2].numbers), accent: ACCENT.bz.head },
-    ];
-    const row2 = [
       { label: '智取容错2滤智取容错1、博众容错1', ...diff(zqL[1].numbers, zqL[0].numbers, bzL[0].numbers), accent: '#1565c0' },
       { label: '博众容错2滤博众容错1、智取容错1', ...diff(bzL[1].numbers, bzL[0].numbers, zqL[0].numbers), accent: '#1565c0' },
+    ];
+    const row2 = [
+      { label: '智取容错3交博众容错3', ...inter(zqL[2].numbers, bzL[2].numbers), accent: '#1565c0' },
+      { label: '智取容错8滤智取容错3', ...diff(zqL[7].numbers, zqL[2].numbers), accent: ACCENT.zq.head },
+      { label: '博众容错8滤博众容错3', ...diff(bzL[7].numbers, bzL[2].numbers), accent: ACCENT.bz.head },
     ];
     return { row1, row2 };
   }, [ready, sameIssue, decompResult, bozhongResult]);
@@ -404,12 +404,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {cells ? (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row1.map(cell => (
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} />
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
               {cells.row2.map(cell => (
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} />
               ))}
