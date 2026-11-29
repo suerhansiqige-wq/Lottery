@@ -7792,6 +7792,7 @@ export const lotteryData = [
   { issue: '26316', d1: 1, d2: 4, d3: 0 },
   { issue: '26317', d1: 5, d2: 5, d3: 3 },
   { issue: '26318', d1: 5, d2: 0, d3: 4 },
+  { issue: '26319', d1: 9, d2: 7, d3: 2 },
 ];
 export function enrichData(data) {
   // 优化版本：一次性计算所有trackGroups，避免O(n²)复杂度
