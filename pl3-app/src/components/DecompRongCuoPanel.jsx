@@ -399,10 +399,16 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         padding: '6px 10px', background: '#1565c0', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
-        <span style={{ fontSize: 15, fontWeight: 800 }}>投注策略</span>
-        <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.95 }}>
-          {sameIssue ? `${decompIssue} 期` : '目标期不一致'} · 原样 + 交集 + 滤除剩余
-        </span>
+        {twoCol ? (
+          <span style={{ fontSize: 22, fontWeight: 900, width: '100%', textAlign: 'center' }}>{decompIssue || '—'}</span>
+        ) : (
+          <>
+            <span style={{ fontSize: 15, fontWeight: 800 }}>投注策略</span>
+            <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.95 }}>
+              {sameIssue ? `${decompIssue} 期` : '目标期不一致'} · 原样 + 交集 + 滤除剩余
+            </span>
+          </>
+        )}
       </div>
       <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {cells ? (
