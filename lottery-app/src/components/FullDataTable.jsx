@@ -5,7 +5,7 @@ import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
 
 // 可点击注数组件：独立管理复制状态，避免点击时整个表格重渲染
-function ClickableCount({ count, hit, numbers, color }) {
+function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
   const [copied, setCopied] = useState(false);
 
   const handleClick = useCallback(async () => {
@@ -37,7 +37,7 @@ function ClickableCount({ count, hit, numbers, color }) {
   return (
     <span
       onClick={handleClick}
-      style={{ fontWeight: 800, fontSize: 13, color: baseColor, cursor: 'pointer', position: 'relative', userSelect: 'none', display: 'inline-block' }}
+      style={{ fontWeight: 800, fontSize, color: baseColor, cursor: 'pointer', position: 'relative', userSelect: 'none', display: 'inline-block' }}
       title="点击复制号码"
     >
       {count}注
@@ -1412,7 +1412,7 @@ function FullDataTable({
   if (zonghe100Only) {
     return (
       <div style={{ height: '100vh', overflowY: 'auto', background: '#fff' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 8 }}>
           <tbody>
             {fullData.slice(-100).map(item => {
               const nums = computeZongHeNumbers(item.issue);
@@ -1423,7 +1423,7 @@ function FullDataTable({
                   <td style={{ padding: '2px 6px', color: '#555' }}>{item.issue}</td>
                   <td style={{ padding: '2px 6px', fontWeight: 700 }}>{drawNum}</td>
                   <td style={{ padding: '2px 6px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
-                    {nums.length === 0 ? <span style={{ color: '#999' }}>-</span> : <ClickableCount count={nums.length} hit={hit} numbers={nums} />}
+                    {nums.length === 0 ? <span style={{ color: '#999' }}>-</span> : <ClickableCount count={nums.length} hit={hit} numbers={nums} fontSize={8} />}
                   </td>
                 </tr>
               );
