@@ -830,8 +830,10 @@ function App() {
 
   // 首页半区 iframe 专用视图：只渲染投注策略模块；表格隐藏挂载以保留号码计算链
   const strategyOnly = new URLSearchParams(window.location.search).get('view') === 'strategy';
+  const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
   const tableNode = (
     <FullDataTable
+      zonghe100Only={zongheOnly}
       data={enrichedData}
       fullData={baseData}
       showCount={showCount}
@@ -879,6 +881,13 @@ function App() {
       strategyOnly={strategyOnly}
     />
   );
+  if (zongheOnly) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#fff' }}>
+        {tableNode}
+      </div>
+    );
+  }
   if (strategyOnly) {
     return (
       <div style={{ padding: 8, minHeight: '100vh', background: '#f5f7fa' }}>
