@@ -1721,7 +1721,14 @@ function FullDataTable({
   // 首页中间数据带视图：只出近100期 期号/开奖号/综合注数，无表头
   const zongheScrollRef = useRef(null);
   useEffect(() => {
-    if (zonghe100Only && zongheScrollRef.current) zongheScrollRef.current.scrollTop = zongheScrollRef.current.scrollHeight;
+    if (!zonghe100Only) return;
+    const el = zongheScrollRef.current;
+    if (!el) return;
+    const toBottom = () => { el.scrollTop = el.scrollHeight; };
+    toBottom();
+    const raf = requestAnimationFrame(toBottom);
+    window.addEventListener('load', toBottom);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('load', toBottom); };
   }, [zonghe100Only, fullData]);
   if (zonghe100Only) {
     return (
