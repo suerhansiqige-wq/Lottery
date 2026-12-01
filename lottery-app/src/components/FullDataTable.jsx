@@ -1422,7 +1422,9 @@ function FullDataTable({
   }, [zonghe100Only, fullData]);
   if (zonghe100Only) {
     return (
-      <div ref={zongheScrollRef} style={{ height: '100vh', overflowY: 'auto', background: '#fff', paddingTop: 8 }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#fff' }}>
+        <div style={{ flex: 'none', padding: '4px 0', textAlign: 'center', fontSize: 12, fontWeight: 800, color: '#c0392b', borderBottom: '1px solid #eee' }}>福彩3D</div>
+        <div ref={zongheScrollRef} style={{ flex: 1, overflowY: 'auto', background: '#fff', paddingTop: 8 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 8 }}>
           <tbody>
             {fullData.slice(-100).map(item => {
@@ -1441,6 +1443,7 @@ function FullDataTable({
             })}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
