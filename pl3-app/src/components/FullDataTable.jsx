@@ -1740,11 +1740,12 @@ function FullDataTable({
             {fullData.slice(-100).map(item => {
               const nums = computeZongHeNumbers(item.issue);
               const drawNum = `${item.d1}${item.d2}${item.d3}`;
+              const drawUniq = new Set(drawNum.split('')).size;
               const hit = nums.length > 0 ? nums.includes(drawNum) : null;
               return (
                 <tr key={item.issue} style={{ borderBottom: '1px solid #eee' }}>
                   <td style={{ padding: '2px 6px', color: '#555' }}>{item.issue}</td>
-                  <td style={{ padding: '2px 6px', fontWeight: 700 }}>{drawNum}</td>
+                  <td style={{ padding: '2px 6px', fontWeight: 700, color: drawUniq === 1 ? '#0aa7d21' : (drawUniq === 2 ? '#c62828' : undefined) }}>{drawNum}</td>
                   <td style={{ padding: '2px 6px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
                     {nums.length === 0 ? <span style={{ color: '#999' }}>-</span> : <ClickableCount count={nums.length} hit={hit} numbers={nums} fontSize={8} />}
                   </td>
