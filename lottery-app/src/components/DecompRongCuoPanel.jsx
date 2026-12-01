@@ -388,6 +388,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '容错8-3' : '智取容错8滤智取容错3', ...diff(zqL[7].numbers, zqL[2].numbers), accent: ACCENT.zq.head },
       { label: twoCol ? '容错8-3' : '博众容错8滤博众容错3', ...diff(bzL[7].numbers, bzL[2].numbers), accent: ACCENT.bz.head },
     ];
+    // 首页视图：保本与容错3左右互换
+    if (twoCol) { const t = row2[0]; row2[0] = row2[1]; row2[1] = t; }
     return { row1, row2 };
   }, [ready, sameIssue, decompResult, bozhongResult, strategyExtraNumbers, twoCol]);
 
