@@ -355,7 +355,7 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
 }
 
 /** 投注策略：容错1原样 + 智3博3交集 + 8滤3剩余 + 2滤双方1，各格独立复制 */
-function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [] }) {
+function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], twoCol = false }) {
   const sameIssue = !!decompIssue && decompIssue === bozhongIssue;
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
@@ -405,12 +405,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {cells ? (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row1.map(cell => (
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} />
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map(cell => (
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} />
               ))}
@@ -435,6 +435,7 @@ export default function DecompRongCuoPanel({
   submitFlash,
   wuRongCuoNumbers = [],
   strategyExtraNumbers = [],
+  strategyOnly = false,
 }) {
   // 无容错号码只进「保本投注」框：从两套结果的容错1~8 / 交集 / 合并频次中剔除
   const wuSet = useMemo(() => new Set(wuRongCuoNumbers), [wuRongCuoNumbers]);
@@ -451,6 +452,20 @@ export default function DecompRongCuoPanel({
 
   const zq = useMemo(() => excludeWuAndJiaoJi(decompResult, wuSet, jiaoJiSet), [decompResult, wuSet, jiaoJiSet]);
   const bz = useMemo(() => excludeWuAndJiaoJi(bozhongResult, wuSet, jiaoJiSet), [bozhongResult, wuSet, jiaoJiSet]);
+
+  // 首页半区视图：只出投注策略 8 格，两列平均布局
+  if (strategyOnly) {
+    return (
+      <StrategyModule
+        twoCol
+        decompIssue={decompIssue}
+        bozhongIssue={bozhongIssue}
+        decompResult={zq}
+        bozhongResult={bz}
+        strategyExtraNumbers={strategyExtraNumbers}
+      />
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

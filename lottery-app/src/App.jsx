@@ -828,6 +828,66 @@ function App() {
     }
   };
 
+  // 首页半区 iframe 专用视图：只渲染投注策略模块；表格隐藏挂载以保留号码计算链
+  const strategyOnly = new URLSearchParams(window.location.search).get('view') === 'strategy';
+  const tableNode = (
+    <FullDataTable
+      data={enrichedData}
+      fullData={baseData}
+      showCount={showCount}
+      setShowCount={setShowCount}
+      trialDigits={trialDigits}
+      onTrialChange={setTrialDigits}
+      decompTexts={decompTexts}
+      bozhongTexts={bozhongTexts}
+      duanZuZQTexts={duanZuZQTexts}
+      duanZuBZTexts={duanZuBZTexts}
+      setDecompText={setDecompText}
+      setBozhongText={setBozhongText}
+      setDuanZuZQText={setDuanZuZQText}
+      setDuanZuBZText={setDuanZuBZText}
+      lockedDecomp={lockedDecomp}
+      lockedBozhong={lockedBozhong}
+      lockedDuanZuZQ={lockedDuanZuZQ}
+      lockedDuanZuBZ={lockedDuanZuBZ}
+      onRequestUnlock={requestUnlock}
+      nextIssue={nextIssue}
+      onDecompSubmit={onDecompSubmit}
+      submitFlash={submitFlash}
+      selfPickIssue={nextIssue}
+      selfPickValue={selfPickTexts[nextIssue] || ''}
+      onSelfPickChange={(v) => setSelfPickText(nextIssue, v)}
+      selfPickJxValue={selfPickJxTexts[nextIssue] || ''}
+      onSelfPickJxChange={(v) => setSelfPickJxText(nextIssue, v)}
+      zhiXuanGaoBeiValue={zhiXuanGaoBeiTexts[nextIssue] || ''}
+      onZhiXuanGaoBeiChange={(v) => setZhiXuanGaoBeiText(nextIssue, v)}
+      wuRongCuoNumbers={wuRongCuoNumbers}
+      onZhiXuanGaoBeiZuLiuChange={handleZhiXuanGaoBeiZuLiuChange}
+      onStrategyExtraNumbersChange={handleStrategyExtraNumbersChange}
+    />
+  );
+  const panelNode = (
+    <DecompRongCuoPanel
+      decompIssue={decompIssue}
+      decompResult={decompResult}
+      bozhongIssue={bozhongIssue}
+      bozhongResult={bozhongResult}
+      onDecompSubmit={onDecompSubmit}
+      submitFlash={submitFlash}
+      wuRongCuoNumbers={wuRongCuoNumbers}
+      strategyExtraNumbers={strategyExtraNumbers}
+      strategyOnly={strategyOnly}
+    />
+  );
+  if (strategyOnly) {
+    return (
+      <div style={{ padding: 8, minHeight: '100vh', background: '#f5f7fa' }}>
+        <div style={{ display: 'none' }}>{tableNode}</div>
+        {panelNode}
+      </div>
+    );
+  }
+
 return (
     <div className="app">
       <header className="header">
@@ -965,55 +1025,13 @@ return (
 
       <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
         <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
-          <FullDataTable
-            data={enrichedData}
-            fullData={baseData}
-            showCount={showCount}
-            setShowCount={setShowCount}
-            trialDigits={trialDigits}
-            onTrialChange={setTrialDigits}
-            decompTexts={decompTexts}
-            bozhongTexts={bozhongTexts}
-            duanZuZQTexts={duanZuZQTexts}
-            duanZuBZTexts={duanZuBZTexts}
-            setDecompText={setDecompText}
-            setBozhongText={setBozhongText}
-            setDuanZuZQText={setDuanZuZQText}
-            setDuanZuBZText={setDuanZuBZText}
-            lockedDecomp={lockedDecomp}
-            lockedBozhong={lockedBozhong}
-            lockedDuanZuZQ={lockedDuanZuZQ}
-            lockedDuanZuBZ={lockedDuanZuBZ}
-            onRequestUnlock={requestUnlock}
-            nextIssue={nextIssue}
-            onDecompSubmit={onDecompSubmit}
-            submitFlash={submitFlash}
-            selfPickIssue={nextIssue}
-            selfPickValue={selfPickTexts[nextIssue] || ''}
-            onSelfPickChange={(v) => setSelfPickText(nextIssue, v)}
-            selfPickJxValue={selfPickJxTexts[nextIssue] || ''}
-            onSelfPickJxChange={(v) => setSelfPickJxText(nextIssue, v)}
-            zhiXuanGaoBeiValue={zhiXuanGaoBeiTexts[nextIssue] || ''}
-            onZhiXuanGaoBeiChange={(v) => setZhiXuanGaoBeiText(nextIssue, v)}
-            wuRongCuoNumbers={wuRongCuoNumbers}
-            onZhiXuanGaoBeiZuLiuChange={handleZhiXuanGaoBeiZuLiuChange}
-            onStrategyExtraNumbersChange={handleStrategyExtraNumbersChange}
-          />
+          {tableNode}
         </main>
       </div>
 
       {/* 分解容错结果：智取（黄）/ 博众（绿）并排等高 + 本期容错（交集） */}
       <div style={{ marginTop: 16 }}>
-        <DecompRongCuoPanel
-          decompIssue={decompIssue}
-          decompResult={decompResult}
-          bozhongIssue={bozhongIssue}
-          bozhongResult={bozhongResult}
-          onDecompSubmit={onDecompSubmit}
-          submitFlash={submitFlash}
-          wuRongCuoNumbers={wuRongCuoNumbers}
-          strategyExtraNumbers={strategyExtraNumbers}
-        />
+        {panelNode}
       </div>
 
       {/* 密码解锁弹窗已禁用 - 密码保护已解除 */}
