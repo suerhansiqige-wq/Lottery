@@ -400,7 +400,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         {twoCol ? (
-          <span style={{ fontSize: 22, fontWeight: 900, width: '100%', textAlign: 'center' }}>{decompIssue || '—'}</span>
+          <span style={{ fontSize: 22, fontWeight: 900, width: '100%', textAlign: 'center' }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
         ) : (
           <>
             <span style={{ fontSize: 15, fontWeight: 800 }}>投注策略</span>
