@@ -6,26 +6,23 @@
   <title>投注计算</title>
   <style>
     html, body { margin: 0; height: 100%; }
-    body { display: flex; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+    body { display: flex; --headH: 64px; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
     .half { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .half.fc3d { background: linear-gradient(135deg, #e74c3c, #c0392b); }
     .half.pl3 { background: linear-gradient(135deg, #3498db, #2980b9); }
-    .mid { width: 320px; display: flex; background: #fff; box-shadow: 0 0 12px rgba(0, 0, 0, .3); }
+    .mid { width: 320px; margin-top: var(--headH); height: calc(100% - var(--headH)); box-sizing: border-box; display: flex; background: #fff; box-shadow: 0 0 12px rgba(0, 0, 0, .3); }
     .mid iframe { flex: 1; width: 50%; border: 0; background: #fff; }
     .mid iframe + iframe { border-left: 1px solid #ddd; }
-    .head { display: block; padding: 26px 12px 18px; text-align: center; color: #fff;
+    .head { display: block; height: var(--headH); box-sizing: border-box; padding: 14px 12px 0; text-align: center; color: #fff;
       text-decoration: none; font-size: 32px; font-weight: 900; letter-spacing: 6px;
       text-shadow: 0 2px 10px rgba(0, 0, 0, .35), 0 0 26px rgba(255, 255, 255, .25);
       transition: filter .2s; }
     .head:hover { filter: brightness(1.12); }
-    .head::after { content: ''; display: block; width: 72px; height: 3px; margin: 12px auto 0;
-      border-radius: 2px; background: rgba(255, 255, 255, .85);
-      box-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
     iframe { flex: 1; width: 100%; border: 0; background: #f5f7fa; }
     @media (max-width: 900px) {
       body { flex-direction: column; }
       .half { height: 30%; }
-      .mid { width: auto; height: 40%; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
+      .mid { width: auto; height: 40%; margin-top: 0; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
     }
   </style>
 </head>

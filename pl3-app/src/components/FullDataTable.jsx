@@ -1719,9 +1719,13 @@ function FullDataTable({
   }, [displayData, allZhiXuan]);
 
   // 首页中间数据带视图：只出近100期 期号/开奖号/综合注数，无表头
+  const zongheScrollRef = useRef(null);
+  useEffect(() => {
+    if (zonghe100Only && zongheScrollRef.current) zongheScrollRef.current.scrollTop = zongheScrollRef.current.scrollHeight;
+  }, [zonghe100Only, fullData]);
   if (zonghe100Only) {
     return (
-      <div style={{ height: '100vh', overflowY: 'auto', background: '#fff' }}>
+      <div ref={zongheScrollRef} style={{ height: '100vh', overflowY: 'auto', background: '#fff', paddingTop: 8 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 8 }}>
           <tbody>
             {fullData.slice(-100).map(item => {
