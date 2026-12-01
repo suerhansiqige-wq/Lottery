@@ -55,7 +55,7 @@ const PARSERS = {
   lecai(text) {
     return clean(text.trim().split('\n').filter(l => l.trim()).slice(0, 30).map(line => {
       const parts = line.trim().split(/\s+/);
-      return { issue: toFive(parts[0]), d1: Number(parts[2]), d2: Number(parts[3]), d3: Number(parts[4]) };
+      return { issue: toFive(parts[0]), d1: Number(parts[2]), d2: Number(parts[3]), d3: Number(parts[4]), date: /^\d{4}-\d{2}-\d{2}$/.test(parts[1]) ? parts[1] : undefined };
     }));
   },
 
@@ -118,7 +118,7 @@ const APPS = [
 // ---------------- 时刻表闸门（仅云端 --scheduled 模式生效） ----------------
 // 以“北京 21:00 之后过了多少分钟”计：福彩3D 从第 25 分钟起每逢奇数分钟抓取，
 // 排列三从第 40 分钟起每逢偶数分钟抓取，第 190 分钟（北京 00:10）后收工。
-// 已保存闸门：sync_state.json 记录各彩种最近一次保存的北京日期，
+// 已保存闸门：sync_state.json 记录各彩种最近一次保存期号的开奖日期，
 // 今日已保存的彩种当天不再轮巡（状态随数据提交入库，云端每轮可读）。
 const SCHEDULED = process.argv.includes('--scheduled');
 const bjNow = new Date(Date.now() + 8 * 3600e3);
@@ -296,7 +296,13 @@ for (const app of dueApps) {
     const updated = content.substring(0, pos).trimEnd() + '\n' + entries + '\n' + content.substring(pos);
     fs.writeFileSync(filePath, updated, 'utf-8');
     console.log(`[${app.name}] 新增 ${fresh.length} 期：${fresh.map(fmt).join(' ')}`);
-    syncState[app.name] = { date: todayBJ, issue: fresh[fresh.length - 1].issue };
+    // 状态记「开奖日期」而非保存日期：早晨手动同步或零点后保存若记成当天，
+    // 会让该开奖日当晚的抓取被「今日已保存」闸门误跳过。优先取源数据自带日期，
+    // 无日期源时按北京时刻推断（中午前视为补前一天的奖）。
+    const lastFreshIssue = fresh[fresh.length - 1].issue;
+    const dated = ok.flatMap(r => r.items).find(d => d.issue === lastFreshIssue && d.date);
+    const drawDay = dated ? dated.date : (bjNow.getUTCHours() < 12 ? new Date(bjNow.getTime() - 24 * 3600e3).toISOString().slice(0, 10) : todayBJ);
+    syncState[app.name] = { date: drawDay, issue: lastFreshIssue };
     stateDirty = true;
 
     // ---- 4) 同步更新 lotteryDataOptimized.js（紧凑格式）----
