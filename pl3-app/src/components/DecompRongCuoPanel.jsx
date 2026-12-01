@@ -426,9 +426,11 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           </>
         ) : (
           <div style={{ fontSize: 13, color: '#999', textAlign: 'center', padding: 16 }}>
-            {ready && !sameIssue
-              ? `智取目标期 ${decompIssue || '—'} 与博众目标期 ${bozhongIssue || '—'} 不一致，暂停计算`
-              : '需智取与博众分解条件及直选高倍组六候选均已就绪后计算'}
+            {twoCol
+              ? '联系作者：'
+              : (ready && !sameIssue
+                ? `智取目标期 ${decompIssue || '—'} 与博众目标期 ${bozhongIssue || '—'} 不一致，暂停计算`
+                : '需智取与博众分解条件及直选高倍组六候选均已就绪后计算')}
           </div>
         )}
       </div>

@@ -42,7 +42,7 @@ function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
     >
       {count}注
       {copied && (
-        <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', fontSize: 20, color: '#c62828', fontWeight: 900, background: 'rgba(255, 200, 200, 0.85)', borderRadius: 4, padding: '0 4px', lineHeight: '24px' }}>✓</span>
+        <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.round(fontSize * 1.5), color: '#c62828', fontWeight: 900, background: 'rgba(255, 200, 200, 0.85)', borderRadius: 4, padding: fontSize < 13 ? '0 2px' : '0 4px', lineHeight: `${Math.round(fontSize * 1.85)}px` }}>✓</span>
       )}
     </span>
   );
