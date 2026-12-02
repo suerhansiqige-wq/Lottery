@@ -471,6 +471,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             {twoCol && calc && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                  <button onClick={() => setMoneyMode('fen')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'fen' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'fen' ? '#1565c0' : '#fff', color: moneyMode === 'fen' ? '#fff' : '#555' }}>分模式</button>
                   <button onClick={() => setMoneyMode('jiao')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'jiao' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'jiao' ? '#1565c0' : '#fff', color: moneyMode === 'jiao' ? '#fff' : '#555' }}>角模式</button>
                   <button onClick={() => setMoneyMode('yuan')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'yuan' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'yuan' ? '#1565c0' : '#fff', color: moneyMode === 'yuan' ? '#fff' : '#555' }}>元模式</button>
                 </div>
@@ -484,7 +485,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#c62828', borderTop: '1px solid #ddd', marginTop: 4, paddingTop: 4 }}>
                   <span>合计 {calc.totalBets}注</span>
-                  <span>投入 {moneyMode === 'yuan' ? `${calc.money}元` : `${calc.totalBets * 20}角`}</span>
+                  <span>投入 {moneyMode === 'yuan' ? `${calc.money}元` : moneyMode === 'jiao' ? `${calc.totalBets * 2 / 10}元` : `${calc.totalBets * 2 / 100}元`}</span>
                 </div>
                 </div>
               </div>
