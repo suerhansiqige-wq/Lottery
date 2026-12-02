@@ -465,10 +465,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
               <input
                 value={drawText}
                 onChange={e => setDrawText(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                placeholder="开奖号"
                 inputMode="numeric"
                 title="手动输入开奖号验证8格命中"
-                style={{ width: 64, fontSize: 14, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 3, padding: '2px 4px', color: '#1565c0', outline: 'none', background: '#fff' }}
+                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#1565c0', outline: 'none', background: '#fff' }}
               />
               {draw && <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>中{drawHitCount}格</span>}
             </span>
