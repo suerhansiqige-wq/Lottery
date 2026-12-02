@@ -44,7 +44,7 @@ function excludeWuAndJiaoJi(result, wuSet, jiaoJiSet) {
 }
 
 /** 复制按钮：即时反馈，避免等待 clipboard promise 造成的迟滞 */
-function CopyBtn({ text, disabled }) {
+function CopyBtn({ text, disabled, square = false }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -72,6 +72,7 @@ function CopyBtn({ text, disabled }) {
         border: `1px solid ${done ? '#2e7d32' : '#bbb'}`, borderRadius: 3,
         background: done ? '#c8e6c9' : '#fff', color: done ? '#1b5e20' : '#555',
         fontWeight: 600, lineHeight: '16px', minWidth: 36, textAlign: 'center',
+        ...(square ? { width: 36, height: 20, boxSizing: 'border-box', padding: 0, minWidth: 0, lineHeight: '18px' } : {}),
       }}
     >
       {done ? '✓' : '复制'}
@@ -105,7 +106,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false }) {
           {cell.label}
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />
+          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} square={showBei} />
           {showBei && (
             <input
               value={beiText}
