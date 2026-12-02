@@ -8,6 +8,7 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
+import Pl3App from '../../pl3-app/src/App.jsx'
 
 // ============================================================
 // 分解 JSON 基线归一化
@@ -831,9 +832,10 @@ function App() {
   // 首页半区 iframe 专用视图：只渲染投注策略模块；表格隐藏挂载以保留号码计算链
   const strategyOnly = new URLSearchParams(window.location.search).get('view') === 'strategy';
   const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
+  const zongheBoth = new URLSearchParams(window.location.search).get('view') === 'zonghe100both';
   const tableNode = (
     <FullDataTable
-      zonghe100Only={zongheOnly}
+      zonghe100Only={zongheOnly || zongheBoth}
       data={enrichedData}
       fullData={baseData}
       showCount={showCount}
@@ -881,6 +883,16 @@ function App() {
       strategyOnly={strategyOnly}
     />
   );
+  if (zongheBoth) {
+    return (
+      <div style={{ display: 'flex', height: '100vh', background: '#fff' }}>
+        <div style={{ width: '50%', minWidth: 0 }}>{tableNode}</div>
+        <div style={{ width: '50%', minWidth: 0, borderLeft: '1px solid #ddd' }}>
+          <Pl3App forceView="zonghe100" />
+        </div>
+      </div>
+    );
+  }
   if (zongheOnly) {
     return (
       <div style={{ minHeight: '100vh', background: '#fff' }}>

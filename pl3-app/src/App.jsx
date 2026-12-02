@@ -33,7 +33,7 @@ const DECOMP_BLANK = true;
 const DECOMP_BASELINE = DECOMP_BLANK ? {} : DECOMP_BASE;
 const BOZHONG_BASELINE = DECOMP_BLANK ? {} : BOZHONG_BASE;
 
-function App() {
+function App({ forceView } = {}) {
   const [extraData, setExtraData] = useState([])
   const [syncStatus, setSyncStatus] = useState('')
   const [lastAutoCheck, setLastAutoCheck] = useState('') // 自动轮询最近检查时间
@@ -682,8 +682,9 @@ function App() {
   };
 
   // 首页半区 iframe 专用视图：只渲染投注策略模块；表格隐藏挂载以保留号码计算链
-  const strategyOnly = new URLSearchParams(window.location.search).get('view') === 'strategy';
-  const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
+  const viewParam = forceView || new URLSearchParams(window.location.search).get('view');
+  const strategyOnly = viewParam === 'strategy';
+  const zongheOnly = viewParam === 'zonghe100';
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly}

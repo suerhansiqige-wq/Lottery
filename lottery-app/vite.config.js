@@ -2,6 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // 自定义插件：提供保存开奖数据的API
 function saveDrawsPlugin() {
@@ -123,9 +126,19 @@ function saveDrawsPlugin() {
 export default defineConfig({
   plugins: [react(), saveDrawsPlugin()],
   base: './',
+  // 数据带合并视图跨应用引入排列三 App，react 必须单实例否则 hooks 崩溃
+  resolve: {
+    alias: {
+      'react/jsx-dev-runtime': path.resolve(__dirname, 'node_modules/react/jsx-dev-runtime'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      react: path.resolve(__dirname, 'node_modules/react')
+    }
+  },
   server: {
     port: 5173,
     strictPort: true,
+    fs: { allow: [path.resolve(__dirname, '..')] },
     proxy: {
       '/api/lottery': {
         target: 'https://data.17500.cn',
