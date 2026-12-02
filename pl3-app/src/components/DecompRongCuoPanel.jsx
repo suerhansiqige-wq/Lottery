@@ -86,7 +86,7 @@ function CopyBtn({ text, disabled, bigSquare = false }) {
  * @param {string} accent 主题色
  * @param {boolean} isNone 是否无容错（errorCount===0，最严等级）
  */
-function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -97,7 +97,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   return (
     <div style={{
       border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 4,
-      background: empty ? '#fafafa' : '#fff', padding: '4px 6px',
+      background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
       display: 'flex', flexDirection: showBei ? 'row' : 'column',
       alignItems: showBei ? 'center' : undefined,
       gap: showBei ? 4 : 2, minWidth: 0,
@@ -417,27 +417,32 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '容错8-3' : '智取容错8滤智取容错3', ...diff(zqL[7].numbers, zqL[2].numbers), accent: ACCENT.zq.head },
       { label: twoCol ? '容错8-3' : '博众容错8滤博众容错3', ...diff(bzL[7].numbers, bzL[2].numbers), accent: ACCENT.bz.head },
     ];
-    // 首页视图：保本与容错3左右互换
-    if (twoCol) { const t = row2[0]; row2[0] = row2[1]; row2[1] = t; }
+    // 首页视图：保本与容错3左右互换，保本与博众容错8-3上下互换
+    if (twoCol) { const t = row2[0]; row2[0] = row2[1]; row2[1] = t; const u = row2[1]; row2[1] = row2[3]; row2[3] = u; }
     return { row1, row2 };
   }, [ready, sameIssue, decompResult, bozhongResult, strategyExtraNumbers, twoCol]);
 
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
-  const moneyDiv = moneyMode === 'yuan' ? 1 : moneyMode === 'jiao' ? 10 : 100;
   const calc = useMemo(() => {
     if (!cells) return null;
     const all = [...cells.row1, ...cells.row2];
+    const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
+    let totalFen = 0;
     const rows = all.map((c, i) => {
-      const bei = Math.max(1, parseInt(beiTexts[i], 10) || 1);
+      const isBb = c.label === '保本';
+      const bei = isBb ? 2 : Math.max(1, parseInt(beiTexts[i], 10) || 1);
       const bets = c.count * bei;
+      const fen = bets * (isBb ? 20 : unitFen);
       totalBets += bets;
-      return { label: c.label, count: c.count, bei, bets };
+      totalFen += fen;
+      return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb };
     });
-    return { rows, totalBets };
-  }, [cells, beiTexts]);
+    const ordered = [...rows.filter(r => !r.isBb), ...rows.filter(r => r.isBb)];
+    return { rows: ordered, totalBets, totalMoney: totalFen / 100 };
+  }, [cells, beiTexts, moneyMode]);
 
   return (
     <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
@@ -466,7 +471,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} bg={cell.label === '保本' ? '#ffebee' : undefined} />
               ))}
             </div>
             {twoCol && calc && (
@@ -479,14 +484,14 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 <div style={{ border: '1px solid #1565c0', borderRadius: 4, background: '#fff', padding: 6 }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: '#1565c0', marginBottom: 4 }}>当期投入计算器</div>
                 {calc.rows.map((r, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#555', lineHeight: '18px' }}>
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: r.isBb ? 13 : 11, fontWeight: r.isBb ? 800 : 400, color: r.isBb ? '#c62828' : '#555', lineHeight: r.isBb ? '22px' : '18px' }}>
                     <span>{r.label}</span>
-                    <span>{r.count}注×{r.bei}倍={r.bets * 2 / moneyDiv}元</span>
+                    <span>{r.count}注×{r.bei}倍={r.money}元</span>
                   </div>
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#c62828', borderTop: '1px solid #ddd', marginTop: 4, paddingTop: 4 }}>
                   <span>合计 {calc.totalBets}注</span>
-                  <span>投入 {calc.totalBets * 2 / moneyDiv}元</span>
+                  <span>投入 {calc.totalMoney}元</span>
                 </div>
                 </div>
               </div>
