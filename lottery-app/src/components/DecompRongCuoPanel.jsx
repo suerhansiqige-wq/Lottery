@@ -85,7 +85,7 @@ function CopyBtn({ text, disabled }) {
  * @param {string} accent 主题色
  * @param {boolean} isNone 是否无容错（errorCount===0，最严等级）
  */
-function LevelCell({ cell, accent, isNone }) {
+function LevelCell({ cell, accent, isNone, hideZu = false }) {
   const [open, setOpen] = useState(false);
   const empty = cell.count === 0;
   return (
@@ -109,9 +109,11 @@ function LevelCell({ cell, accent, isNone }) {
           {cell.count}
         </span>
         <span style={{ fontSize: 11, color: '#888' }}>注</span>
-        <span style={{ fontSize: 11, color: '#999', marginLeft: 'auto' }}>
-          组六{cell.zuLiu}/组三{cell.zuSan}
-        </span>
+        {!hideZu && (
+          <span style={{ fontSize: 11, color: '#999', marginLeft: 'auto' }}>
+            组六{cell.zuLiu}/组三{cell.zuSan}
+          </span>
+        )}
       </div>
       {!empty && (
         <button
@@ -415,12 +417,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           <>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row1.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} />
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} />
               ))}
             </div>
           </>
