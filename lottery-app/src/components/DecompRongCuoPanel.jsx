@@ -85,8 +85,10 @@ function CopyBtn({ text, disabled }) {
  * @param {string} accent 主题色
  * @param {boolean} isNone 是否无容错（errorCount===0，最严等级）
  */
-function LevelCell({ cell, accent, isNone, hideZu = false }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false }) {
   const [open, setOpen] = useState(false);
+  const [beiText, setBeiText] = useState('1');
+  const bei = Math.max(1, parseInt(beiText, 10) || 1);
   const empty = cell.count === 0;
   return (
     <div style={{
@@ -102,11 +104,27 @@ function LevelCell({ cell, accent, isNone, hideZu = false }) {
         }}>
           {cell.label}
         </span>
-        <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />
+        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />
+          {showBei && (
+            <input
+              value={beiText}
+              inputMode="numeric"
+              onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              onBlur={() => { if (!beiText) setBeiText('1'); }}
+              title="投注倍数"
+              style={{
+                width: 36, height: 20, boxSizing: 'border-box', fontSize: 11, fontWeight: 600,
+                textAlign: 'center', border: '1px solid #bbb', borderRadius: 3,
+                background: '#fff', color: '#555', padding: 0, outline: 'none',
+              }}
+            />
+          )}
+        </span>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
         <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
-          {cell.count}
+          {cell.count * bei}
         </span>
         <span style={{ fontSize: 11, color: '#888' }}>注</span>
         {!hideZu && (
@@ -417,12 +435,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           <>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row1.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} />
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} />
               ))}
             </div>
           </>
