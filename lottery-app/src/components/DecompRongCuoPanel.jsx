@@ -489,7 +489,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                     <span>{r.count}注×{r.bei}倍={r.money}元</span>
                   </div>
                 ))}
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#c62828', borderTop: '1px solid #ddd', marginTop: 4, paddingTop: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: '#c62828', borderTop: '1px solid #ddd', marginTop: 4, paddingTop: 4 }}>
                   <span>合计 {calc.totalBets}注</span>
                   <span>投入 {calc.totalMoney}元</span>
                 </div>
