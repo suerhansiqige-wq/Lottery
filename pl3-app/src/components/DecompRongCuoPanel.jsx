@@ -425,6 +425,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
+  const moneyDiv = moneyMode === 'yuan' ? 1 : moneyMode === 'jiao' ? 10 : 100;
   const calc = useMemo(() => {
     if (!cells) return null;
     const all = [...cells.row1, ...cells.row2];
@@ -480,12 +481,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 {calc.rows.map((r, i) => (
                   <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#555', lineHeight: '18px' }}>
                     <span>{r.label}</span>
-                    <span>{r.count}注×{r.bei}倍={r.bets}注</span>
+                    <span>{r.count}注×{r.bei}倍={r.bets * 2 / moneyDiv}元</span>
                   </div>
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#c62828', borderTop: '1px solid #ddd', marginTop: 4, paddingTop: 4 }}>
                   <span>合计 {calc.totalBets}注</span>
-                  <span>投入 {moneyMode === 'yuan' ? `${calc.totalBets}元` : moneyMode === 'jiao' ? `${calc.totalBets / 10}元` : `${calc.totalBets / 100}元`}</span>
+                  <span>投入 {calc.totalBets * 2 / moneyDiv}元</span>
                 </div>
                 </div>
               </div>
