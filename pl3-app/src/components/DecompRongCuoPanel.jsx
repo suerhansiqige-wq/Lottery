@@ -115,7 +115,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
           <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
-            {cell.count * bei}
+            {cell.count}
           </span>
           <span style={{ fontSize: 11, color: '#888' }}>注</span>
           {!hideZu && (
