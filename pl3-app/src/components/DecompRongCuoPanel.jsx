@@ -86,13 +86,14 @@ function CopyBtn({ text, disabled, bigSquare = false }) {
  * @param {string} accent 主题色
  * @param {boolean} isNone 是否无容错（errorCount===0，最严等级）
  */
-function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
   const setBeiText = onBeiText || setLocalBei;
   const bei = Math.max(1, parseInt(beiText, 10) || 1);
   const empty = cell.count === 0;
+  const hit = verify ? cell.numbers.includes(verify) : false;
   const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
   return (
     <div style={{
@@ -101,15 +102,19 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
       display: 'flex', flexDirection: showBei ? 'row' : 'column',
       alignItems: showBei ? 'center' : undefined,
       gap: showBei ? 4 : 2, minWidth: 0,
-      opacity: empty ? 0.55 : 1,
+      boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
+      opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
     }}>
       <div style={{ flex: showBei ? 1 : undefined, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-          <span style={{
-            fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
-            whiteSpace: 'nowrap',
-          }}>
-            {cell.label}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+            <span style={{
+              fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
+              whiteSpace: 'nowrap',
+            }}>
+              {cell.label}
+            </span>
+            {hit && <span style={{ fontSize: 10, fontWeight: 800, color: '#fff', background: '#c62828', borderRadius: 3, padding: '0 4px', lineHeight: '16px' }}>中</span>}
           </span>
           {!showBei && <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />}
         </div>
@@ -425,6 +430,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
+  const [drawText, setDrawText] = useState('');
+  const draw = drawText.length === 3 ? drawText : null;
+  const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2].filter(c => c.numbers.includes(draw)).length : 0;
   const calc = useMemo(() => {
     if (!cells) return null;
     const all = [...cells.row1, ...cells.row2];
@@ -451,7 +459,20 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         {twoCol ? (
-          <span style={{ fontSize: 22, fontWeight: 900, width: '100%', textAlign: 'center' }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
+          <>
+            <span style={{ fontSize: 22, fontWeight: 900, flex: 1, textAlign: 'center' }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <input
+                value={drawText}
+                onChange={e => setDrawText(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                placeholder="开奖号"
+                inputMode="numeric"
+                title="手动输入开奖号验证8格命中"
+                style={{ width: 64, fontSize: 14, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 3, padding: '2px 4px', color: '#1565c0', outline: 'none', background: '#fff' }}
+              />
+              {draw && <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>中{drawHitCount}格</span>}
+            </span>
+          </>
         ) : (
           <>
             <span style={{ fontSize: 15, fontWeight: 800 }}>投注策略</span>
@@ -466,12 +487,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           <>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row1.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} />
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} bg={cell.label === '保本' ? '#ffebee' : undefined} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} bg={cell.label === '保本' ? '#ffebee' : undefined} verify={twoCol ? draw : null} />
               ))}
             </div>
             {twoCol && calc && (
