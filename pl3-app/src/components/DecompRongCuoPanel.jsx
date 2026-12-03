@@ -45,7 +45,7 @@ function excludeWuAndJiaoJi(result, wuSet, jiaoJiSet) {
 }
 
 /** 复制按钮：即时反馈，避免等待 clipboard promise 造成的迟滞 */
-function CopyBtn({ text, disabled, bigSquare = false }) {
+function CopyBtn({ text, disabled, bigSquare = false, raised = false }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -74,6 +74,7 @@ function CopyBtn({ text, disabled, bigSquare = false }) {
         background: done ? '#c8e6c9' : '#fff', color: done ? '#1b5e20' : '#555',
         fontWeight: 600, lineHeight: '16px', minWidth: 36, textAlign: 'center',
         ...(bigSquare ? { width: 32, height: 32, boxSizing: 'border-box', minWidth: 0, padding: 0, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' } : {}),
+        ...(raised ? { width: 44, height: 44, boxSizing: 'border-box', minWidth: 0, padding: 0, fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, border: `1px solid ${done ? '#2e7d32' : '#8aa2b8'}`, background: done ? '#c8e6c9' : 'linear-gradient(180deg,#ffffff,#d8dfe7)', color: done ? '#1b5e20' : '#14181c', boxShadow: '0 3px 10px rgba(0,0,0,.45), inset 0 1px 0 #fff, inset 0 -2px 5px rgba(0,0,0,.14)' } : {}),
       }}
     >
       {done ? '✓' : '复制'}
@@ -634,12 +635,10 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     )}
     {twoCol && calc && (
-      <div style={{ border: '1px solid #1565c0', borderRadius: 6, background: '#fff', padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 12, fontWeight: 800, color: '#1565c0' }}>投注文本</span>
-          <span style={{ fontSize: 11, color: '#888' }}>{moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式'}</span>
-          <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} bigSquare /></span>
-        </div>
+      <div style={{ border: '1px solid rgba(90,180,255,.45)', borderRadius: 12, background: 'linear-gradient(180deg,#274058,#101c2c)', boxShadow: '0 8px 20px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.40)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 4, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)' }}>投注文本</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#8fd8ff', textShadow: '0 0 10px rgba(0,180,255,.45)' }}>{modeName}</span>
+        <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} raised /></span>
       </div>
     )}
     </div>
