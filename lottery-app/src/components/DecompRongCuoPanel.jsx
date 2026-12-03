@@ -638,8 +638,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     {twoCol && calc && (
       <div style={{ border: '1px solid rgba(90,180,255,.45)', borderRadius: 12, background: 'linear-gradient(180deg,#274058,#101c2c)', boxShadow: '0 8px 20px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.40)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)' }}>{drawDateLabel}</span>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)', marginLeft: 16 }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#8fd8ff', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(0,180,255,.45)' }}>（{modeName}）</span>
+        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)', flex: 1, textAlign: 'center' }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
+        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#ff5252', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(255,60,60,.45)' }}>（{modeName}）</span>
         <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} raised /></span>
       </div>
     )}
