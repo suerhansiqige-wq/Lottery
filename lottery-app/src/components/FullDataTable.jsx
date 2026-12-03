@@ -37,7 +37,7 @@ function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
   return (
     <span
       onClick={handleClick}
-      style={{ fontWeight: 800, fontSize, color: baseColor, cursor: 'pointer', position: 'relative', userSelect: 'none', display: 'inline-block' }}
+      style={{ fontWeight: 800, fontSize, color: baseColor, cursor: 'pointer', position: 'relative', userSelect: 'none', display: 'inline-block', whiteSpace: 'nowrap' }}
       title="点击复制号码"
     >
       {count}注
@@ -1489,7 +1489,8 @@ function FullDataTable({
       <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#fff' }}>
         <div style={{ flex: 'none', padding: '4px 0', textAlign: 'center', fontSize: 12, fontWeight: 800, color: '#c0392b', borderBottom: '1px solid #eee' }}>福彩3D</div>
         <div ref={zongheScrollRef} style={{ flex: 1, overflowY: 'auto', background: '#fff', paddingTop: 8 }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 8 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 8, tableLayout: 'fixed' }}>
+          <colgroup><col style={{ width: '40%' }} /><col style={{ width: '25%' }} /><col style={{ width: '35%' }} /></colgroup>
           <tbody>
             {fullData.slice(-100).map(item => {
               const nums = computeZongHeNumbers(item.issue);
@@ -1498,9 +1499,9 @@ function FullDataTable({
               const hit = nums.length > 0 ? nums.includes(drawNum) : null;
               return (
                 <tr key={item.issue} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={{ padding: '2px 6px', color: '#555' }}>{item.issue}</td>
-                  <td style={{ padding: '2px 6px', fontWeight: 700, color: drawUniq === 1 ? '#0aa7d21' : (drawUniq === 2 ? '#c62828' : undefined) }}>{drawNum}</td>
-                  <td style={{ padding: '2px 6px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+                  <td style={{ padding: '2px 4px', color: '#555', whiteSpace: 'nowrap' }}>{item.issue}</td>
+                  <td style={{ padding: '2px 4px', fontWeight: 700, whiteSpace: 'nowrap', color: drawUniq === 1 ? '#0aa7d21' : (drawUniq === 2 ? '#c62828' : undefined) }}>{drawNum}</td>
+                  <td style={{ padding: '2px 4px', whiteSpace: 'nowrap', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
                     {nums.length === 0 ? <span style={{ color: '#999' }}>-</span> : <ClickableCount count={nums.length} hit={hit} numbers={nums} fontSize={8} />}
                   </td>
                 </tr>
