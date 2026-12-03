@@ -528,7 +528,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-    <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
+    <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
       <div style={{
         padding: '6px 10px', background: '#1565c0', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
@@ -576,7 +576,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                   <button onClick={() => setMoneyMode('jiao')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'jiao' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'jiao' ? '#1565c0' : '#fff', color: moneyMode === 'jiao' ? '#fff' : '#555' }}>角模式</button>
                   <button onClick={() => setMoneyMode('yuan')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'yuan' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'yuan' ? '#1565c0' : '#fff', color: moneyMode === 'yuan' ? '#fff' : '#555' }}>元模式</button>
                 </div>
-                <div style={{ border: '1px solid #1565c0', borderRadius: 4, background: '#fff', padding: 6 }}>
+                <div style={{ border: '1px solid #c0392b', borderRadius: 4, background: '#fff', padding: 6 }}>
                 {calc.groups.map((g, i) => (
                   <div key={i} style={g.length === 2 ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 } : undefined}>
                     {g.map((r, j) => (
@@ -610,7 +610,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     </div>
     {twoCol && (
-      <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
+      <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
         <textarea
           value={myText}
           onChange={e => setMyText(e.target.value)}
