@@ -28,18 +28,23 @@
       display: flex; align-items: center; gap: 4px;
       padding: 5px; border-radius: 999px; background: rgba(18, 22, 26, .78);
       backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-    body.mode-full .modes { left: auto; right: 14px; top: 14px; transform: none; height: auto; }
+    body.mode-full #fullHead { display: none; }
+    body.mode-full .modes { top: calc(10px + 33px); left: calc(50% - 210px); right: auto; transform: translate(-50%, -50%); }
     .modes button { border: 0; cursor: pointer; border-radius: 999px; padding: 6px 14px;
       font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 1px;
       color: #dfe6ee; background: transparent; transition: background .2s, color .2s; }
     .modes button:hover { background: rgba(255, 255, 255, .16); }
     .modes button.on { background: #fff; color: #14181c; }
+    @media (max-width: 1100px) {
+      body.mode-full .modes { position: fixed; top: auto; bottom: 14px; left: 50%; right: auto; transform: translateX(-50%); }
+    }
     @media (max-width: 900px) {
       body { flex-direction: column; padding: 8px; gap: 8px; }
       .half { height: 30%; }
       .half.full { height: 100%; }
       .mid { width: auto; height: 40%; margin-top: 0; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
-      .modes, body.mode-full .modes { left: auto; right: 10px; top: 10px; transform: none; height: auto; }
+      .modes { left: auto; right: 10px; top: 10px; transform: none; }
+      body.mode-full .modes { position: fixed; top: auto; bottom: 12px; left: 50%; right: auto; transform: translateX(-50%); }
       .modes button { padding: 5px 10px; font-size: 12px; }
     }
   </style>
