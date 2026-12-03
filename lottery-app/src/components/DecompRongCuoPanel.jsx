@@ -530,7 +530,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
       <div style={{
-        padding: '6px 10px', background: '#1565c0', color: '#fff',
+        padding: '6px 10px', background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         {twoCol ? (
@@ -542,7 +542,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 onChange={e => setDrawText(e.target.value.replace(/\D/g, '').slice(0, 3))}
                 inputMode="numeric"
                 title="手动输入开奖号验证8格命中"
-                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#1565c0', outline: 'none', background: '#fff' }}
+                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#c0392b', outline: 'none', background: '#fff' }}
               />
               {draw && <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>中{drawHitCount}格</span>}
             </span>
