@@ -576,7 +576,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 {calc.groups.map((g, i) => (
                   <div key={i} style={g.length === 2 ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 } : undefined}>
                     {g.map((r, j) => (
-                      <div key={j} style={{ display: 'flex', justifyContent: 'space-between', fontSize: r.isBb ? 13 : 11, fontWeight: r.isBb ? 800 : 400, color: r.isBb ? '#c62828' : '#555', lineHeight: r.isBb ? '22px' : '18px', background: r.accent ? r.accent + '1a' : undefined, borderRadius: 6, padding: '0 6px' }}>
+                      <div key={j} style={{ display: 'flex', justifyContent: 'space-between', fontSize: r.isBb ? 13 : 11, fontWeight: r.isBb ? 800 : 400, color: r.isBb ? '#c62828' : '#555', lineHeight: r.isBb ? '22px' : '18px', background: r.accent ? r.accent + '33' : undefined, borderRadius: 6, padding: '0 6px' }}>
                         <span>{r.label}</span>
                         <span>{r.count}注×{r.bei}倍={r.money}元</span>
                       </div>
