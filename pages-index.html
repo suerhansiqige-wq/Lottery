@@ -35,6 +35,10 @@
       color: #dfe6ee; background: transparent; transition: background .2s, color .2s; }
     .modes button:hover { background: rgba(255, 255, 255, .16); }
     .modes button.on { background: #fff; color: #14181c; }
+    body:not(.mode-full) .modes { top: 10px; width: 340px; height: var(--headH); box-sizing: border-box;
+      justify-content: center; border-radius: 16px; transform: translateX(-50%); }
+    body:not(.mode-full) .modes button { flex: 1; height: 100%; padding: 0; border-radius: 12px;
+      font-size: 15px; letter-spacing: 2px; }
     @media (max-width: 1100px) {
       body.mode-full .modes { position: fixed; top: auto; bottom: 14px; left: 50%; right: auto; transform: translateX(-50%); }
     }
@@ -44,6 +48,8 @@
       .half.full { height: 100%; }
       .mid { width: auto; height: 40%; margin-top: 0; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
       .modes { left: auto; right: 10px; top: 10px; transform: none; }
+      body:not(.mode-full) .modes { width: auto; height: auto; border-radius: 999px; transform: none; }
+      body:not(.mode-full) .modes button { flex: none; height: auto; padding: 5px 10px; border-radius: 999px; letter-spacing: 1px; }
       body.mode-full .modes { position: fixed; top: auto; bottom: 12px; left: 50%; right: auto; transform: translateX(-50%); }
       .modes button { padding: 5px 10px; font-size: 12px; }
     }
