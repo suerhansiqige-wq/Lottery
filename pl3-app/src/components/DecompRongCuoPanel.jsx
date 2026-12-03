@@ -512,7 +512,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb };
     });
     const ordered = [...rows.filter(r => !r.isBb), ...rows.filter(r => r.isBb)];
-    return { rows: ordered, totalBets, totalMoney: totalFen / 100 };
+    const groups = [];
+    for (let i = 0; i < ordered.length; i++) {
+      const a = ordered[i], b = ordered[i + 1];
+      if (b && !a.isBb && b.label === a.label) { groups.push([a, b]); i++; }
+      else groups.push([a]);
+    }
+    return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
   }, [cells, beiTexts, moneyMode]);
 
   return (
@@ -567,10 +573,14 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 </div>
                 <div style={{ border: '1px solid #1565c0', borderRadius: 4, background: '#fff', padding: 6 }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: '#1565c0', marginBottom: 4 }}>当期投入计算器</div>
-                {calc.rows.map((r, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: r.isBb ? 13 : 11, fontWeight: r.isBb ? 800 : 400, color: r.isBb ? '#c62828' : '#555', lineHeight: r.isBb ? '22px' : '18px' }}>
-                    <span>{r.label}</span>
-                    <span>{r.count}注×{r.bei}倍={r.money}元</span>
+                {calc.groups.map((g, i) => (
+                  <div key={i} style={g.length === 2 ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } : undefined}>
+                    {g.map((r, j) => (
+                      <div key={j} style={{ display: 'flex', justifyContent: 'space-between', fontSize: r.isBb ? 13 : 11, fontWeight: r.isBb ? 800 : 400, color: r.isBb ? '#c62828' : '#555', lineHeight: r.isBb ? '22px' : '18px' }}>
+                        <span>{r.label}</span>
+                        <span>{r.count}注×{r.bei}倍={r.money}元</span>
+                      </div>
+                    ))}
                   </div>
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: '#c62828', borderTop: '1px solid #ddd', marginTop: 4, paddingTop: 4 }}>
