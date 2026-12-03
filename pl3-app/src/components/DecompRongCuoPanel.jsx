@@ -572,7 +572,6 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                   <button onClick={() => setMoneyMode('yuan')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'yuan' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'yuan' ? '#1565c0' : '#fff', color: moneyMode === 'yuan' ? '#fff' : '#555' }}>元模式</button>
                 </div>
                 <div style={{ border: '1px solid #1565c0', borderRadius: 4, background: '#fff', padding: 6 }}>
-                <div style={{ fontSize: 12, fontWeight: 800, color: '#1565c0', marginBottom: 4 }}>当期投入计算器</div>
                 {calc.groups.map((g, i) => (
                   <div key={i} style={g.length === 2 ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 } : undefined}>
                     {g.map((r, j) => (
