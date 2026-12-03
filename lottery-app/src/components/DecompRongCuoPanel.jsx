@@ -508,9 +508,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     let totalFen = 0;
     const rows = all.map((c, i) => {
       const isBb = c.label === '保本';
-      const bei = isBb ? 2 : Math.max(1, parseInt(beiTexts[i], 10) || 1);
+      const bei = Math.max(1, parseInt(beiTexts[i], 10) || 1);
       const bets = c.count * bei;
-      const fen = bets * (isBb ? 20 : unitFen);
+      const fen = bets * unitFen;
       totalBets += bets;
       totalFen += fen;
       return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i], numbers: c.numbers };
