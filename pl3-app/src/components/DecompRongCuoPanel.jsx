@@ -99,13 +99,12 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
     <div style={{
       border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 4,
       background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
-      display: 'flex', flexDirection: showBei ? 'row' : 'column',
-      alignItems: showBei ? 'center' : undefined,
-      gap: showBei ? 4 : 2, minWidth: 0,
+      display: 'flex', flexDirection: 'column',
+      gap: 2, minWidth: 0,
       boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
       opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
     }}>
-      <div style={{ flex: showBei ? 1 : undefined, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
             <span style={{
@@ -118,7 +117,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
           </span>
           {!showBei && <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />}
         </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+        <div style={{ display: 'flex', alignItems: showBei ? 'center' : 'baseline', gap: 4, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
             {cell.count}
           </span>
@@ -128,8 +127,36 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
               组六{cell.zuLiu}/组三{cell.zuSan}
             </span>
           )}
+          {showBei && (
+            <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+              {!empty && (
+                <button
+                  onClick={() => setOpen(o => !o)}
+                  style={{
+                    fontSize: 11, padding: '1px 4px', cursor: 'pointer', whiteSpace: 'nowrap',
+                    border: '1px solid #ddd', borderRadius: 3, background: '#f5f5f5', color: '#666',
+                  }}
+                >
+                  {open ? '隐藏号码' : '显示号码'}
+                </button>
+              )}
+              <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
+              <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
+                <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
+                <input
+                  value={beiText}
+                  inputMode="numeric"
+                  onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  onBlur={() => { if (!beiText) setBeiText('1'); }}
+                  title="投注倍数"
+                  style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
+                />
+                <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
+              </div>
+            </span>
+          )}
         </div>
-        {!empty && (
+        {!showBei && !empty && (
           <button
             onClick={() => setOpen(o => !o)}
             style={{
@@ -150,23 +177,6 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
           </div>
         )}
       </div>
-      {showBei && (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4, alignSelf: 'center' }}>
-          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
-          <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
-            <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
-            <input
-              value={beiText}
-              inputMode="numeric"
-              onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              onBlur={() => { if (!beiText) setBeiText('1'); }}
-              title="投注倍数"
-              style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
-            />
-            <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
-          </div>
-        </span>
-      )}
     </div>
   );
 }
