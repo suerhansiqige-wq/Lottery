@@ -485,6 +485,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
+  const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
   const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2].filter(c => c.numbers.includes(draw)).length : 0;
@@ -635,9 +636,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     )}
     {twoCol && calc && (
-      <div style={{ border: '1px solid rgba(90,180,255,.45)', borderRadius: 12, background: 'linear-gradient(180deg,#274058,#101c2c)', boxShadow: '0 8px 20px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.40)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 4, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)' }}>投注文本</span>
-        <span style={{ fontSize: 15, fontWeight: 700, color: '#8fd8ff', textShadow: '0 0 10px rgba(0,180,255,.45)' }}>{modeName}</span>
+      <div style={{ border: '1px solid rgba(90,180,255,.45)', borderRadius: 12, background: 'linear-gradient(180deg,#274058,#101c2c)', boxShadow: '0 8px 20px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.40)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)' }}>{drawDateLabel} {decompIssue ? `${decompIssue}期` : '—'}</span>
+        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#8fd8ff', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(0,180,255,.45)' }}>（{modeName} 投注文本）</span>
         <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} raised /></span>
       </div>
     )}
