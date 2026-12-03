@@ -11,6 +11,7 @@ import { useState, useMemo, useRef, useLayoutEffect } from 'react';
 // 数据锁定：号码默认隐藏仅暴露注数，点「显示」展开，点「复制」一键复制
 // ============================================================
 
+const CALC_TINTS = ['#f57f17', '#1b5e20', '#1565c0', '#00838f', '#558b2f', '#ad1457', '#6a1b9a', '#c62828'];
 const ACCENT = {
   zq: { bg: '#fffde7', border: '#f9a825', head: '#f57f17', tag: '智取' },
   bz: { bg: '#e8f5e9', border: '#43a047', head: '#1b5e20', tag: '博众' },
@@ -509,7 +510,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       const fen = bets * (isBb ? 20 : unitFen);
       totalBets += bets;
       totalFen += fen;
-      return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: c.accent };
+      return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i] };
     });
     const ordered = [...rows.filter(r => !r.isBb), ...rows.filter(r => r.isBb)];
     const groups = [];
