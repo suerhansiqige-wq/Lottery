@@ -107,13 +107,13 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: showBei ? 'flex-start' : 'space-between', gap: 4, flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+            {hit && <span style={{ fontSize: 14, fontWeight: 900, color: '#c62828', background: 'rgba(255, 200, 200, 0.85)', borderRadius: 4, padding: '0 4px', lineHeight: '20px' }}>中</span>}
             <span style={{
               fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
               whiteSpace: 'nowrap',
             }}>
               {cell.label}
             </span>
-            {hit && <span style={{ fontSize: 10, fontWeight: 800, color: '#fff', background: '#c62828', borderRadius: 3, padding: '0 4px', lineHeight: '16px' }}>中</span>}
           </span>
           {showBei && (
             <>
@@ -568,13 +568,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         />
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {draw && (
+              <span style={myHit ? { fontSize: 14, fontWeight: 900, color: '#c62828', background: 'rgba(255, 200, 200, 0.85)', borderRadius: 4, padding: '0 4px', lineHeight: '20px', whiteSpace: 'nowrap' } : { fontSize: 11, fontWeight: 800, color: '#fff', background: '#9e9e9e', borderRadius: 3, padding: '1px 5px', whiteSpace: 'nowrap' }}>{myHit ? '中' : '未中'}</span>
+            )}
             <span style={{ fontSize: 12, fontWeight: 700, color: '#333', whiteSpace: 'nowrap' }}>交集结果</span>
             <span style={{ fontSize: 20, fontWeight: 800, lineHeight: '22px', color: '#1565c0' }}>{myResult.length}</span>
             <span style={{ fontSize: 11, color: '#888' }}>注</span>
             <span style={{ fontSize: 12, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>投入 {myResult.length * 2}元</span>
-            {draw && (
-              <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: myHit ? '#c62828' : '#9e9e9e', borderRadius: 3, padding: '1px 5px', whiteSpace: 'nowrap' }}>{myHit ? '中' : '未中'}</span>
-            )}
             <span style={{ marginLeft: 'auto' }}><CopyBtn text={myResult.join(' ')} disabled={!myResult.length} bigSquare /></span>
           </div>
           <div style={{ fontSize: 11, fontFamily: 'Consolas, monospace', lineHeight: '15px', wordBreak: 'break-all', maxHeight: 76, overflowY: 'auto', background: '#fcfcfc', border: '1px dashed #ddd', borderRadius: 4, padding: 3, color: '#333', flex: 1 }}>
