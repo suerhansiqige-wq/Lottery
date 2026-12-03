@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useLayoutEffect } from 'react';
 
 // ============================================================
 // 分解容错结果面板：智取分解（黄）/ 博众分解（绿）并排 + 本期容错（交集）
@@ -86,6 +86,40 @@ function CopyBtn({ text, disabled, bigSquare = false }) {
  * @param {string} accent 主题色
  * @param {boolean} isNone 是否无容错（errorCount===0，最严等级）
  */
+/** 中奖漂浮徽章：等边正方形漂在模块正面，边长=模块高度 */
+function FloatZhongBadge({ show }) {
+  const ref = useRef(null);
+  const [side, setSide] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current && ref.current.parentElement;
+    if (!el) return;
+    const update = () => setSide(el.clientHeight);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span
+      ref={ref}
+      style={{
+        position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
+        width: side, height: side,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: Math.round(side * 0.55), fontWeight: 900, lineHeight: 1,
+        color: '#c62828', background: 'rgba(255, 200, 200, 0.85)',
+        borderRadius: 6, boxShadow: '0 6px 16px rgba(198, 40, 40, 0.35)',
+        pointerEvents: 'none', zIndex: 2,
+        visibility: show && side ? 'visible' : 'hidden',
+        animation: 'zhFloat 2.6s ease-in-out infinite',
+      }}
+    >
+      <style>{'@keyframes zhFloat{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-4px)}}'}</style>
+      中
+    </span>
+  );
+}
+
 function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
@@ -100,14 +134,13 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
       border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 4,
       background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
       display: 'flex', flexDirection: 'column',
-      gap: 2, minWidth: 0,
+      gap: 2, minWidth: 0, position: 'relative',
       boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
       opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
     }}>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: showBei ? 'flex-start' : 'space-between', gap: 4, flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-            {hit && <span style={{ fontSize: 14, fontWeight: 900, color: '#c62828', background: 'rgba(255, 200, 200, 0.85)', borderRadius: 4, padding: '0 4px', lineHeight: '20px' }}>中</span>}
             <span style={{
               fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
               whiteSpace: 'nowrap',
@@ -185,6 +218,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
           </div>
         )}
       </div>
+      <FloatZhongBadge show={hit} />
     </div>
   );
 }
@@ -559,7 +593,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     </div>
     {twoCol && (
-      <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch' }}>
+      <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
         <textarea
           value={myText}
           onChange={e => setMyText(e.target.value)}
@@ -568,8 +602,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         />
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            {draw && (
-              <span style={myHit ? { fontSize: 14, fontWeight: 900, color: '#c62828', background: 'rgba(255, 200, 200, 0.85)', borderRadius: 4, padding: '0 4px', lineHeight: '20px', whiteSpace: 'nowrap' } : { fontSize: 11, fontWeight: 800, color: '#fff', background: '#9e9e9e', borderRadius: 3, padding: '1px 5px', whiteSpace: 'nowrap' }}>{myHit ? '中' : '未中'}</span>
+            {draw && !myHit && (
+              <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: '#9e9e9e', borderRadius: 3, padding: '1px 5px', whiteSpace: 'nowrap' }}>未中</span>
             )}
             <span style={{ fontSize: 12, fontWeight: 700, color: '#333', whiteSpace: 'nowrap' }}>交集结果</span>
             <span style={{ fontSize: 20, fontWeight: 800, lineHeight: '22px', color: '#1565c0' }}>{myResult.length}</span>
@@ -581,6 +615,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             {myResult.length ? myResult.join(' ') : (myNumbers.length ? '无交集号码' : '')}
           </div>
         </div>
+        <FloatZhongBadge show={!!draw && myHit} />
       </div>
     )}
     </div>
