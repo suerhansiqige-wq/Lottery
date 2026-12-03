@@ -483,6 +483,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
+  const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
   const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2].filter(c => c.numbers.includes(draw)).length : 0;
@@ -523,11 +524,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   }, [cells, beiTexts, moneyMode]);
   const betText = useMemo(() => {
     if (!calc) return '';
-    const line = r => `${r.label} ${r.count}注×${r.bei}倍=${r.money}元`;
+    const line = r => `${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`;
     const wide = s => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
-    const pad = s => s + ' '.repeat(Math.max(1, 30 - wide(s)));
+    const pad = s => s + ' '.repeat(Math.max(1, 40 - wide(s)));
     return calc.groups.map(g => (g.length === 2 ? pad(line(g[0])) + line(g[1]) : line(g[0]))).join('\n');
-  }, [calc]);
+  }, [calc, modeName]);
+  const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -587,7 +589,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                         <span>{r.label}</span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span>{r.count}注×{r.bei}倍={r.money}元</span>
-                          <CopyBtn text={r.numbers.join(' ') + '\n' + `${r.label} ${r.count}注×${r.bei}倍=${r.money}元`} />
+                          <CopyBtn text={r.numbers.join(' ') + '\n' + `${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`} />
                         </span>
                       </div>
                     ))}
@@ -643,7 +645,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 800, color: '#1565c0' }}>投注文本</span>
           <span style={{ fontSize: 11, color: '#888' }}>{moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式'}</span>
-          <span style={{ marginLeft: 'auto' }}><CopyBtn text={betText} bigSquare /></span>
+          <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} bigSquare /></span>
         </div>
         <textarea
           readOnly
