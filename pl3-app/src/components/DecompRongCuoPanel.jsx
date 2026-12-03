@@ -521,6 +521,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     }
     return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
   }, [cells, beiTexts, moneyMode]);
+  const betText = useMemo(() => (calc ? calc.rows.map(r => `${r.label} ${r.count}注×${r.bei}倍=${r.money}元`).join('\n') : ''), [calc]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -626,6 +627,21 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           </div>
         </div>
         <FloatZhongBadge show={!!draw && myHit} />
+      </div>
+    )}
+    {twoCol && calc && (
+      <div style={{ border: '1px solid #1565c0', borderRadius: 6, background: '#fff', padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 12, fontWeight: 800, color: '#1565c0' }}>投注文本</span>
+          <span style={{ fontSize: 11, color: '#888' }}>{moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式'}</span>
+          <span style={{ marginLeft: 'auto' }}><CopyBtn text={betText} bigSquare /></span>
+        </div>
+        <textarea
+          readOnly
+          value={betText}
+          wrap="off"
+          style={{ width: '100%', boxSizing: 'border-box', minHeight: 152, resize: 'vertical', border: '1px dashed #bbb', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'Consolas, monospace', lineHeight: '18px', color: '#333', background: '#fcfcfc', outline: 'none', whiteSpace: 'pre' }}
+        />
       </div>
     )}
     </div>
