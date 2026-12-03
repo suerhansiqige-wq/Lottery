@@ -521,7 +521,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     }
     return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
   }, [cells, beiTexts, moneyMode]);
-  const betText = useMemo(() => (calc ? calc.rows.map(r => `${r.label} ${r.count}注×${r.bei}倍=${r.money}元`).join('\n') : ''), [calc]);
+  const betText = useMemo(() => {
+    if (!calc) return '';
+    const line = r => `${r.label} ${r.count}注×${r.bei}倍=${r.money}元`;
+    const wide = s => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
+    const pad = s => s + ' '.repeat(Math.max(1, 30 - wide(s)));
+    return calc.groups.map(g => (g.length === 2 ? pad(line(g[0])) + line(g[1]) : line(g[0]))).join('\n');
+  }, [calc]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -640,7 +646,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           readOnly
           value={betText}
           wrap="off"
-          style={{ width: '100%', boxSizing: 'border-box', minHeight: 152, resize: 'vertical', border: '1px dashed #bbb', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'Consolas, monospace', lineHeight: '18px', color: '#333', background: '#fcfcfc', outline: 'none', whiteSpace: 'pre' }}
+          style={{ width: '100%', boxSizing: 'border-box', minHeight: 98, resize: 'vertical', border: '1px dashed #bbb', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'Consolas, monospace', lineHeight: '18px', color: '#333', background: '#fcfcfc', outline: 'none', whiteSpace: 'pre' }}
         />
       </div>
     )}
