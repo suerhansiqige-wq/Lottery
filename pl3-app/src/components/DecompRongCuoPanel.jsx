@@ -522,13 +522,6 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     }
     return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
   }, [cells, beiTexts, moneyMode]);
-  const betText = useMemo(() => {
-    if (!calc) return '';
-    const line = r => `${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`;
-    const wide = s => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
-    const pad = s => s + ' '.repeat(Math.max(1, 40 - wide(s)));
-    return calc.groups.map(g => (g.length === 2 ? pad(line(g[0])) + line(g[1]) : line(g[0]))).join('\n');
-  }, [calc, modeName]);
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
 
   return (
@@ -647,12 +640,6 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           <span style={{ fontSize: 11, color: '#888' }}>{moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式'}</span>
           <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} bigSquare /></span>
         </div>
-        <textarea
-          readOnly
-          value={betText}
-          wrap="off"
-          style={{ width: '100%', boxSizing: 'border-box', minHeight: 98, resize: 'vertical', border: '1px dashed #bbb', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'Consolas, monospace', lineHeight: '18px', color: '#333', background: '#fcfcfc', outline: 'none', whiteSpace: 'pre' }}
-        />
       </div>
     )}
     </div>
