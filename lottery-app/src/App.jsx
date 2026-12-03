@@ -452,6 +452,12 @@ function App() {
     setStrategyExtraNumbers(numbers);
   }, []);
 
+  // 首页我的号码交集模块：交集号码与综合列预留行池
+  const [reservedPools, setReservedPools] = useState({ jiaoji: [], zonghe: [] });
+  const handleReservedPoolsChange = useCallback((pools) => {
+    setReservedPools(pools);
+  }, []);
+
   // ============================================================
   // 【算法锁定】分解容错计算（候选集 = 直选高倍组六号码池）
   // ============================================================
@@ -868,6 +874,7 @@ function App() {
       wuRongCuoNumbers={wuRongCuoNumbers}
       onZhiXuanGaoBeiZuLiuChange={handleZhiXuanGaoBeiZuLiuChange}
       onStrategyExtraNumbersChange={handleStrategyExtraNumbersChange}
+      onReservedPoolsChange={handleReservedPoolsChange}
     />
   );
   const panelNode = (
@@ -880,6 +887,7 @@ function App() {
       submitFlash={submitFlash}
       wuRongCuoNumbers={wuRongCuoNumbers}
       strategyExtraNumbers={strategyExtraNumbers}
+      reservedPools={reservedPools}
       strategyOnly={strategyOnly}
     />
   );

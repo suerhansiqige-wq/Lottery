@@ -407,7 +407,7 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
 }
 
 /** 投注策略：容错1原样 + 智3博3交集 + 8滤3剩余 + 2滤双方1，各格独立复制 */
-function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], twoCol = false }) {
+function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false }) {
   const sameIssue = !!decompIssue && decompIssue === bozhongIssue;
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
@@ -451,6 +451,17 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
   const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2].filter(c => c.numbers.includes(draw)).length : 0;
+  const [myText, setMyText] = useState('');
+  const myNumbers = useMemo(() => {
+    const tokens = myText.split(/[\s,，、;；]+/).filter(t => /^\d{1,3}$/.test(t));
+    return [...new Set(tokens.map(t => t.padStart(3, '0')))].sort();
+  }, [myText]);
+  const myResult = useMemo(() => {
+    const jSet = new Set(reservedPools.jiaoji || []);
+    const zSet = new Set(reservedPools.zonghe || []);
+    return myNumbers.filter(n => jSet.has(n) && zSet.has(n));
+  }, [myNumbers, reservedPools]);
+  const myHit = draw ? myResult.includes(draw) : false;
   const calc = useMemo(() => {
     if (!cells) return null;
     const all = [...cells.row1, ...cells.row2];
@@ -471,6 +482,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   }, [cells, beiTexts, moneyMode]);
 
   return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
       <div style={{
         padding: '6px 10px', background: '#1565c0', color: '#fff',
@@ -546,6 +558,32 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         )}
       </div>
     </div>
+    {twoCol && (
+      <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch' }}>
+        <textarea
+          value={myText}
+          onChange={e => setMyText(e.target.value)}
+          placeholder="输入自己的号码"
+          style={{ flex: '0 0 38%', minWidth: 0, minHeight: 72, resize: 'vertical', border: '1px solid #90caf9', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'Consolas, monospace', lineHeight: '16px', color: '#333', background: '#fff', outline: 'none' }}
+        />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#333', whiteSpace: 'nowrap' }}>交集结果</span>
+            <span style={{ fontSize: 20, fontWeight: 800, lineHeight: '22px', color: '#1565c0' }}>{myResult.length}</span>
+            <span style={{ fontSize: 11, color: '#888' }}>注</span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>投入 {myResult.length * 2}元</span>
+            {draw && (
+              <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: myHit ? '#c62828' : '#9e9e9e', borderRadius: 3, padding: '1px 5px', whiteSpace: 'nowrap' }}>{myHit ? '中' : '未中'}</span>
+            )}
+            <span style={{ marginLeft: 'auto' }}><CopyBtn text={myResult.join(' ')} disabled={!myResult.length} bigSquare /></span>
+          </div>
+          <div style={{ fontSize: 11, fontFamily: 'Consolas, monospace', lineHeight: '15px', wordBreak: 'break-all', maxHeight: 76, overflowY: 'auto', background: '#fcfcfc', border: '1px dashed #ddd', borderRadius: 4, padding: 3, color: '#333', flex: 1 }}>
+            {myResult.length ? myResult.join(' ') : (myNumbers.length ? '无交集号码' : '')}
+          </div>
+        </div>
+      </div>
+    )}
+    </div>
   );
 }
 
@@ -556,6 +594,7 @@ export default function DecompRongCuoPanel({
   submitFlash,
   wuRongCuoNumbers = [],
   strategyExtraNumbers = [],
+  reservedPools = { jiaoji: [], zonghe: [] },
   strategyOnly = false,
 }) {
   // 无容错号码只进「保本投注」框：从两套结果的容错1~8 / 交集 / 合并频次中剔除
@@ -584,6 +623,7 @@ export default function DecompRongCuoPanel({
         decompResult={zq}
         bozhongResult={bz}
         strategyExtraNumbers={strategyExtraNumbers}
+        reservedPools={reservedPools}
       />
     );
   }
@@ -597,6 +637,7 @@ export default function DecompRongCuoPanel({
         decompResult={zq}
         bozhongResult={bz}
         strategyExtraNumbers={strategyExtraNumbers}
+        reservedPools={reservedPools}
       />
       {/* 智取（黄）与博众（绿）并排等高贴边 */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>

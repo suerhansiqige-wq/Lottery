@@ -612,6 +612,8 @@ function FullDataTable({
   onZhiXuanGaoBeiZuLiuChange,
   // 投注策略新增框号码回调（保本投注 ∪ 综合滤直选高倍）
   onStrategyExtraNumbersChange,
+  // 首页我的号码交集模块：交集号码与综合列预留行池回调
+  onReservedPoolsChange,
   zonghe100Only = false,
 }) {
 
@@ -879,6 +881,55 @@ function FullDataTable({
     ])].sort();
   };
 
+  // 交集号码池：智取∩博众按类型过滤 + 双方无容错 + 豹子号
+  const computeJiaoJiHaoMaNumbers = (issue) => {
+    if (!issue) return [];
+    const decompGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
+    const decompResult = decompGroups.length > 0 ? computeRongCuo(decompGroups, null) : null;
+    const decompZu6 = [];
+    const decompZu3 = [];
+    if (decompResult && decompResult.buckets) {
+      for (let i = 1; i <= 9; i++) {
+        if (decompResult.buckets[i]) decompZu6.push(...decompResult.buckets[i]);
+      }
+      for (let i = 2; i <= 12; i++) {
+        if (decompResult.buckets[i]) decompZu3.push(...decompResult.buckets[i]);
+      }
+    }
+    const bozhongGroups = parseDecompGroups((bozhongTexts && bozhongTexts[issue]) || '');
+    const bozhongResult = bozhongGroups.length > 0 ? computeRongCuo(bozhongGroups, null) : null;
+    const bozhongZu6 = [];
+    const bozhongZu3 = [];
+    if (bozhongResult && bozhongResult.buckets) {
+      for (let i = 1; i <= 9; i++) {
+        if (bozhongResult.buckets[i]) bozhongZu6.push(...bozhongResult.buckets[i]);
+      }
+      for (let i = 2; i <= 12; i++) {
+        if (bozhongResult.buckets[i]) bozhongZu3.push(...bozhongResult.buckets[i]);
+      }
+    }
+    const decompZu6Set = new Set(decompZu6);
+    const bozhongZu6Set = new Set(bozhongZu6);
+    const decompZu3Set = new Set(decompZu3);
+    const bozhongZu3Set = new Set(bozhongZu3);
+    const decompAll = [...new Set([...decompZu6, ...decompZu3])];
+    const bozhongAll = [...new Set([...bozhongZu6, ...bozhongZu3])];
+    const bozhongAllSet = new Set(bozhongAll);
+    const jiaojiNumbers = decompAll.filter(n => {
+      if (!bozhongAllSet.has(n)) return false;
+      const isZu3 = n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
+      if (isZu3) {
+        return decompZu3Set.has(n) && bozhongZu3Set.has(n);
+      } else {
+        return decompZu6Set.has(n) && bozhongZu6Set.has(n);
+      }
+    });
+    const decompWuRongCuo = decompResult && decompResult.buckets && decompResult.buckets[0] ? decompResult.buckets[0] : [];
+    const bozhongWuRongCuo = bozhongResult && bozhongResult.buckets && bozhongResult.buckets[0] ? bozhongResult.buckets[0] : [];
+    const baoZi = ['000', '111', '222', '333', '444', '555', '666', '777', '888', '999'];
+    return [...new Set([...jiaojiNumbers, ...decompWuRongCuo, ...bozhongWuRongCuo, ...baoZi])].sort();
+  };
+
   // 计算直选高倍列：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
   const computeZhiXuanGaoBeiNumbers = (issue, index) => {
     if (!issue) return [];
@@ -1055,6 +1106,12 @@ function FullDataTable({
     return [...new Set([...baoBen, ...zongHeDiff])].sort();
   }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiNumbers, tailWuRongCuoNumbers, tailRongCuo1JiaoJi]);
 
+  // 首页我的号码交集模块：交集号码与综合列的下期预留行池
+  const tailReservedPools = useMemo(() => ({
+    jiaoji: computeJiaoJiHaoMaNumbers(appNextIssue),
+    zonghe: computeZongHeNumbers(appNextIssue),
+  }), [appNextIssue, poolData, decompTexts, bozhongTexts]);
+
   // 容错1~8号码去掉容错1交集，用于组三直选框
   const tailRongCuo1to8MinusJiaoJi = useMemo(() => {
     // 计算智取容错1~8
@@ -1099,6 +1156,13 @@ function FullDataTable({
       onStrategyExtraNumbersChange(tailStrategyExtraNumbers);
     }
   }, [tailStrategyExtraNumbers, onStrategyExtraNumbersChange]);
+
+  // 通知父组件预留行池变化
+  useEffect(() => {
+    if (onReservedPoolsChange) {
+      onReservedPoolsChange(tailReservedPools);
+    }
+  }, [tailReservedPools, onReservedPoolsChange]);
 
   const renderAddSubProCell = (issue, index) => {
     if (!SHOW_ADDSUB_PRO_COL) return null;
