@@ -764,8 +764,10 @@ function App({ forceView } = {}) {
       <header className="header">
         <h1>排列三分析系统</h1>
         <div style={{ position: 'absolute', right: 32, display: 'flex', alignItems: 'center', gap: 12 }}>
-          {/* 跨应用跳转：本地 dev 走端口地址，静态托管走相对路径（Pages 下 3d/ 与 pl3/ 同级） */}
-          <a href={IS_STATIC_HOST ? '../3d/' : 'http://localhost:5173'} target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>福彩3D</a>
+          {/* 跨应用跳转：本地 dev 走端口地址；静态托管嵌入外壳时隐藏（外壳自带切换），顶层直开已自动回根首页 */}
+          {!(IS_STATIC_HOST && window.top !== window.self) && (
+            <a href={IS_STATIC_HOST ? '../3d/' : 'http://localhost:5173'} target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>福彩3D</a>
+          )}
           <span style={{ fontSize: 15, color: '#fff', fontWeight: 600 }}>共 {baseData.length} 期数据</span>
           <button
             onClick={fetchLatest}

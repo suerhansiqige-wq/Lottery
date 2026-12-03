@@ -17,30 +17,77 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22); }
     .mid iframe { flex: 1; width: 100%; border: 0; background: #fff; }
     .head { display: flex; align-items: center; justify-content: center; height: var(--headH); box-sizing: border-box;
+      width: 100%; border: 0; cursor: pointer; font-family: inherit;
       padding: 0 12px; text-align: center; color: #fff;
       text-decoration: none; font-size: 32px; font-weight: 900; letter-spacing: 6px;
       text-shadow: 0 2px 10px rgba(0, 0, 0, .35), 0 0 26px rgba(255, 255, 255, .25);
       transition: filter .2s; }
     .head:hover { filter: brightness(1.12); }
     iframe { flex: 1; width: 100%; border: 0; background: #f5f7fa; }
+    .modes { position: fixed; top: 14px; right: 14px; z-index: 9; display: flex; gap: 4px;
+      padding: 5px; border-radius: 999px; background: rgba(18, 22, 26, .78);
+      backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+    .modes button { border: 0; cursor: pointer; border-radius: 999px; padding: 6px 14px;
+      font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 1px;
+      color: #dfe6ee; background: transparent; transition: background .2s, color .2s; }
+    .modes button:hover { background: rgba(255, 255, 255, .16); }
+    .modes button.on { background: #fff; color: #14181c; }
     @media (max-width: 900px) {
       body { flex-direction: column; padding: 8px; gap: 8px; }
       .half { height: 30%; }
+      .half.full { height: 100%; }
       .mid { width: auto; height: 40%; margin-top: 0; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
+      .modes { top: 10px; right: 10px; }
+      .modes button { padding: 5px 10px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
-  <div class="half fc3d">
-    <a class="head" href="./3d/">福彩3D</a>
+  <div class="modes">
+    <button id="mSplit" class="on">并排首页</button>
+    <button id="m3d">福彩3D全表</button>
+    <button id="mPl3">排列三全表</button>
+  </div>
+  <div class="half fc3d" id="h3d">
+    <button class="head" id="head3d">福彩3D</button>
     <iframe src="./3d/?view=strategy" title="福彩3D投注策略"></iframe>
   </div>
-  <div class="mid">
+  <div class="mid" id="hMid">
     <iframe src="./3d/?view=zonghe100both" title="近100期综合"></iframe>
   </div>
-  <div class="half pl3">
-    <a class="head" href="./pl3/">排列三</a>
+  <div class="half pl3" id="hPl3">
+    <button class="head" id="headPl3">排列三</button>
     <iframe src="./pl3/?view=strategy" title="排列三投注策略"></iframe>
   </div>
+  <div class="half full fc3d" id="fullWrap" style="display:none">
+    <div class="head" id="fullHead" style="cursor:default">福彩3D</div>
+    <iframe id="fullFrame" src="about:blank" title="全表视图"></iframe>
+  </div>
+  <script>
+    // 视图切换只换 iframe 内容，地址栏始终保持根首页地址
+    var $ = function (id) { return document.getElementById(id); };
+    var splitEls = [$('h3d'), $('hMid'), $('hPl3')];
+    var fullWrap = $('fullWrap'), fullFrame = $('fullFrame'), fullHead = $('fullHead');
+    var btns = { split: $('mSplit'), d3: $('m3d'), pl3: $('mPl3') };
+    function setMode(m) {
+      var full = m !== 'split';
+      splitEls.forEach(function (el) { el.style.display = full ? 'none' : ''; });
+      fullWrap.style.display = full ? 'flex' : 'none';
+      if (full) {
+        fullWrap.className = 'half full ' + (m === 'd3' ? 'fc3d' : 'pl3');
+        fullHead.textContent = m === 'd3' ? '福彩3D' : '排列三';
+        var src = m === 'd3' ? './3d/' : './pl3/';
+        if (fullFrame.getAttribute('src') !== src) fullFrame.setAttribute('src', src);
+      }
+      btns.split.classList.toggle('on', m === 'split');
+      btns.d3.classList.toggle('on', m === 'd3');
+      btns.pl3.classList.toggle('on', m === 'pl3');
+    }
+    btns.split.onclick = function () { setMode('split'); };
+    btns.d3.onclick = function () { setMode('d3'); };
+    btns.pl3.onclick = function () { setMode('pl3'); };
+    $('head3d').onclick = function () { setMode('d3'); };
+    $('headPl3').onclick = function () { setMode('pl3'); };
+  </script>
 </body>
 </html>
