@@ -169,9 +169,11 @@
       if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
       return v;
     }
+    // 访问走 CF 反向代理：对方 cookie 被改写 SameSite=None，内嵌框内可保留登录会话；登录按钮仍开真实标签兜底
+    var PROXY = 'https://floral-breeze-4d36.suerhansiqige.workers.dev/080a806d771b5621c870f24bcde52d84/';
     $('urlGo').onclick = function () {
       var u = normUrl($('urlInput').value);
-      if (u) $('browseFrame').setAttribute('src', u);
+      if (u) $('browseFrame').setAttribute('src', PROXY + u);
     };
     $('urlInput').onkeydown = function (e) { if (e.key === 'Enter') $('urlGo').onclick(); };
     $('urlOpen').onclick = function () {
