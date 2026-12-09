@@ -461,7 +461,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
 
-  // 容器宽度自适应：窄容器降列，表头改整行横条、交集格整行，控件行允许换行
+  // 容器宽度自适应：twoCol 恒 2排2列，完整视图窄窗降列；单列时各格整行，控件行允许换行
   const wrapRef = useRef(null);
   const [wrapW, setWrapW] = useState(0);
   useLayoutEffect(() => {
@@ -473,8 +473,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const maxCols = twoCol ? 2 : 4;
-  const cols = wrapW > 0 && wrapW < 300 ? 1 : (!twoCol && wrapW > 0 && wrapW < 640 ? 2 : maxCols);
+  const cols = twoCol ? 2 : (wrapW > 0 && wrapW < 300 ? 1 : (wrapW > 0 && wrapW < 640 ? 2 : 4));
 
   const cells = useMemo(() => {
     if (!ready || !sameIssue) return null;
@@ -600,12 +599,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row1.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} spanAll={cell.isHeader ? (twoCol || cols < maxCols) : (i === 3 && cols === 2)} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cell.isHeader ? (twoCol || cols < maxCols) : (i === 3 && cols === 2)} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
               ))}
             </div>
             {twoCol && calc && (
