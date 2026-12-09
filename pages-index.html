@@ -24,7 +24,7 @@
       text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
     .mid button span { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; line-height: 1; color: #9aa4ad; letter-spacing: 1px; text-shadow: none; }
     .mid button:hover { filter: brightness(1.12); }
-    .browseBar { flex: 1.6; min-width: 0; display: flex; align-items: center; gap: 4px; height: 100%; padding: 0 4px; box-sizing: border-box;
+    .browseBar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 100%; padding: 0 4px; box-sizing: border-box;
       border-radius: 12px; background: linear-gradient(180deg, #3d444b, #22272c);
       box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22),
         inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -3px 8px rgba(0, 0, 0, .40); }
@@ -109,8 +109,6 @@
       <div class="browseBar">
         <input id="urlInput" type="url" placeholder="输入网址" />
         <button id="urlGo" type="button">访问</button>
-        <button id="urlOpen" type="button" title="在新窗口打开输入的网址：登录/账号操作用（真实标签页 cookie 正常，与电脑浏览器一致）">登录</button>
-        <button id="urlReal" type="button" title="用真实标签页打开当前内嵌页：与电脑浏览器一致，微聊等挂载工具可用（真实标签需登录一次）">真实标签</button>
       </div>
     </div>
     <iframe id="midFrame" src="about:blank" title="近100期综合" style="display:none"></iframe>
@@ -170,44 +168,13 @@
       if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
       return v;
     }
-    // 访问走 CF 反向代理：对方 cookie 被改写 SameSite=None，内嵌框内可保留登录会话；登录按钮仍开真实标签兜底
+    // 访问走 CF 反向代理：对方 cookie 被改写 SameSite=None，内嵌框内可保留登录会话
     var PROXY = 'https://floral-breeze-4d36.suerhansiqige.workers.dev/080a806d771b5621c870f24bcde52d84/';
     $('urlGo').onclick = function () {
       var u = normUrl($('urlInput').value);
       if (u) $('browseFrame').setAttribute('src', PROXY + u);
     };
     $('urlInput').onkeydown = function (e) { if (e.key === 'Enter') $('urlGo').onclick(); };
-    $('urlOpen').onclick = function () {
-      var u = normUrl($('urlInput').value);
-      if (u) window.open(u, '_blank', 'noopener');
-    };
-    // 跨域读不到 iframe location：注入脚本 postMessage 汇报当前地址；只信 workers.dev origin，
-    // 丢前缀的报告用入口域名拼路径（origin 不可伪造），防框内第三方脚本伪造跳转目标
-    var WORKER_ORIGIN = 'https://floral-breeze-4d36.suerhansiqige.workers.dev';
-    var lastReal = null;
-    window.addEventListener('message', function (e) {
-      if (e.origin !== WORKER_ORIGIN || !e.data || typeof e.data.pxNav !== 'string') return;
-      var h = e.data.pxNav;
-      if (h.indexOf(PROXY) === 0) { lastReal = h.slice(PROXY.length); return; }
-      if (h.indexOf(WORKER_ORIGIN + '/') === 0) {
-        var entry = $('browseFrame').getAttribute('src') || '';
-        if (entry.indexOf(PROXY) === 0) {
-          try {
-            var o = new URL(entry.slice(PROXY.length));
-            var p = new URL(h);
-            lastReal = o.origin + p.pathname + p.search;
-          } catch (err) {}
-        }
-      }
-    });
-    $('urlReal').onclick = function () {
-      var u = lastReal;
-      if (!u) {
-        var s = $('browseFrame').getAttribute('src') || '';
-        u = s.indexOf(PROXY) === 0 ? s.slice(PROXY.length) : normUrl($('urlInput').value);
-      }
-      if (u) window.open(u, '_blank', 'noopener');
-    };
   </script>
 </body>
 </html>
