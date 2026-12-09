@@ -6,24 +6,12 @@
   <title>祝君中奖！恭喜发财</title>
   <style>
     html, body { margin: 0; height: 100%; }
-    body { display: flex; position: relative; --headH: 64px; padding: 10px; gap: 10px; box-sizing: border-box;
+    body { display: flex; --headH: 64px; padding: 10px; gap: 10px; box-sizing: border-box;
       background: #e8ebef; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
     .half { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
       box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .35); }
     .half.fc3d { background: linear-gradient(135deg, #e74c3c, #c0392b); }
     .half.pl3 { background: linear-gradient(135deg, #3498db, #2980b9); }
-    .mid { width: 340px; margin-top: calc(var(--headH) / 2 + 8px); box-sizing: border-box; display: flex; flex-direction: column; }
-    .midBars { flex: none; display: flex; gap: 10px; height: calc(var(--headH) / 2); }
-    .mid iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; margin-top: 10px;
-      border-radius: 16px; box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22); }
-    .mid button { flex: 1; min-width: 0; height: 100%; box-sizing: border-box; border: 0; cursor: pointer; font-family: inherit;
-      font-size: 14px; font-weight: 900; letter-spacing: 1px; line-height: 1.1; color: #e6ecf3; border-radius: 12px;
-      background: linear-gradient(180deg, #3d444b, #22272c);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22),
-        inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -3px 8px rgba(0, 0, 0, .40);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
-    .mid button span { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; line-height: 1; color: #9aa4ad; letter-spacing: 1px; text-shadow: none; }
-    .mid button:hover { filter: brightness(1.12); }
     .head { display: flex; align-items: center; justify-content: center; height: var(--headH); box-sizing: border-box;
       width: 100%; border: 0; cursor: pointer; font-family: inherit; background: transparent;
       padding: 0 12px; text-align: center; color: #fff;
@@ -32,91 +20,34 @@
       transition: filter .2s; }
     .head:hover { filter: brightness(1.12); }
     iframe { flex: 1; width: 100%; border: 0; background: #f5f7fa; }
-    .modes { position: absolute; top: calc(10px + var(--headH) / 2); left: 50%; transform: translate(-50%, -50%); z-index: 9;
-      display: flex; align-items: center; gap: 4px;
-      padding: 5px; border-radius: 999px; background: rgba(18, 22, 26, .78);
-      backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-    body.mode-full #fullHead { display: none; }
-    body.mode-full .modes { top: calc(10px + 33px); left: calc(50% - 210px); right: auto; transform: translate(-50%, -50%); }
-    .modes button { border: 0; cursor: pointer; border-radius: 999px; padding: 6px 14px;
-      font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 1px;
-      color: #dfe6ee; background: transparent; transition: background .2s, color .2s; }
-    .modes button:hover { background: rgba(255, 255, 255, .16); }
-    .modes button.on { background: #fff; color: #14181c; }
-    body:not(.mode-full) .modes { top: 10px; width: 340px; height: calc(var(--headH) / 2); box-sizing: border-box;
-      justify-content: center; padding: 3px; border-radius: 12px; transform: translateX(-50%);
-      background: linear-gradient(180deg, #3d444b, #22272c);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22),
-        inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -3px 8px rgba(0, 0, 0, .40); }
-    body:not(.mode-full) .modes button { flex: 1; height: 100%; padding: 0; border-radius: 9px;
-      font-size: 16px; font-weight: 900; letter-spacing: 2px; color: #e6ecf3;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, .55), 0 0 18px rgba(255, 255, 255, .16);
-      transition: background .2s, color .2s, transform .15s, box-shadow .2s; }
-    body:not(.mode-full) .modes button:hover { background: rgba(255, 255, 255, .10); transform: translateY(-1px); }
-    body:not(.mode-full) .modes button:active { transform: translateY(1px) scale(.98); }
-    body:not(.mode-full) .modes button.on { background: linear-gradient(180deg, #ffffff, #d8dfe7); color: #14181c;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, .85);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, .45), inset 0 1px 0 #fff, inset 0 -2px 5px rgba(0, 0, 0, .14); }
-    @media (min-width: 1101px) {
-      body.mode-full .modes { background: transparent; backdrop-filter: none; box-shadow: none; padding: 0; gap: 6px; }
-      body.mode-full .modes button { color: #fff; font-size: 18px; font-weight: 800; padding: 7px 18px;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
-      body.mode-full .modes button.on { background: #fff; color: #14181c; text-shadow: none;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
-    }
-    @media (max-width: 1100px) {
-      body.mode-full .modes { position: fixed; top: auto; bottom: 14px; left: 50%; right: auto; transform: translateX(-50%); }
-    }
     @media (max-width: 900px) {
       body { flex-direction: column; padding: 8px; gap: 8px; }
-      .half { height: 30%; }
+      .half { height: 50%; }
       .half.full { height: 100%; }
-      .mid { width: auto; height: 40%; margin-top: 0; }
-      .modes { left: auto; right: 10px; top: 10px; transform: none; }
-      body:not(.mode-full) .modes { width: auto; height: auto; border-radius: 999px; transform: none;
-        background: rgba(18, 22, 26, .78); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-      body:not(.mode-full) .modes button { flex: none; height: auto; padding: 5px 10px; border-radius: 999px;
-        letter-spacing: 1px; font-size: 12px; font-weight: 700; text-shadow: none; box-shadow: none; transform: none; }
-      body:not(.mode-full) .modes button.on { background: #fff; box-shadow: none; text-shadow: none; }
-      body.mode-full .modes { position: fixed; top: auto; bottom: 12px; left: 50%; right: auto; transform: translateX(-50%); }
-      .modes button { padding: 5px 10px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
-  <div class="modes">
-    <button id="mSplit" class="on">首页</button>
-    <button id="m3d">3D</button>
-    <button id="mPl3">P3</button>
-  </div>
   <div class="half fc3d" id="h3d">
     <button class="head" id="head3d">福彩3D</button>
     <iframe src="./3d/?view=strategy" title="福彩3D投注策略"></iframe>
-  </div>
-  <div class="mid" id="hMid">
-    <div class="midBars">
-      <button id="midLoad" type="button">近100期综合<span>点击加载</span></button>
-    </div>
-    <iframe id="midFrame" src="about:blank" title="近100期综合" style="display:none"></iframe>
   </div>
   <div class="half pl3" id="hPl3">
     <button class="head" id="headPl3">排列三</button>
     <iframe src="./pl3/?view=strategy" title="排列三投注策略"></iframe>
   </div>
   <div class="half full fc3d" id="fullWrap" style="display:none">
-    <div class="head" id="fullHead" style="cursor:default">福彩3D</div>
+    <button class="head" id="fullHead" type="button" title="返回首页">福彩3D</button>
     <iframe id="fullFrame" src="about:blank" title="全表视图"></iframe>
   </div>
   <script>
-    // 视图切换只换 iframe 内容，地址栏始终保持根首页地址
+    // 视图切换只换 iframe 内容，地址栏始终保持根首页地址；点标题进全表，全表标题点回首页
     var $ = function (id) { return document.getElementById(id); };
-    var splitEls = [$('h3d'), $('hMid'), $('hPl3')];
+    var halfEls = [$('h3d'), $('hPl3')];
     var fullWrap = $('fullWrap'), fullFrame = $('fullFrame'), fullHead = $('fullHead');
-    var btns = { split: $('mSplit'), d3: $('m3d'), pl3: $('mPl3') };
     function setMode(m) {
       var full = m !== 'split';
-      document.body.classList.toggle('mode-full', full);
-      splitEls.forEach(function (el) { el.style.display = full ? 'none' : ''; });
+      halfEls.forEach(function (el) { el.style.display = full ? 'none' : ''; });
       fullWrap.style.display = full ? 'flex' : 'none';
       if (full) {
         fullWrap.className = 'half full ' + (m === 'd3' ? 'fc3d' : 'pl3');
@@ -124,27 +55,10 @@
         var src = m === 'd3' ? './3d/' : './pl3/';
         if (fullFrame.getAttribute('src') !== src) fullFrame.setAttribute('src', src);
       }
-      btns.split.classList.toggle('on', m === 'split');
-      btns.d3.classList.toggle('on', m === 'd3');
-      btns.pl3.classList.toggle('on', m === 'pl3');
     }
-    btns.split.onclick = function () { setMode('split'); };
-    btns.d3.onclick = function () { setMode('d3'); };
-    btns.pl3.onclick = function () { setMode('pl3'); };
-    // 中栏综合视图延迟加载＋向上折叠：标题栏常驻，点击展开独占中栏、再点折叠（src 保留不重复加载）
-    var midLoaded = false;
-    $('midLoad').onclick = function () {
-      var f = $('midFrame');
-      var expanded = f.style.display === 'none';
-      if (expanded && !midLoaded) {
-        midLoaded = true;
-        f.setAttribute('src', './3d/?view=zonghe100both');
-      }
-      f.style.display = expanded ? '' : 'none';
-      $('midLoad').querySelector('span').textContent = expanded ? '点击折叠' : '点击加载';
-    };
     $('head3d').onclick = function () { setMode('d3'); };
     $('headPl3').onclick = function () { setMode('pl3'); };
+    fullHead.onclick = function () { setMode('split'); };
   </script>
 </body>
 </html>
