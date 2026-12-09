@@ -49,14 +49,33 @@ function SummaryTable({ rows, accent }) {
   const values = Object.keys(valueSet).map(Number).sort((a, b) => a - b);
   const pct = (n, total) => (total ? `${Math.round((n / total) * 100)}%` : '—');
 
-  const th = { ...cell, background: accent, color: '#fff', fontWeight: 700, padding: '9px 6px', fontSize: 14 };
-  const label = { ...cell, fontWeight: 700, color: '#333', background: '#f7f9fb', textAlign: 'left', paddingLeft: 14, minWidth: 128 };
-  const rowStyle = i => ({ background: i % 2 === 1 ? '#fafbfc' : '#fff' });
-  const side = { ...cell, background: '#f0f4f8' };
+  // 每项容错一种颜色，整行同色系
+  const ROW_COLORS = { zqErr: '#e53935', bzErr: '#8e24aa', dzqErr: '#00897b', dbzErr: '#3949ab' };
+  const alpha = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  };
+  const raised = 'inset 0 1px 0 rgba(255, 255, 255, .32), 0 2px 3px rgba(0, 0, 0, .18)';
+  const valueColW = 58;
+
+  const th = {
+    ...cell, color: '#fff', fontWeight: 700, padding: '9px 4px', fontSize: 14,
+    background: `linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)), ${accent}`,
+    boxShadow: raised, textShadow: '0 1px 1px rgba(0, 0, 0, .3)',
+  };
+  const side = {
+    ...cell, background: 'linear-gradient(180deg, #ffffff, #e9eef4)', fontWeight: 700, boxShadow: 'inset 0 1px 0 #fff',
+  };
 
   return (
-    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, overflow: 'auto', background: '#fff', marginBottom: 14 }}>
-      <table style={{ borderCollapse: 'collapse' }}>
+    <div style={{ border: '1px solid #d5dbe2', borderRadius: 10, overflow: 'auto', background: '#fff', marginBottom: 14, boxShadow: '0 6px 18px rgba(0, 0, 0, .10)' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed', minWidth: 136 + values.length * valueColW + 196 }}>
+        <colgroup>
+          <col style={{ width: 136 }} />
+          {values.map(v => <col key={v} style={{ width: valueColW }} />)}
+          <col style={{ width: 98 }} />
+          <col style={{ width: 98 }} />
+        </colgroup>
         <thead>
           <tr>
             <th style={{ ...th, textAlign: 'left', paddingLeft: 14 }}>项目</th>
@@ -66,28 +85,44 @@ function SummaryTable({ rows, accent }) {
           </tr>
         </thead>
         <tbody>
-          {cols.map((c, i) => (
-            <tr key={c.key} style={rowStyle(i)}>
-              <td style={label}>{c.title}</td>
-              {values.map(v => {
-                const n = c.dist[v];
-                return (
-                  <td key={v} style={cell}>
-                    {n ? (
-                      <>
-                        <div style={{ fontSize: 15, fontWeight: 700, color: n === c.max ? accent : '#222' }}>{n}期</div>
-                        <div style={{ fontSize: 12, color: '#888', marginTop: 1 }}>{pct(n, c.total)}</div>
-                      </>
-                    ) : (
-                      <span style={{ color: '#bbb' }}>&mdash;</span>
-                    )}
-                  </td>
-                );
-              })}
-              <td style={{ ...side, fontWeight: 700 }}>{c.total}期</td>
-              <td style={{ ...side, color: '#777' }}>{rows.length - c.total}期</td>
-            </tr>
-          ))}
+          {cols.map(c => {
+            const color = ROW_COLORS[c.key];
+            return (
+              <tr key={c.key}>
+                <td style={{
+                  ...cell, textAlign: 'left', paddingLeft: 14, color: '#fff', fontWeight: 700, fontSize: 14,
+                  background: `linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)), ${color}`,
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -2px 3px rgba(0, 0, 0, .18)',
+                  textShadow: '0 1px 1px rgba(0, 0, 0, .3)',
+                }}>{c.title}</td>
+                {values.map(v => {
+                  const n = c.dist[v];
+                  const isMax = n && n === c.max;
+                  return (
+                    <td key={v} style={{
+                      ...cell,
+                      border: `1px solid ${alpha(color, isMax ? 0.55 : 0.28)}`,
+                      background: isMax
+                        ? `linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)), ${color}`
+                        : `linear-gradient(180deg, #ffffff, ${alpha(color, 0.08)})`,
+                      boxShadow: isMax ? raised : 'inset 0 1px 0 #fff',
+                    }}>
+                      {n ? (
+                        <>
+                          <div style={{ fontSize: 15, fontWeight: 700, color: isMax ? '#fff' : color, textShadow: isMax ? '0 1px 1px rgba(0, 0, 0, .3)' : 'none' }}>{n}期</div>
+                          <div style={{ fontSize: 12, marginTop: 1, color: isMax ? 'rgba(255, 255, 255, .88)' : '#7a828c' }}>{pct(n, c.total)}</div>
+                        </>
+                      ) : (
+                        <span style={{ color: '#c0c6cd' }}>&mdash;</span>
+                      )}
+                    </td>
+                  );
+                })}
+                <td style={side}>{c.total}期</td>
+                <td style={{ ...side, color: '#5f6772' }}>{rows.length - c.total}期</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -106,7 +141,7 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
     <div style={{ minHeight: '100vh', background: '#f5f7fa', padding: 10, boxSizing: 'border-box' }}>
       <div style={{ fontSize: 18, fontWeight: 900, color: accent, marginBottom: 4 }}>近{ISSUE_COUNT}期数据研究</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        下表是当期开奖号在四项数据下的容错数值分布：每格上方是该容错数值的期数，下方是它占该项有数据期数的百分比，每行数值最大的格子用彩色标出。
+        下表是当期开奖号在四项数据下的容错数值分布：每格上方是该容错数值的期数，下方是它占该项有数据期数的百分比，每行一种颜色，数值最大的格子用该行颜色的实心底显示。
         容错数值按正式页面已录入的期计算，未录入的期不计入统计
       </div>
       <SummaryTable rows={rows} accent={accent} />
