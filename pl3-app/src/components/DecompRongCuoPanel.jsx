@@ -122,7 +122,7 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, oneRow = false, amountText = '', amountCopy = '' }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -132,6 +132,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   const innerRef = useRef(null);
   const [cw, setCw] = useState(0);
   const [ih, setIh] = useState(0);
+  const [iw, setIw] = useState(0);
   useLayoutEffect(() => {
     const el = cellRef.current;
     if (!el) return;
@@ -142,7 +143,10 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
     return () => ro.disconnect();
   }, []);
   useLayoutEffect(() => {
-    if (innerRef.current) setIh(innerRef.current.offsetHeight);
+    if (innerRef.current) {
+      setIh(innerRef.current.offsetHeight);
+      setIw(innerRef.current.offsetWidth);
+    }
   });
   if (cell.isHeader) {
     return (
@@ -189,33 +193,55 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
     </div>
   );
   if (showBei) {
-    // 两行显示：按格宽整体等比缩放（transform 缩放不受浏览器最小字号限制，Chrome109 同样生效）
-    const scale = cw > 12 ? Math.min(1, (cw - 12) / 158) : 1;
+    // 两行显示（oneRow 时整格一行含投入金额）：按格宽整体等比缩放（transform 缩放不受浏览器最小字号限制，Chrome109 同样生效）
+    const designW = oneRow ? (iw || 430) : 158;
+    const scale = cw > 12 ? Math.min(1, (cw - 12) / designW) : 1;
+    const labelSpan = <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{cell.label}</span>;
+    const countSpan = <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>;
+    const zhuSpan = <span style={{ fontSize: 11, color: '#888' }}>注</span>;
+    const beiBox = (
+      <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
+        <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
+        <input
+          value={beiText}
+          inputMode="numeric"
+          onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          onBlur={() => { if (!beiText) setBeiText('1'); }}
+          title="投注倍数"
+          style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
+        />
+        <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
+      </div>
+    );
     return (
       <div ref={cellRef} style={rootStyle}>
         <div style={{ height: ih * scale, minWidth: 0 }}>
-          <div ref={innerRef} style={{ width: 158, transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{cell.label}</span>
-              <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>
-              <span style={{ fontSize: 11, color: '#888' }}>注</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
-              {!empty && openBtn}
-              <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
-              <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
-                <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
-                <input
-                  value={beiText}
-                  inputMode="numeric"
-                  onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  onBlur={() => { if (!beiText) setBeiText('1'); }}
-                  title="投注倍数"
-                  style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
-                />
-                <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
+          <div ref={innerRef} style={{ width: oneRow ? 'max-content' : 158, transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {oneRow ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+                {labelSpan}
+                {countSpan}
+                {zhuSpan}
+                {!empty && openBtn}
+                <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
+                {beiBox}
+                <span style={{ fontSize: 13, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>{amountText}</span>
+                <CopyBtn text={amountCopy} disabled={empty} />
               </div>
-            </div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  {labelSpan}
+                  {countSpan}
+                  {zhuSpan}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
+                  {!empty && openBtn}
+                  <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
+                  {beiBox}
+                </div>
+              </>
+            )}
             {numbersBox}
           </div>
         </div>
@@ -588,6 +614,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
   }, [cells, beiTexts, moneyMode]);
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
+  const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
+  const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
 
   return (
     <div ref={wrapRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -623,7 +651,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         {cells ? (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
-              <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={twoCol ? draw : null} />
+              <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={twoCol ? draw : null} oneRow={twoCol} amountText={`${cells.bb.count}注×${bbBei}倍=${bbMoney}元`} amountCopy={`${cells.bb.numbers.join(' ')}\n${cells.bb.label} ${cells.bb.count}注×${bbBei}倍=${bbMoney}元（${modeName}）`} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row1.map((cell, i) => (
