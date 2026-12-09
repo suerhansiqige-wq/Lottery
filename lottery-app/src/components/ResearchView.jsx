@@ -49,34 +49,33 @@ function SummaryTable({ rows, accent }) {
   const values = Object.keys(valueSet).map(Number).sort((a, b) => a - b);
   const pct = (n, total) => (total ? `${Math.round((n / total) * 100)}%` : '—');
 
-  const th = { ...cell, background: accent, color: '#fff', fontWeight: 700, padding: '9px 8px', fontSize: 14 };
-  const label = { ...cell, fontWeight: 700, color: '#333', background: '#f7f9fb' };
+  const th = { ...cell, background: accent, color: '#fff', fontWeight: 700, padding: '9px 6px', fontSize: 14 };
+  const label = { ...cell, fontWeight: 700, color: '#333', background: '#f7f9fb', textAlign: 'left', paddingLeft: 14, minWidth: 128 };
   const rowStyle = i => ({ background: i % 2 === 1 ? '#fafbfc' : '#fff' });
+  const side = { ...cell, background: '#f0f4f8' };
 
   return (
-    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, overflow: 'hidden', background: '#fff', marginBottom: 14 }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
+    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, overflow: 'auto', background: '#fff', marginBottom: 14 }}>
+      <table style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th style={{ ...th, textAlign: 'left', paddingLeft: 16 }}>容错数值</th>
-            {cols.map(c => <th key={c.key} style={th}>{c.title}</th>)}
+            <th style={{ ...th, textAlign: 'left', paddingLeft: 14 }}>项目</th>
+            {values.map(v => <th key={v} style={th}>容错{v}</th>)}
+            <th style={th}>有数据期数</th>
+            <th style={th}>无数据期数</th>
           </tr>
         </thead>
         <tbody>
-          {values.map((v, i) => (
-            <tr key={v} style={rowStyle(i)}>
-              <td style={label}>
-                <span style={{ display: 'inline-block', padding: '1px 10px', borderRadius: 999, background: v === 0 ? '#e8f5e9' : '#eef1f4', color: v === 0 ? '#2e7d32' : '#333' }}>
-                  容错{v}
-                </span>
-              </td>
-              {cols.map(c => {
+          {cols.map((c, i) => (
+            <tr key={c.key} style={rowStyle(i)}>
+              <td style={label}>{c.title}</td>
+              {values.map(v => {
                 const n = c.dist[v];
                 return (
-                  <td key={c.key} style={cell}>
+                  <td key={v} style={cell}>
                     {n ? (
                       <>
-                        <span style={{ fontSize: 15, fontWeight: 700, color: n === c.max ? accent : '#222' }}>{n}期</span>
+                        <div style={{ fontSize: 15, fontWeight: 700, color: n === c.max ? accent : '#222' }}>{n}期</div>
                         <div style={{ fontSize: 12, color: '#888', marginTop: 1 }}>{pct(n, c.total)}</div>
                       </>
                     ) : (
@@ -85,20 +84,10 @@ function SummaryTable({ rows, accent }) {
                   </td>
                 );
               })}
+              <td style={{ ...side, fontWeight: 700 }}>{c.total}期</td>
+              <td style={{ ...side, color: '#777' }}>{rows.length - c.total}期</td>
             </tr>
           ))}
-          <tr style={{ background: '#f0f4f8' }}>
-            <td style={{ ...label, background: '#f0f4f8' }}>有数据的期数</td>
-            {cols.map(c => (
-              <td key={c.key} style={{ ...cell, background: '#f0f4f8', fontWeight: 700 }}>{c.total}期</td>
-            ))}
-          </tr>
-          <tr style={{ background: '#f0f4f8' }}>
-            <td style={{ ...label, background: '#f0f4f8', borderBottom: 0 }}>无数据的期数</td>
-            {cols.map(c => (
-              <td key={c.key} style={{ ...cell, background: '#f0f4f8', color: '#777', borderBottom: 0 }}>{rows.length - c.total}期</td>
-            ))}
-          </tr>
         </tbody>
       </table>
     </div>
@@ -117,7 +106,7 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
     <div style={{ minHeight: '100vh', background: '#f5f7fa', padding: 10, boxSizing: 'border-box' }}>
       <div style={{ fontSize: 18, fontWeight: 900, color: accent, marginBottom: 4 }}>近{ISSUE_COUNT}期数据研究</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        下表是当期开奖号在四项数据下的容错数值分布：每格上方是该容错数值的期数，下方是它占该项有数据期数的百分比，每列数值最大的格子用彩色标出。
+        下表是当期开奖号在四项数据下的容错数值分布：每格上方是该容错数值的期数，下方是它占该项有数据期数的百分比，每行数值最大的格子用彩色标出。
         容错数值按正式页面已录入的期计算，未录入的期不计入统计
       </div>
       <SummaryTable rows={rows} accent={accent} />
