@@ -122,7 +122,7 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -133,7 +133,8 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
       <div style={{
         border: `1px solid ${cell.accent}`, borderRadius: 4, background: `${cell.accent}1a`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '4px 6px', minWidth: 0,
+        padding: spanAll ? '2px 6px' : '4px 6px', minWidth: 0,
+        gridColumn: spanAll ? '1 / -1' : undefined,
       }}>
         <span style={{ fontSize: 14, fontWeight: 900, color: cell.accent, whiteSpace: 'nowrap' }}>{cell.label}</span>
       </div>
@@ -148,6 +149,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
       background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
       display: 'flex', flexDirection: 'column',
       gap: 2, minWidth: 0, position: 'relative',
+      gridColumn: spanAll ? '1 / -1' : undefined,
       boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
       opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
     }}>
@@ -167,7 +169,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
                 {cell.count}
               </span>
               <span style={{ fontSize: 11, color: '#888' }}>注</span>
-              <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', rowGap: 2 }}>
                 {!empty && (
                   <button
                     onClick={() => setOpen(o => !o)}
@@ -459,6 +461,21 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
 
+  // 容器宽度自适应：窄容器降列，表头改整行横条、交集格整行，控件行允许换行
+  const wrapRef = useRef(null);
+  const [wrapW, setWrapW] = useState(0);
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => setWrapW(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const maxCols = twoCol ? 2 : 4;
+  const cols = wrapW > 0 && wrapW < 300 ? 1 : (!twoCol && wrapW > 0 && wrapW < 640 ? 2 : maxCols);
+
   const cells = useMemo(() => {
     if (!ready || !sameIssue) return null;
     const zqL = decompResult.levels;
@@ -546,7 +563,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div ref={wrapRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
       <div style={{
         padding: '6px 10px', background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff',
@@ -581,14 +598,14 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
               <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={twoCol ? draw : null} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row1.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} spanAll={cell.isHeader ? (twoCol || cols < maxCols) : (i === 3 && cols === 2)} />
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cell.isHeader ? (twoCol || cols < maxCols) : (i === 3 && cols === 2)} />
               ))}
             </div>
             {twoCol && calc && (
