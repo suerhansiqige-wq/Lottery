@@ -128,6 +128,17 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
   const setBeiText = onBeiText || setLocalBei;
   const bei = Math.max(1, parseInt(beiText, 10) || 1);
+  if (cell.isHeader) {
+    return (
+      <div style={{
+        border: `1px solid ${cell.accent}`, borderRadius: 4, background: `${cell.accent}1a`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: '4px 6px', minWidth: 0,
+      }}>
+        <span style={{ fontSize: 14, fontWeight: 900, color: cell.accent, whiteSpace: 'nowrap' }}>{cell.label}</span>
+      </div>
+    );
+  }
   const empty = cell.count === 0;
   const hit = verify ? cell.numbers.includes(verify) : false;
   const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
@@ -464,20 +475,26 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       const bs = new Set(b);
       return stat(a.filter(n => bs.has(n)).sort());
     };
-    // 内容按用户指令逐条填入：第1条容错5 = 交集容错9 滤智取/博众容错5 剩余＋两剩余交集；其余格待填入
+    // 内容按用户指令逐条填入：第一行容错5、第二行容错4；最左列为行表头（仅行名）
     const j9 = inter(zqL[8].numbers, bzL[8].numbers).numbers;
     const remZ = diff(j9, zqL[4].numbers);
     const remB = diff(j9, bzL[4].numbers);
-    const blank = { label: '待填入', count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent: '#9e9e9e' };
+    const j6 = inter(zqL[5].numbers, bzL[5].numbers).numbers;
+    const remZ4 = diff(j6, zqL[3].numbers);
+    const remB4 = diff(j6, bzL[3].numbers);
+    const head = label => ({ label, count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent: '#1565c0', isHeader: true });
     const row1 = [
+      head('容错5'),
       { label: twoCol ? '容错5滤智' : '交集容错9滤智取容错5', ...remZ, accent: ACCENT.zq.head },
       { label: twoCol ? '容错5滤博' : '交集容错9滤博众容错5', ...remB, accent: ACCENT.bz.head },
       { label: twoCol ? '容错5交集' : '容错5滤余交集', ...inter(remZ.numbers, remB.numbers), accent: '#1565c0' },
-      { ...blank },
     ];
-    const row2 = [{ ...blank }, { ...blank }, { ...blank }, { ...blank }];
-    // 首页视图：保本与容错3左右互换，保本与博众容错8-3上下互换
-    if (twoCol) { const t = row2[0]; row2[0] = row2[1]; row2[1] = t; const u = row2[1]; row2[1] = row2[3]; row2[3] = u; }
+    const row2 = [
+      head('容错4'),
+      { label: twoCol ? '容错4滤智' : '交集容错6滤智取容错4', ...remZ4, accent: ACCENT.zq.head },
+      { label: twoCol ? '容错4滤博' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
+      { label: twoCol ? '容错4交集' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
+    ];
     return { row1, row2 };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol]);
 
@@ -502,11 +519,11 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const myHit = draw ? myResult.includes(draw) : false;
   const calc = useMemo(() => {
     if (!cells) return null;
-    const all = [...cells.row1, ...cells.row2];
+    const all = [...cells.row1, ...cells.row2].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader);
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
     let totalFen = 0;
-    const rows = all.map((c, i) => {
+    const rows = all.map(({ c, i }) => {
       const isBb = c.label === '保本';
       const bei = Math.max(1, parseInt(beiTexts[i], 10) || 1);
       const bets = c.count * bei;
