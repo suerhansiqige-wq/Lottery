@@ -128,6 +128,22 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
   const setBeiText = onBeiText || setLocalBei;
   const bei = Math.max(1, parseInt(beiText, 10) || 1);
+  const cellRef = useRef(null);
+  const innerRef = useRef(null);
+  const [cw, setCw] = useState(0);
+  const [ih, setIh] = useState(0);
+  useLayoutEffect(() => {
+    const el = cellRef.current;
+    if (!el) return;
+    const update = () => setCw(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    if (innerRef.current) setIh(innerRef.current.offsetHeight);
+  });
   if (cell.isHeader) {
     return (
       <div style={{
@@ -143,18 +159,74 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   const empty = cell.count === 0;
   const hit = verify ? cell.numbers.includes(verify) : false;
   const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
-  return (
+  const rootStyle = {
+    border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 4,
+    background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
+    display: 'flex', flexDirection: 'column',
+    gap: 2, minWidth: 0, position: 'relative',
+    gridColumn: spanAll ? '1 / -1' : undefined,
+    boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
+    opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
+  };
+  const openBtn = (
+    <button
+      onClick={() => setOpen(o => !o)}
+      style={{
+        fontSize: 11, padding: '1px 4px', cursor: 'pointer', whiteSpace: 'nowrap',
+        border: '1px solid #ddd', borderRadius: 3, background: '#f5f5f5', color: '#666',
+      }}
+    >
+      {open ? '隐藏号码' : '显示号码'}
+    </button>
+  );
+  const numbersBox = open && !empty && (
     <div style={{
-      border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 4,
-      background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
-      display: 'flex', flexDirection: 'column',
-      gap: 2, minWidth: 0, position: 'relative',
-      gridColumn: spanAll ? '1 / -1' : undefined,
-      boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
-      opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
+      fontSize: 11, color: '#444', fontFamily: 'Consolas,monospace', lineHeight: '15px',
+      wordBreak: 'break-all', maxHeight: 76, overflowY: 'auto', background: '#fcfcfc',
+      border: '1px dashed #ddd', borderRadius: 3, padding: 3,
     }}>
+      {cell.numbers.join(' ')}
+    </div>
+  );
+  if (showBei) {
+    // 两行显示：按格宽整体等比缩放（transform 缩放不受浏览器最小字号限制，Chrome109 同样生效）
+    const scale = cw > 12 ? Math.min(1, (cw - 12) / 158) : 1;
+    return (
+      <div ref={cellRef} style={rootStyle}>
+        <div style={{ height: ih * scale, minWidth: 0 }}>
+          <div ref={innerRef} style={{ width: 158, transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{cell.label}</span>
+              <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>
+              <span style={{ fontSize: 11, color: '#888' }}>注</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
+              {!empty && openBtn}
+              <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
+              <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
+                <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
+                <input
+                  value={beiText}
+                  inputMode="numeric"
+                  onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  onBlur={() => { if (!beiText) setBeiText('1'); }}
+                  title="投注倍数"
+                  style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
+                />
+                <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
+              </div>
+            </div>
+            {numbersBox}
+          </div>
+        </div>
+        <FloatZhongBadge show={hit} />
+      </div>
+    );
+  }
+  return (
+    <div style={rootStyle}>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: showBei ? 'flex-start' : 'space-between', gap: 4, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
             <span style={{
               fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
@@ -163,56 +235,20 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
               {cell.label}
             </span>
           </span>
-          {showBei && (
-            <>
-              <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
-                {cell.count}
-              </span>
-              <span style={{ fontSize: 11, color: '#888' }}>注</span>
-              <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', rowGap: 2 }}>
-                {!empty && (
-                  <button
-                    onClick={() => setOpen(o => !o)}
-                    style={{
-                      fontSize: 11, padding: '1px 4px', cursor: 'pointer', whiteSpace: 'nowrap',
-                      border: '1px solid #ddd', borderRadius: 3, background: '#f5f5f5', color: '#666',
-                    }}
-                  >
-                    {open ? '隐藏号码' : '显示号码'}
-                  </button>
-                )}
-                <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
-                <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
-                  <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
-                  <input
-                    value={beiText}
-                    inputMode="numeric"
-                    onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    onBlur={() => { if (!beiText) setBeiText('1'); }}
-                    title="投注倍数"
-                    style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
-                  />
-                  <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
-                </div>
-              </span>
-            </>
-          )}
-          {!showBei && <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />}
+          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />
         </div>
-        {!showBei && (
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-            <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
-              {cell.count}
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+          <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
+            {cell.count}
+          </span>
+          <span style={{ fontSize: 11, color: '#888' }}>注</span>
+          {!hideZu && (
+            <span style={{ fontSize: 11, color: '#999', marginLeft: 'auto' }}>
+              组六{cell.zuLiu}/组三{cell.zuSan}
             </span>
-            <span style={{ fontSize: 11, color: '#888' }}>注</span>
-            {!hideZu && (
-              <span style={{ fontSize: 11, color: '#999', marginLeft: 'auto' }}>
-                组六{cell.zuLiu}/组三{cell.zuSan}
-              </span>
-            )}
-          </div>
-        )}
-        {!showBei && !empty && (
+          )}
+        </div>
+        {!empty && (
           <button
             onClick={() => setOpen(o => !o)}
             style={{
@@ -223,15 +259,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
             {open ? '隐藏号码' : '显示号码'}
           </button>
         )}
-        {open && !empty && (
-          <div style={{
-            fontSize: 11, color: '#444', fontFamily: 'Consolas,monospace', lineHeight: '15px',
-            wordBreak: 'break-all', maxHeight: 76, overflowY: 'auto', background: '#fcfcfc',
-            border: '1px dashed #ddd', borderRadius: 3, padding: 3,
-          }}>
-            {cell.numbers.join(' ')}
-          </div>
-        )}
+        {numbersBox}
       </div>
       <FloatZhongBadge show={hit} />
     </div>
