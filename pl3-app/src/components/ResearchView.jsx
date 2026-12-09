@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { parseDecompGroups, computeErrorCount } from '../utils/decompRongCuo.js';
+import { parseDecompGroups, computeErrorCount, computeRongCuo } from '../utils/decompRongCuo.js';
 import { parseDuanZuGroups, computeDuanZuErrorCount } from '../utils/duanZuRongCuo.js';
 
 // 研究页：近150期，每期一行，列出正式页面已有数据下当期开奖号的四项容错数值（只读）
@@ -129,6 +129,117 @@ function SummaryTable({ rows, accent }) {
   );
 }
 
+const RC_LEVEL = 5;
+const LOOKBACK = 3;
+
+// 某期分解文本的「容错5」号码集合（全部1000注直选）；该期无分解数据时返回 null
+function rongCuoSet(text) {
+  const groups = parseDecompGroups(text || '');
+  if (groups.length === 0) return null;
+  return new Set(computeRongCuo(groups).levels.find(l => l.level === RC_LEVEL).numbers);
+}
+
+// 每期：当期与它前面 LOOKBACK 期共（LOOKBACK+1）期 × 智取/博众两组容错5号码取交集
+function buildKillVerify(fullData, decompTexts, bozhongTexts) {
+  const pool = fullData.slice(-(ISSUE_COUNT + LOOKBACK));
+  const out = [];
+  for (let i = LOOKBACK; i < pool.length; i++) {
+    const rec = pool[i];
+    let sets = [];
+    for (let j = 0; j <= LOOKBACK; j++) {
+      const issue = pool[i - j].issue;
+      const a = rongCuoSet(decompTexts[issue]);
+      const b = rongCuoSet(bozhongTexts[issue]);
+      if (!a || !b) { sets = null; break; }
+      sets.push(a, b);
+    }
+    if (!sets) continue;
+    const kept = [...sets[0]].filter(n => sets.every(s => s.has(n)));
+    const draw = rec.d1 + '' + rec.d2 + '' + rec.d3;
+    out.push({ issue: rec.issue, digits: [rec.d1, rec.d2, rec.d3], kept: kept.length, hit: kept.includes(draw) });
+  }
+  return out.reverse();
+}
+
+function KillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
+  const list = useMemo(
+    () => buildKillVerify(fullData, decompTexts, bozhongTexts),
+    [fullData, decompTexts, bozhongTexts],
+  );
+  const total = list.length;
+  const hit = list.filter(r => r.hit).length;
+  const killed = total - hit;
+  const avgKept = total ? Math.round(list.reduce((s, r) => s + r.kept, 0) / total) : 0;
+  const pct = n => (total ? `${Math.round((n / total) * 100)}%` : '—');
+  const latest = list[0];
+  const th = { ...cell, background: accent, color: '#fff', fontWeight: 700 };
+  const box = { flex: 1, minWidth: 150, border: '1px solid #e3e7ec', borderRadius: 8, padding: '8px 12px', background: '#fff' };
+
+  return (
+    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
+      <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错5交集杀号验证</div>
+      <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
+        规则：取当期和它前面{LOOKBACK}期共{LOOKBACK + 1}期，每期的智取分解容错{RC_LEVEL}号码与博众分解容错{RC_LEVEL}号码，合计{(LOOKBACK + 1) * 2}组号码取交集，交集内的号码保留，其余杀掉。
+        开奖号不在保留号码内记为「杀对」，在保留号码内记为「命中」。
+      </div>
+      {total === 0 ? (
+        <div style={{ fontSize: 14, color: '#777', padding: '8px 0' }}>
+          暂无可验证的期：需要当期和它前面{LOOKBACK}期都有智取分解、博众分解数据
+        </div>
+      ) : (
+        <>
+          {latest && (
+            <div style={{ fontSize: 15, fontWeight: 800, color: '#333', background: '#f3f6f9', borderRadius: 8, padding: '8px 12px', marginBottom: 10 }}>
+              最新开奖期 {latest.issue}：开奖号 {latest.digits.join(' ')}，保留 {latest.kept} 注，
+              <span style={{ color: latest.hit ? '#c62828' : '#2e7d32' }}>{latest.hit ? '开奖号在保留号码内（命中）' : '开奖号不在保留号码内（杀对）'}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>可验证期数</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#222' }}>{total}期</div>
+            </div>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>杀对（开奖号被杀掉）</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#2e7d32' }}>{killed}期 <span style={{ fontSize: 14 }}>{pct(killed)}</span></div>
+            </div>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>命中（开奖号被保留）</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#c62828' }}>{hit}期 <span style={{ fontSize: 14 }}>{pct(hit)}</span></div>
+            </div>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>平均每期保留注数</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#222' }}>{avgKept}注</div>
+            </div>
+          </div>
+          <div style={{ overflow: 'auto', maxHeight: 320, border: '1px solid #e3e7ec', borderRadius: 8 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
+              <thead>
+                <tr>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>期号</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>开奖号</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>保留注数</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>结果</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((r, i) => (
+                  <tr key={r.issue} style={{ background: i % 2 === 1 ? '#fafbfc' : '#fff' }}>
+                    <td style={{ ...cell, fontWeight: 700 }}>{r.issue}</td>
+                    <td style={{ ...cell, fontWeight: 700, color: new Set(r.digits).size === 3 ? '#222' : '#c62828' }}>{r.digits.join(' ')}</td>
+                    <td style={cell}>{r.kept}注</td>
+                    <td style={{ ...cell, fontWeight: 700, color: r.hit ? '#c62828' : '#2e7d32' }}>{r.hit ? '命中' : '杀对'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ResearchView({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, accent }) {
   const rows = useMemo(
     () => buildRows(fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts),
@@ -145,6 +256,7 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
         容错数值按正式页面已录入的期计算，未录入的期不计入统计
       </div>
       <SummaryTable rows={rows} accent={accent} />
+      <KillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} />
       <div style={{ fontSize: 14, fontWeight: 800, color: '#333', marginBottom: 6 }}>各期开奖号容错数值</div>
       <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
