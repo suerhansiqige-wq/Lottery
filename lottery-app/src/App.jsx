@@ -7,6 +7,7 @@ import { parseDecompGroups, computeRongCuo } from './utils/decompRongCuo.js'
 import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
+import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
 const Pl3App = lazy(() => import('../../pl3-app/src/App.jsx'))
@@ -840,6 +841,7 @@ function App() {
   const strategyOnly = new URLSearchParams(window.location.search).get('view') === 'strategy';
   const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
   const zongheBoth = new URLSearchParams(window.location.search).get('view') === 'zonghe100both';
+  const researchOnly = new URLSearchParams(window.location.search).get('view') === 'yanjiu';
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly || zongheBoth}
@@ -892,6 +894,18 @@ function App() {
       strategyOnly={strategyOnly}
     />
   );
+  if (researchOnly) {
+    return (
+      <ResearchView
+        fullData={baseData}
+        decompTexts={decompTexts}
+        bozhongTexts={bozhongTexts}
+        duanZuZQTexts={duanZuZQTexts}
+        duanZuBZTexts={duanZuBZTexts}
+        accent="#c0392b"
+      />
+    );
+  }
   if (zongheBoth) {
     return (
       <div style={{ display: 'flex', height: '100vh', background: '#fff' }}>

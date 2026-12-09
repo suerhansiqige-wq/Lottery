@@ -6,6 +6,7 @@ import { parseDecompGroups, computeRongCuo } from './utils/decompRongCuo.js'
 import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
+import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 
 // ============================================================
@@ -691,6 +692,7 @@ function App({ forceView } = {}) {
   const viewParam = forceView || new URLSearchParams(window.location.search).get('view');
   const strategyOnly = viewParam === 'strategy';
   const zongheOnly = viewParam === 'zonghe100';
+  const researchOnly = viewParam === 'yanjiu';
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly}
@@ -743,6 +745,18 @@ function App({ forceView } = {}) {
       strategyOnly={strategyOnly}
     />
   );
+  if (researchOnly) {
+    return (
+      <ResearchView
+        fullData={baseData}
+        decompTexts={decompTexts}
+        bozhongTexts={bozhongTexts}
+        duanZuZQTexts={duanZuZQTexts}
+        duanZuBZTexts={duanZuBZTexts}
+        accent="#1565c0"
+      />
+    );
+  }
   if (zongheOnly) {
     return (
       <div style={{ minHeight: '100vh', background: '#fff' }}>
