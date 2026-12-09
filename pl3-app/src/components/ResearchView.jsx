@@ -129,17 +129,17 @@ function SummaryTable({ rows, accent }) {
   );
 }
 
-const RC_LEVEL = 4;
+const RC_LEVEL = 9;
 const LOOKBACK = 4;
 
-// 某期分解文本的「容错4」号码集合（全部1000注直选）；该期无分解数据时返回 null
+// 某期分解文本的「容错9」号码集合（全部1000注直选）；该期无分解数据时返回 null
 function rongCuoSet(text) {
   const groups = parseDecompGroups(text || '');
   if (groups.length === 0) return null;
   return new Set(computeRongCuo(groups).levels.find(l => l.level === RC_LEVEL).numbers);
 }
 
-// 每期：当期与它前面 LOOKBACK 期共（LOOKBACK+1）期 × 智取/博众两组容错4号码取交集
+// 每期：当期与它前面 LOOKBACK 期共（LOOKBACK+1）期 × 智取/博众两组容错9号码取交集
 function buildKillVerify(fullData, decompTexts, bozhongTexts) {
   const pool = fullData.slice(-(ISSUE_COUNT + LOOKBACK));
   const out = [];
