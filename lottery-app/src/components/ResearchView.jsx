@@ -130,7 +130,7 @@ function SummaryTable({ rows, accent }) {
 }
 
 const RC_LEVEL = 4;
-const LOOKBACK = 3;
+const LOOKBACK = 4;
 
 // 某期分解文本的「容错4」号码集合（全部1000注直选）；该期无分解数据时返回 null
 function rongCuoSet(text) {
