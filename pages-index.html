@@ -113,7 +113,8 @@
       </div>
     </div>
     <iframe id="midFrame" src="about:blank" title="近100期综合" style="display:none"></iframe>
-    <iframe id="browseFrame" src="about:blank" title="网页浏览器"></iframe>
+    <!-- sandbox 不含 allow-popups：站内链接一律不许新建标签页（_blank 链接会被浏览器拦截，已确认接受） -->
+    <iframe id="browseFrame" src="about:blank" title="网页浏览器" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"></iframe>
   </div>
   <div class="half pl3" id="hPl3">
     <button class="head" id="headPl3">排列三</button>
