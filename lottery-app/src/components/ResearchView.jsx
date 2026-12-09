@@ -147,7 +147,15 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
       <SummaryTable rows={rows} accent={accent} />
       <div style={{ fontSize: 14, fontWeight: 800, color: '#333', marginBottom: 6 }}>各期开奖号容错数值</div>
       <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff' }}>
-        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
+          <colgroup>
+            <col style={{ width: 88 }} />
+            <col style={{ width: 88 }} />
+            <col />
+            <col />
+            <col />
+            <col />
+          </colgroup>
           <thead>
             <tr>
               <th style={th}>期号</th>
@@ -159,7 +167,7 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
             {rows.map((r, i) => (
               <tr key={r.issue} style={{ background: i % 2 === 1 ? '#fafbfc' : '#fff' }}>
                 <td style={{ ...cell, fontWeight: 700 }}>{r.issue}</td>
-                <td style={{ ...cell, fontWeight: 700 }}>{r.digits.join(' ')}</td>
+                <td style={{ ...cell, fontWeight: 700, color: new Set(r.digits).size === 3 ? '#222' : '#c62828' }}>{r.digits.join(' ')}</td>
                 {ERR_FIELDS.map(f => (
                   <td key={f.key} style={{ ...cell, fontWeight: 700, color: r[f.key] === 0 ? '#2e7d32' : '#222' }}>
                     {r[f.key] === null ? '—' : r[f.key]}
