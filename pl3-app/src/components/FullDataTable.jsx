@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { parseDecompGroups, verifyDraw, computeRongCuo } from '../utils/decompRongCuo.js'
+import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount, RONGCUO_MAX } from '../utils/decompRongCuo.js'
 import { parseDuanZuGroups, verifyDuanZuDraw, computeDuanZuRongCuo } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
@@ -1266,13 +1266,21 @@ function FullDataTable({
     return jiaoJi.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
 
-  // 投注策略新增框：保本投注号码 ∪（综合列 滤除 直选高倍列号码）
+  // 投注策略新增框：保本投注号码 ∪（综合列滤除直选高倍列后，智取与博众都落在容错9以内的号码，任意一边无容错也保留）
   const tailStrategyExtraNumbers = useMemo(() => {
     const zu3 = tailZhiXuanGaoBeiNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
     const baoBen = [...zu3, ...tailWuRongCuoNumbers, ...BAOZI_NUMS, ...tailRongCuo1JiaoJi];
     const gaoBeiSet = new Set(tailZhiXuanGaoBeiNumbers);
     const zongHeDiff = computeZongHeNumbers(appNextIssue).filter(n => !gaoBeiSet.has(n));
-    return [...new Set([...baoBen, ...zongHeDiff])].sort();
+    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
+    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
+    const rongCuo9JiaoJi = zongHeDiff.filter(n => {
+      const digits = n.split('').map(Number);
+      const zqErr = computeErrorCount(digits, zqGroups);
+      const bzErr = computeErrorCount(digits, bzGroups);
+      return zqErr === 0 || bzErr === 0 || (zqErr <= RONGCUO_MAX && bzErr <= RONGCUO_MAX);
+    });
+    return [...new Set([...baoBen, ...rongCuo9JiaoJi])].sort();
   }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiNumbers, tailWuRongCuoNumbers, tailRongCuo1JiaoJi]);
 
   // 首页我的号码交集模块：交集号码与综合列的下期预留行池

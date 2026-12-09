@@ -320,7 +320,7 @@ function App({ forceView } = {}) {
     setZhiXuanGaoBeiZuLiu(numbers);
   }, []);
 
-  // 投注策略新增框号码（保本投注 ∪ 综合滤直选高倍，从 FullDataTable 计算结果中获取）
+  // 投注策略新增框号码（保本投注 ∪ 综合滤直选高倍后的两边容错9交集，从 FullDataTable 计算结果中获取）
   const [strategyExtraNumbers, setStrategyExtraNumbers] = useState([]);
   const handleStrategyExtraNumbersChange = useCallback((numbers) => {
     setStrategyExtraNumbers(numbers);
