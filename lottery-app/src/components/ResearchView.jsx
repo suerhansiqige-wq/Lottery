@@ -129,17 +129,17 @@ function SummaryTable({ rows, accent }) {
   );
 }
 
-const RC_LEVEL = 5;
+const RC_LEVEL = 4;
 const LOOKBACK = 3;
 
-// 某期分解文本的「容错5」号码集合（全部1000注直选）；该期无分解数据时返回 null
+// 某期分解文本的「容错4」号码集合（全部1000注直选）；该期无分解数据时返回 null
 function rongCuoSet(text) {
   const groups = parseDecompGroups(text || '');
   if (groups.length === 0) return null;
   return new Set(computeRongCuo(groups).levels.find(l => l.level === RC_LEVEL).numbers);
 }
 
-// 每期：当期与它前面 LOOKBACK 期共（LOOKBACK+1）期 × 智取/博众两组容错5号码取交集
+// 每期：当期与它前面 LOOKBACK 期共（LOOKBACK+1）期 × 智取/博众两组容错4号码取交集
 function buildKillVerify(fullData, decompTexts, bozhongTexts) {
   const pool = fullData.slice(-(ISSUE_COUNT + LOOKBACK));
   const out = [];
@@ -177,7 +177,7 @@ function KillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
 
   return (
     <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
-      <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错5交集杀号验证</div>
+      <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{RC_LEVEL}交集杀号验证</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
         规则：取当期和它前面{LOOKBACK}期共{LOOKBACK + 1}期，每期的智取分解容错{RC_LEVEL}号码与博众分解容错{RC_LEVEL}号码，合计{(LOOKBACK + 1) * 2}组号码取交集，交集内的号码保留，其余杀掉。
         开奖号不在保留号码内记为「杀对」，在保留号码内记为「命中」。
