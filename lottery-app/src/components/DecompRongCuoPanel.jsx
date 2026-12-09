@@ -661,10 +661,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                     {g.map((r, j) => (
                       <div key={j} style={{ display: 'flex', justifyContent: 'space-between', fontSize: r.isBb ? 13 : 11, fontWeight: r.isBb ? 800 : 400, color: r.isBb ? '#c62828' : '#555', lineHeight: r.isBb ? '22px' : '18px', background: r.accent ? r.accent + '33' : undefined, borderRadius: 6, padding: '0 6px' }}>
                         <span>{r.label}</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <span>{r.count}注×{r.bei}倍={r.money}元</span>
-                          <CopyBtn text={r.numbers.join(' ') + '\n' + `${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`} />
-                        </span>
+                        <span>{r.count}注×{r.bei}倍={r.money}元</span>
                       </div>
                     ))}
                   </div>
