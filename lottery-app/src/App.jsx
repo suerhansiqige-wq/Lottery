@@ -5,7 +5,7 @@ import decompositionData from './data/decompositionData.json'
 import bozhongData from './data/bozhongData.json'
 import { parseDecompGroups, computeRongCuo } from './utils/decompRongCuo.js'
 import { getAddSubNumbersPro } from './utils/addSubPool.js'
-import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
+import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan, BaoBenTouZhuModule } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
@@ -459,6 +459,12 @@ function App() {
     setReservedPools(pools);
   }, []);
 
+  // 保本框号码源（FullDataTable 上报）：策略视图复用同一模块显示保本框
+  const [baoBenInputs, setBaoBenInputs] = useState(null);
+  const handleBaoBenInputsChange = useCallback((inputs) => {
+    setBaoBenInputs(inputs);
+  }, []);
+
   // ============================================================
   // 【算法锁定】分解容错计算（候选集 = 直选高倍组六号码池）
   // ============================================================
@@ -876,6 +882,7 @@ function App() {
       onZhiXuanGaoBeiZuLiuChange={handleZhiXuanGaoBeiZuLiuChange}
       onStrategyExtraNumbersChange={handleStrategyExtraNumbersChange}
       onReservedPoolsChange={handleReservedPoolsChange}
+      onBaoBenInputsChange={handleBaoBenInputsChange}
     />
   );
   const panelNode = (
@@ -916,6 +923,17 @@ function App() {
       <div style={{ padding: 8, minHeight: '100vh', background: '#f5f7fa' }}>
         <div style={{ display: 'none' }}>{tableNode}</div>
         {panelNode}
+        {baoBenInputs && (
+          <div style={{ marginTop: 8 }}>
+            <BaoBenTouZhuModule
+              issue={nextIssue}
+              reservedNumbers={baoBenInputs.reservedNumbers}
+              wuRongCuoNumbers={baoBenInputs.wuRongCuoNumbers}
+              baoZiNumbers={['000', '111', '222', '333', '444', '555', '666', '777', '888', '999']}
+              rongCuo1JiaoJi={baoBenInputs.rongCuo1JiaoJi}
+            />
+          </div>
+        )}
       </div>
     );
   }
