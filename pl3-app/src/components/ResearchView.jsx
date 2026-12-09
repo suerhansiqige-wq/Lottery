@@ -13,7 +13,7 @@ const ERR_FIELDS = [
   { key: 'dbzErr', title: '博众断组容错' },
 ];
 
-const cell = { border: '1px solid #ddd', padding: '5px 8px', fontSize: 13, textAlign: 'center', whiteSpace: 'nowrap' };
+const cell = { border: '1px solid #e3e7ec', padding: '5px 8px', fontSize: 13, textAlign: 'center', whiteSpace: 'nowrap' };
 
 function buildRows(fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts) {
   return fullData.slice(-ISSUE_COUNT).reverse().map(rec => {
@@ -32,28 +32,75 @@ function buildRows(fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZT
   });
 }
 
-function StatBlock({ title, rows, errKey, accent }) {
-  const total = rows.filter(r => r[errKey] !== null).length;
-  const dist = {};
-  for (const r of rows) {
-    if (r[errKey] === null) continue;
-    dist[r[errKey]] = (dist[r[errKey]] || 0) + 1;
-  }
-  const values = Object.keys(dist).map(Number).sort((a, b) => a - b);
+function SummaryTable({ rows, accent }) {
+  const cols = ERR_FIELDS.map(f => {
+    const dist = {};
+    let total = 0;
+    for (const r of rows) {
+      const v = r[f.key];
+      if (v === null) continue;
+      total++;
+      dist[v] = (dist[v] || 0) + 1;
+    }
+    return { ...f, dist, total, max: Math.max(0, ...Object.values(dist)) };
+  });
+  const valueSet = {};
+  for (const c of cols) for (const k of Object.keys(c.dist)) valueSet[k] = true;
+  const values = Object.keys(valueSet).map(Number).sort((a, b) => a - b);
+  const pct = (n, total) => (total ? `${Math.round((n / total) * 100)}%` : '—');
+
+  const th = { ...cell, background: accent, color: '#fff', fontWeight: 700, padding: '9px 8px', fontSize: 14 };
+  const label = { ...cell, fontWeight: 700, color: '#333', background: '#f7f9fb' };
+  const rowStyle = i => ({ background: i % 2 === 1 ? '#fafbfc' : '#fff' });
+
   return (
-    <div style={{ border: '1px solid #ddd', borderRadius: 8, padding: '8px 12px', minWidth: 200, background: '#fff' }}>
-      <div style={{ fontSize: 15, fontWeight: 800, color: accent, marginBottom: 4 }}>{title}</div>
-      <div style={{ fontSize: 13, color: '#555' }}>有数据 {total} 期 / 共 {rows.length} 期</div>
-      {total > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
-          {values.map(v => (
-            <span key={v} style={{ fontSize: 13, background: v === 0 ? '#e8f5e9' : '#f5f5f5', color: '#222', border: '1px solid #e0e0e0', borderRadius: 4, padding: '1px 7px' }}>
-              容错{v}：{dist[v]}期
-            </span>
+    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, overflow: 'hidden', background: '#fff', marginBottom: 14 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
+        <thead>
+          <tr>
+            <th style={{ ...th, textAlign: 'left', paddingLeft: 16 }}>容错数值</th>
+            {cols.map(c => <th key={c.key} style={th}>{c.title}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {values.map((v, i) => (
+            <tr key={v} style={rowStyle(i)}>
+              <td style={label}>
+                <span style={{ display: 'inline-block', padding: '1px 10px', borderRadius: 999, background: v === 0 ? '#e8f5e9' : '#eef1f4', color: v === 0 ? '#2e7d32' : '#333' }}>
+                  容错{v}
+                </span>
+              </td>
+              {cols.map(c => {
+                const n = c.dist[v];
+                return (
+                  <td key={c.key} style={cell}>
+                    {n ? (
+                      <>
+                        <span style={{ fontSize: 15, fontWeight: 700, color: n === c.max ? accent : '#222' }}>{n}期</span>
+                        <div style={{ fontSize: 12, color: '#888', marginTop: 1 }}>{pct(n, c.total)}</div>
+                      </>
+                    ) : (
+                      <span style={{ color: '#bbb' }}>&mdash;</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
           ))}
-        </div>
-      )}
-      <div style={{ fontSize: 12, color: '#888', marginTop: 4 }}>无数据 {rows.length - total} 期</div>
+          <tr style={{ background: '#f0f4f8' }}>
+            <td style={{ ...label, background: '#f0f4f8' }}>有数据的期数</td>
+            {cols.map(c => (
+              <td key={c.key} style={{ ...cell, background: '#f0f4f8', fontWeight: 700 }}>{c.total}期</td>
+            ))}
+          </tr>
+          <tr style={{ background: '#f0f4f8' }}>
+            <td style={{ ...label, background: '#f0f4f8', borderBottom: 0 }}>无数据的期数</td>
+            {cols.map(c => (
+              <td key={c.key} style={{ ...cell, background: '#f0f4f8', color: '#777', borderBottom: 0 }}>{rows.length - c.total}期</td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -70,14 +117,12 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
     <div style={{ minHeight: '100vh', background: '#f5f7fa', padding: 10, boxSizing: 'border-box' }}>
       <div style={{ fontSize: 18, fontWeight: 900, color: accent, marginBottom: 4 }}>近{ISSUE_COUNT}期数据研究</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        容错数值按正式页面已录入的期计算；未录入的期显示 &mdash;，不计入统计
+        下表是当期开奖号在四项数据下的容错数值分布：每格上方是该容错数值的期数，下方是它占该项有数据期数的百分比，每列数值最大的格子用彩色标出。
+        容错数值按正式页面已录入的期计算，未录入的期不计入统计
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-        {ERR_FIELDS.map(f => (
-          <StatBlock key={f.key} title={f.title} rows={rows} errKey={f.key} accent={accent} />
-        ))}
-      </div>
-      <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #ddd', background: '#fff' }}>
+      <SummaryTable rows={rows} accent={accent} />
+      <div style={{ fontSize: 14, fontWeight: 800, color: '#333', marginBottom: 6 }}>各期开奖号容错数值</div>
+      <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>
             <tr>
@@ -87,8 +132,8 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
             </tr>
           </thead>
           <tbody>
-            {rows.map(r => (
-              <tr key={r.issue}>
+            {rows.map((r, i) => (
+              <tr key={r.issue} style={{ background: i % 2 === 1 ? '#fafbfc' : '#fff' }}>
                 <td style={{ ...cell, fontWeight: 700 }}>{r.issue}</td>
                 <td style={{ ...cell, fontWeight: 700 }}>{r.digits.join(' ')}</td>
                 {ERR_FIELDS.map(f => (
