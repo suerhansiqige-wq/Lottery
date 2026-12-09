@@ -16,6 +16,10 @@
       background: #fff; border-radius: 16px; overflow: hidden;
       box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22); }
     .mid iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+    .mid button { flex: 1; border: 0; background: #fff; cursor: pointer; font-family: inherit;
+      font-size: 15px; font-weight: 800; color: #555; letter-spacing: 2px; }
+    .mid button span { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #999; letter-spacing: 1px; }
+    .mid button:hover { background: #f5f7fa; color: #c0392b; }
     .head { display: flex; align-items: center; justify-content: center; height: var(--headH); box-sizing: border-box;
       width: 100%; border: 0; cursor: pointer; font-family: inherit; background: transparent;
       padding: 0 12px; text-align: center; color: #fff;
@@ -86,7 +90,8 @@
     <iframe src="./3d/?view=strategy" title="福彩3D投注策略"></iframe>
   </div>
   <div class="mid" id="hMid">
-    <iframe src="./3d/?view=zonghe100both" title="近100期综合"></iframe>
+    <button id="midLoad" type="button">近100期综合<span>点击加载</span></button>
+    <iframe id="midFrame" src="about:blank" title="近100期综合" style="display:none"></iframe>
   </div>
   <div class="half pl3" id="hPl3">
     <button class="head" id="headPl3">排列三</button>
@@ -120,6 +125,13 @@
     btns.split.onclick = function () { setMode('split'); };
     btns.d3.onclick = function () { setMode('d3'); };
     btns.pl3.onclick = function () { setMode('pl3'); };
+    // 中栏综合视图延迟加载：首页启动只挂两个策略 iframe，点击后才加载综合双视图
+    $('midLoad').onclick = function () {
+      $('midLoad').style.display = 'none';
+      var f = $('midFrame');
+      f.style.display = '';
+      f.setAttribute('src', './3d/?view=zonghe100both');
+    };
     $('head3d').onclick = function () { setMode('d3'); };
     $('headPl3').onclick = function () { setMode('pl3'); };
   </script>

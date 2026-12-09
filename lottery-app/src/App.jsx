@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { lotteryData as staticLotteryData } from './data/lotteryDataOptimized.js'
 import { enrichData } from './data/enrichDataOptimized.js'
 import decompositionData from './data/decompositionData.json'
@@ -8,7 +8,8 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
-import Pl3App from '../../pl3-app/src/App.jsx'
+// 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
+const Pl3App = lazy(() => import('../../pl3-app/src/App.jsx'))
 
 // ============================================================
 // 分解 JSON 基线归一化
@@ -896,7 +897,9 @@ function App() {
       <div style={{ display: 'flex', height: '100vh', background: '#fff' }}>
         <div style={{ width: '50%', minWidth: 0 }}>{tableNode}</div>
         <div style={{ width: '50%', minWidth: 0, borderLeft: '1px solid #ddd' }}>
-          <Pl3App forceView="zonghe100" />
+          <Suspense fallback={<div style={{ padding: 16, textAlign: 'center', color: '#999', fontSize: 13 }}>加载中…</div>}>
+            <Pl3App forceView="zonghe100" />
+          </Suspense>
         </div>
       </div>
     );
