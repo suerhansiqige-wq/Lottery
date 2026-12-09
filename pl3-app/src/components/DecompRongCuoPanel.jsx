@@ -188,11 +188,11 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
     return (
       <div ref={cellRef} style={rootStyle}>
         <div style={{ height: ih * scale, minWidth: 0 }}>
-          <div ref={innerRef} style={{ width: 'max-content', transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+          <div ref={innerRef} style={{ width: 'max-content', minWidth: '100%', transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{cell.label}</span>
             <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>
             <span style={{ fontSize: 11, color: '#888' }}>注</span>
-            <CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare />
+            <span style={{ marginLeft: 'auto' }}><CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare /></span>
             <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
               <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
               <input
@@ -580,6 +580,27 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
   const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
   const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
+  const barRef = useRef(null);
+  const barInnerRef = useRef(null);
+  const [barW, setBarW] = useState(0);
+  const [barIW, setBarIW] = useState(0);
+  const [barIH, setBarIH] = useState(0);
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const update = () => setBarW(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [twoCol, calc]);
+  useLayoutEffect(() => {
+    if (barInnerRef.current) {
+      setBarIW(barInnerRef.current.offsetWidth);
+      setBarIH(barInnerRef.current.offsetHeight);
+    }
+  });
+  const barScale = barW > 28 ? Math.min(1, (barW - 28) / (barIW || 600)) : 1;
 
   return (
     <div ref={wrapRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -694,11 +715,15 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     )}
     {twoCol && calc && (
-      <div style={{ border: '1px solid rgba(90,180,255,.45)', borderRadius: 12, background: 'linear-gradient(180deg,#274058,#101c2c)', boxShadow: '0 8px 20px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.40)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)' }}>{drawDateLabel}</span>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)', flex: 1, textAlign: 'center' }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#ff5252', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(255,60,60,.45)' }}>（{modeName}）</span>
-        <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} raised /></span>
+      <div ref={barRef} style={{ border: '1px solid rgba(90,180,255,.45)', borderRadius: 12, background: 'linear-gradient(180deg,#274058,#101c2c)', boxShadow: '0 8px 20px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.40)', padding: '10px 14px' }}>
+        <div style={{ height: barIH * barScale }}>
+          <div ref={barInnerRef} style={{ width: 'max-content', minWidth: '100%', transform: `scale(${barScale})`, transformOrigin: 'top left', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'nowrap' }}>
+            <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', whiteSpace: 'nowrap', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)' }}>{drawDateLabel}</span>
+            <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#e6ecf3', whiteSpace: 'nowrap', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(120,200,255,.35)', flex: 1, textAlign: 'center' }}>{decompIssue ? `${decompIssue}期` : '—'}</span>
+            <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 2, color: '#ff5252', whiteSpace: 'nowrap', textShadow: '0 2px 6px rgba(0,0,0,.55), 0 0 18px rgba(255,60,60,.45)' }}>（{modeName}）</span>
+            <span style={{ marginLeft: 'auto' }}><CopyBtn text={betCopy} raised /></span>
+          </div>
+        </div>
       </div>
     )}
     </div>
