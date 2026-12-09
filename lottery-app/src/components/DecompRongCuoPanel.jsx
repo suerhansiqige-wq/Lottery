@@ -464,22 +464,22 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       const bs = new Set(b);
       return stat(a.filter(n => bs.has(n)).sort());
     };
+    // 内容按用户指令逐条填入：第1条容错5 = 交集容错9 滤智取/博众容错5 剩余＋两剩余交集；其余格待填入
+    const j9 = inter(zqL[8].numbers, bzL[8].numbers).numbers;
+    const remZ = diff(j9, zqL[4].numbers);
+    const remB = diff(j9, bzL[4].numbers);
+    const blank = { label: '待填入', count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent: '#9e9e9e' };
     const row1 = [
-      { ...zqL[0], label: twoCol ? '容错1' : '智取容错1', accent: ACCENT.zq.head },
-      { ...bzL[0], label: twoCol ? '容错1' : '博众容错1', accent: ACCENT.bz.head },
-      { label: twoCol ? '容错2' : '智取容错2滤智取容错1、博众容错1', ...diff(zqL[1].numbers, zqL[0].numbers, bzL[0].numbers), accent: '#1565c0' },
-      { label: twoCol ? '容错2' : '博众容错2滤博众容错1、智取容错1', ...diff(bzL[1].numbers, bzL[0].numbers, zqL[0].numbers), accent: '#1565c0' },
+      { label: twoCol ? '容错5滤智' : '交集容错9滤智取容错5', ...remZ, accent: ACCENT.zq.head },
+      { label: twoCol ? '容错5滤博' : '交集容错9滤博众容错5', ...remB, accent: ACCENT.bz.head },
+      { label: twoCol ? '容错5交集' : '容错5滤余交集', ...inter(remZ.numbers, remB.numbers), accent: '#1565c0' },
+      { ...blank },
     ];
-    const row2 = [
-      { label: twoCol ? '保本' : '保本加综合滤直选高倍', ...stat(strategyExtraNumbers), accent: '#c62828' },
-      { label: twoCol ? '容错3' : '智取容错3交博众容错3', ...inter(zqL[2].numbers, bzL[2].numbers), accent: '#1565c0' },
-      { label: twoCol ? '容错8-3' : '智取容错8滤智取容错3', ...diff(zqL[7].numbers, zqL[2].numbers), accent: ACCENT.zq.head },
-      { label: twoCol ? '容错8-3' : '博众容错8滤博众容错3', ...diff(bzL[7].numbers, bzL[2].numbers), accent: ACCENT.bz.head },
-    ];
+    const row2 = [{ ...blank }, { ...blank }, { ...blank }, { ...blank }];
     // 首页视图：保本与容错3左右互换，保本与博众容错8-3上下互换
     if (twoCol) { const t = row2[0]; row2[0] = row2[1]; row2[1] = t; const u = row2[1]; row2[1] = row2[3]; row2[3] = u; }
     return { row1, row2 };
-  }, [ready, sameIssue, decompResult, bozhongResult, strategyExtraNumbers, twoCol]);
+  }, [ready, sameIssue, decompResult, bozhongResult, twoCol]);
 
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
