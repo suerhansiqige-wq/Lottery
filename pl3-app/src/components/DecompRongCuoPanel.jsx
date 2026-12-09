@@ -5,7 +5,7 @@ import { useState, useMemo, useRef, useLayoutEffect } from 'react';
 //
 // 布局锁定：
 //   - 智取、博众两模块并排、等高贴边（flex + alignItems:stretch）
-//   - 每个模块内 3×3 网格 = 容错1~8（8格）+ 无容错（末位1格）
+//   - 每个模块内 3×3 网格 = 容错1~9（9格）+ 无容错（底部整行）
 //   - 本期容错模块独占一行，repeat(9,1fr) 单行九格
 //   - 模块自上而下：智取/博众并排 → 本期容错 → 容错1-5合并频次（用户要求置底）
 // 数据锁定：号码默认隐藏仅暴露注数，点「显示」展开，点「复制」一键复制
@@ -225,10 +225,10 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   );
 }
 
-/** 智取 / 博众 单模块：3×3 网格，容错1~8 在前，无容错置末位 */
+/** 智取 / 博众 单模块：3×3 网格容错1~9，无容错底部整行 */
 function DecompModule({ title, issue, result, theme }) {
   const c = ACCENT[theme];
-  // 3×3 = 容错1..8 + 无容错（末位）
+  // 3×3 = 容错1..9 + 无容错（底部整行）
   const cells = useMemo(() => (result && result.valid
     ? [...result.levels, result.none]
     : []), [result]);
@@ -261,13 +261,13 @@ function DecompModule({ title, issue, result, theme }) {
           ) : (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-              {cells.map((cell, i) => (
-                <LevelCell
-                  key={cell.label}
-                  cell={cell}
-                  accent={i === cells.length - 1 ? '#c62828' : c.head}
-                  isNone={i === cells.length - 1}
-                />
+              {cells.slice(0, 9).map(cell => (
+                <LevelCell key={cell.label} cell={cell} accent={c.head} />
+              ))}
+              {cells.slice(9).map(cell => (
+                <div key={cell.label} style={{ gridColumn: '1 / -1' }}>
+                  <LevelCell cell={cell} accent="#c62828" isNone />
+                </div>
               ))}
             </div>
 
@@ -276,7 +276,7 @@ function DecompModule({ title, issue, result, theme }) {
                 fontSize: 11, color: '#8d6e63', background: '#efebe9',
                 border: '1px solid #d7ccc8', borderRadius: 3, padding: '3px 6px',
               }} title={result.eliminated.join(' ')}>
-                另有 <b>{result.eliminated.length}</b> 注 errorCount &gt; 8，容错8 仍淘汰
+                另有 <b>{result.eliminated.length}</b> 注 errorCount &gt; 9，容错9 仍淘汰
               </div>
             )}
 
@@ -384,7 +384,7 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
   const cells = useMemo(() => {
     if (!sameIssue) return [];
     if (!decompResult || !decompResult.valid || !bozhongResult || !bozhongResult.valid) return [];
-    // 候选集为空（直选大底无组六）时交集无意义，降级为提示而非九个 0 格
+    // 候选集为空（直选大底无组六）时交集无意义，降级为提示而非十个 0 格
     if (decompResult.total === 0 || bozhongResult.total === 0) return [];
     const inter = (a, b) => {
       const bs = new Set(b);
@@ -414,11 +414,11 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
         <span style={{ fontSize: 15, fontWeight: 800 }}>
           本期容错（{sameIssue ? `${decompIssue} 期` : '目标期不一致'} 智取博众 交集）
         </span>
-        <span style={{ fontSize: 12, opacity: 0.95 }}>取交集（只保留重复号码），无容错至容错8</span>
+        <span style={{ fontSize: 12, opacity: 0.95 }}>取交集（只保留重复号码），无容错至容错9</span>
       </div>
       <div style={{ padding: 8 }}>
         {cells.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(9, 1fr)', gap: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
             {cells.map((cell, i) => (
               <LevelCell
                 key={cell.label}

@@ -10,23 +10,23 @@
 //   errorCount = 20 组中判「错」的组数
 //
 // 验证依据：组六开奖号的 errorCount 在 544 期中恒落在 0~8（智取 100%、博众 99.7%），
-//           与 UI 仅提供「无容错 + 容错1~8」完全吻合；反向假设（2-1 计错）得到 12~20，直接排除。
+//           UI 展示「无容错 + 容错1~9」，9 为兜底展示层；反向假设（2-1 计错）得到 12~20，直接排除。
 //
 // 容错等级语义（严格区分，不可合并）：
 //   无容错    = errorCount === 0        （20 组全部通过，最严）
-//   容错 N    = 1 <= errorCount <= N    （N = 1~8，不含无容错号码）
+//   容错 N    = 1 <= errorCount <= N    （N = 1~9，不含无容错号码）
 //
 // 禁止：把 errorCount === 0 的号码并入容错1；改动 errorCount 的判定方向
 // ============================================================
 
-/** 容错等级：1~8（无容错单独处理，见 RONGCUO_NONE） */
-export const RONGCUO_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8];
+/** 容错等级：1~9（无容错单独处理，见 RONGCUO_NONE） */
+export const RONGCUO_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** 无容错等级标识 */
 export const RONGCUO_NONE = 0;
 
-/** errorCount 超出容错8 即永久淘汰的阈值 */
-export const RONGCUO_MAX = 8;
+/** errorCount 超出容错9 即永久淘汰的阈值 */
+export const RONGCUO_MAX = 9;
 
 /**
  * 解析分解文本为 A/B 数字集合数组
@@ -96,7 +96,7 @@ const ALL_CANDIDATES = buildAllCandidates();
  *   buckets: Object<number, string[]>,      // errorCount -> 号码列表
  *   levels: Array<{level:number,label:string,count:number,numbers:string[],zuLiu:number,zuSan:number}>,
  *   none: {level:number,label:string,count:number,numbers:string[],zuLiu:number,zuSan:number},
- *   eliminated: string[],                    // errorCount > 8，容错8 仍淘汰
+ *   eliminated: string[],                    // errorCount > 9，容错9 仍淘汰
  *   total: number
  * }}
  */
