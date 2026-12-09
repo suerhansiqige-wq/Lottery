@@ -529,7 +529,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '博众4' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '交集4' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
     ];
-    // 保本格：保本投注 ∪（综合滤直选高倍后，智取与博众容错9交集，任意一边无容错也保留），整行置顶
+    // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
     return { row1, row2, bb };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
