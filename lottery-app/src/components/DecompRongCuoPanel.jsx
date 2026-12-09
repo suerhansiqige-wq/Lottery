@@ -495,17 +495,19 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '容错4滤博' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '容错4交集' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
     ];
-    return { row1, row2 };
-  }, [ready, sameIssue, decompResult, bozhongResult, twoCol]);
+    // 保本格恢复旧口径：保本投注 ∪（综合 − 直选高倍），整行置顶
+    const bb = { label: twoCol ? '保本' : '保本加综合滤直选高倍', ...stat(strategyExtraNumbers), accent: '#c62828' };
+    return { row1, row2, bb };
+  }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
 
-  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1']);
+  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
-  const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2].filter(c => c.numbers.includes(draw)).length : 0;
+  const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2, cells.bb].filter(c => c.numbers.includes(draw)).length : 0;
   const [myText, setMyText] = useState('');
   const myNumbers = useMemo(() => {
     const tokens = myText.split(/[\s,，、;；]+/).filter(t => /^\d{1,3}$/.test(t));
@@ -519,7 +521,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const myHit = draw ? myResult.includes(draw) : false;
   const calc = useMemo(() => {
     if (!cells) return null;
-    const all = [...cells.row1, ...cells.row2].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader);
+    const all = [...cells.row1, ...cells.row2, cells.bb].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader);
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
     let totalFen = 0;
@@ -530,7 +532,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       const fen = bets * unitFen;
       totalBets += bets;
       totalFen += fen;
-      return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i], numbers: c.numbers };
+      return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i] || c.accent, numbers: c.numbers };
     });
     const ordered = [...rows.filter(r => !r.isBb), ...rows.filter(r => r.isBb)];
     const groups = [];
@@ -558,7 +560,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 value={drawText}
                 onChange={e => setDrawText(e.target.value.replace(/\D/g, '').slice(0, 3))}
                 inputMode="numeric"
-                title="手动输入开奖号验证8格命中"
+                title="手动输入开奖号验证9格命中"
                 style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#c0392b', outline: 'none', background: '#fff' }}
               />
               {draw && <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>中{drawHitCount}格</span>}
@@ -576,6 +578,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {cells ? (
           <>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
+              <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={twoCol ? draw : null} />
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row1.map((cell, i) => (
                 <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} />
@@ -583,7 +588,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 6 }}>
               {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} bg={cell.label === '保本' ? '#ffebee' : undefined} verify={twoCol ? draw : null} />
+                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} />
               ))}
             </div>
             {twoCol && calc && (

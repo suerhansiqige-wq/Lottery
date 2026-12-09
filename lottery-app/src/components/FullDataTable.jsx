@@ -491,7 +491,7 @@ function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
 }
 
 /** 保本投注模块：只显示组三直选（原始组三 + 无容错 + 豹子 + 容错1~8去掉容错1交集） */
-export function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = [], baoZiNumbers = [], rongCuo1JiaoJi = [] }) {
+function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = [], baoZiNumbers = [], rongCuo1JiaoJi = [] }) {
   const [copied, setCopied] = useState(false);
 
   const zu3Numbers = reservedNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
@@ -614,8 +614,6 @@ function FullDataTable({
   onStrategyExtraNumbersChange,
   // 首页我的号码交集模块：交集号码与综合列预留行池回调
   onReservedPoolsChange,
-  // 保本框号码源回调：策略视图复用 BaoBenTouZhuModule 显示保本框
-  onBaoBenInputsChange,
   zonghe100Only = false,
 }) {
 
@@ -1098,11 +1096,6 @@ function FullDataTable({
     const jiaoJi = bozhongRongCuo1.filter(n => decompRongCuo1Set.has(n));
     return jiaoJi.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
-
-  // 保本框三个号码源上报 App：策略视图用同一模块同一口径渲染保本框
-  useEffect(() => {
-    if (onBaoBenInputsChange) onBaoBenInputsChange({ reservedNumbers: tailZhiXuanGaoBeiNumbers, wuRongCuoNumbers: tailWuRongCuoNumbers, rongCuo1JiaoJi: tailRongCuo1JiaoJi });
-  }, [tailZhiXuanGaoBeiNumbers, tailWuRongCuoNumbers, tailRongCuo1JiaoJi, onBaoBenInputsChange]);
 
   // 投注策略新增框：保本投注号码 ∪（综合列 滤除 直选高倍列号码）
   const tailStrategyExtraNumbers = useMemo(() => {
