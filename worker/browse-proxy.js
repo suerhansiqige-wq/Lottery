@@ -131,8 +131,11 @@ export default {
         'window.open=function(u){if(u&&/^https?:\\/\\//i.test(u))location.href=fix(u);return window;};' +
         'if(O){var pu=function(u){return (typeof u==="string"&&u.charAt(0)==="/"&&u.indexOf("/"+T+"/")!==0)?O+u:u;};' +
         'var ps=history.pushState,rs=history.replaceState;' +
-        'history.pushState=function(s,t,u){return ps.call(history,s,t,pu(u));};' +
-        'history.replaceState=function(s,t,u){return rs.call(history,s,t,pu(u));};}' +
+        'history.pushState=function(s,t,u){var r=ps.call(history,s,t,pu(u));rep();return r;};' +
+        'history.replaceState=function(s,t,u){var r=rs.call(history,s,t,pu(u));rep();return r;};}' +
+        // 向壳汇报当前地址供「真实标签」按钮跨域取用；壳只信本 origin 且自行校验/还原目标
+        'function rep(){try{parent.postMessage({pxNav:location.href},"*");}catch(e){}}' +
+        'window.addEventListener("load",rep);window.addEventListener("popstate",rep);window.addEventListener("hashchange",rep);' +
         '})();</script>';
       html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + inject) : inject + html;
       return new Response(html, { status: resp.status, headers: out });
