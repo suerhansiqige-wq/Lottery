@@ -1,7 +1,7 @@
 // ============================================================
 // 【算法锁定】断组容错核心算法（智取断组 / 博众断组 共用）
 //
-// 断组式格式：每期 20 组，支持两种输入格式：
+// 断组式格式：每期 20 组，支持三种输入格式：
 //   格式1（简化）：307,189,6245（逗号分隔3个数字串，3位+3位+4位）
 //   格式2（完整）：012/345/6789,013/245/6789,014/235/6789（斜杠+逗号混合）
 //             每个分组的 3 个集合恰好互补覆盖 0-9（3+3+4 模式）
@@ -25,10 +25,11 @@ export const DUANZU_RONGCUO_MAX = 8;
 
 /**
  * 解析断组文本为分组数组
- * @param {string} text textarea 内容，每组一行，形如 "307,189,6245" 或 "012/345/6789,013/245/6789,014/235/6789"
- *                     支持两种格式：
+ * @param {string} text textarea 内容，每组一行，形如 "307,189,6245"、"345-190-2786" 或 "012/345/6789,013/245/6789,014/235/6789"
+ *                     支持三种格式：
  *                     1) 逗号分隔3个数字串（3位+3位+4位）：307,189,6245
- *                     2) 斜杠分隔3个数字集合，逗号分隔3组：012/345/6789,013/245/6789,014/235/6789
+ *                     2) 横线分隔3个数字串（3位+3位+4位）：345-190-2786
+ *                     3) 斜杠分隔3个数字集合，逗号分隔3组：012/345/6789,013/245/6789,014/235/6789
  * @returns {Array<{groups: Array<{a:Set<number>, b:Set<number>, c:Set<number>}>, raw:string}>}
  */
 export function parseDuanZuGroups(text) {
@@ -53,8 +54,20 @@ export function parseDuanZuGroups(text) {
         continue;
       }
     }
+
+    // 尝试格式2：横线分隔的3个数字串（如 "345-190-2786"），与正式表格的断组解析保持一致
+    const dashParts = trimmed.split(/[-]/).map(s => s.trim()).filter(Boolean);
+    if (dashParts.length === 3 && dashParts.every(p => /^\d+$/.test(p))) {
+      const groups = [{
+        a: new Set(dashParts[0].split('').map(Number)),
+        b: new Set(dashParts[1].split('').map(Number)),
+        c: new Set(dashParts[2].split('').map(Number))
+      }];
+      result.push({ groups, raw: trimmed });
+      continue;
+    }
     
-    // 尝试格式2：斜杠+逗号混合格式（如 "012/345/6789,013/245/6789,014/235/6789"）
+    // 尝试格式3：斜杠+逗号混合格式（如 "012/345/6789,013/245/6789,014/235/6789"）
     // 按逗号分割为 3 个分组
     const parts = trimmed.split(/[,，]/).map(s => s.trim()).filter(Boolean);
     if (parts.length !== 3) continue;
