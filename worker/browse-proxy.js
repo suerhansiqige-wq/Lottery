@@ -11,11 +11,26 @@ const PREFIX = '/' + TOKEN + '/';
 export default {
   async fetch(req) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith(PREFIX)) return new Response('forbidden', { status: 403 });
-    const raw = url.pathname.slice(PREFIX.length) + url.search;
-    if (!/^https?:\/\//i.test(raw)) return new Response('bad target', { status: 400 });
     let target;
-    try { target = new URL(raw); } catch { return new Response('bad target', { status: 400 }); }
+    if (url.pathname.startsWith(PREFIX)) {
+      const raw = url.pathname.slice(PREFIX.length) + url.search;
+      if (!/^https?:\/\//i.test(raw)) return new Response('bad target', { status: 400 });
+      try { target = new URL(raw); } catch { return new Response('bad target', { status: 400 }); }
+    } else {
+      // 根绝对路径（/assets/、/tools/_ajax/、整页跳 /home）解析会丢前缀：Referer 或 pxTarget cookie 回溯源站
+      const ref = req.headers.get('referer') || '';
+      let base = null;
+      try {
+        const r = new URL(ref);
+        if (r.origin === url.origin && r.pathname.startsWith(PREFIX)) base = new URL(r.pathname.slice(PREFIX.length));
+      } catch {}
+      if (!base) {
+        const ck = (req.headers.get('cookie') || '').match(/(?:^|;\s*)pxTarget=([^;]+)/);
+        if (ck) { try { const o = new URL(decodeURIComponent(ck[1])); if (/^https?:$/.test(o.protocol)) base = o; } catch {} }
+      }
+      if (!base) return new Response('forbidden', { status: 403 });
+      try { target = new URL(url.pathname + url.search, base.origin); } catch { return new Response('bad target', { status: 400 }); }
+    }
     const h = target.hostname.toLowerCase();
     // 防 SSRF：拒绝本机/内网地址
     if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') ||
@@ -34,16 +49,24 @@ export default {
     headers.set('referer', target.origin + '/');
 
     const hasBody = !['GET', 'HEAD'].includes(req.method);
+    // 源站 openresty 偶发 500/520：GET/HEAD 与只读配置接口重试两次；涉钱 POST 绝不重试防重复提交
+    const retryable = !hasBody || /\/tools\/_ajax\/(frontSkinSetting|cache\/)/i.test(target.pathname);
+    const body = hasBody ? (retryable ? await req.arrayBuffer() : req.body) : undefined;
     let resp;
-    try {
-      resp = await fetch(target.toString(), {
-        method: req.method,
-        headers,
-        body: hasBody ? req.body : undefined,
-        redirect: 'manual',
-      });
-    } catch (e) {
-      return new Response('proxy fetch failed: ' + e.message, { status: 502 });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        resp = await fetch(target.toString(), {
+          method: req.method,
+          headers,
+          body,
+          redirect: 'manual',
+        });
+      } catch (e) {
+        if (retryable && attempt < 2) { await new Promise(r => setTimeout(r, 300)); continue; }
+        return new Response('proxy fetch failed: ' + e.message, { status: 502 });
+      }
+      if (resp.status >= 500 && retryable && attempt < 2) { await new Promise(r => setTimeout(r, 300)); continue; }
+      break;
     }
 
     const out = new Headers(resp.headers);
@@ -78,6 +101,9 @@ export default {
 
     const ct = resp.headers.get('content-type') || '';
     if (/text\/html/i.test(ct)) {
+      // 禁启发式缓存（否则浏览器拿旧 index 跑旧注入脚本）；记住源站供根路径请求回溯
+      out.set('cache-control', 'no-store');
+      out.append('set-cookie', 'pxTarget=' + encodeURIComponent(target.origin) + '; Path=/; Secure; SameSite=None');
       let html = await resp.text();
       // 站内新标签一律改当前页
       html = html.replace(/target\s*=\s*(['"])_blank\1/gi, 'target=$1_self$1');
@@ -86,9 +112,29 @@ export default {
         (s, a, q, u) => a + '=' + q + PREFIX + u + q);
       html = html.replace(/(href|src|action)\s*=\s*(['"])\/\/([^'"]+)\2/gi,
         (s, a, q, u) => a + '=' + q + PREFIX + 'https://' + u + q);
+      // 根绝对路径补前缀（SPA 的 /assets/、/static/ 等），已带前缀的跳过
+      html = html.replace(/(href|src|action)\s*=\s*(['"])\/(?!\/)([^'"]*)\2/gi,
+        (s, a, q, p) => p.startsWith(TOKEN + '/') ? s : a + '=' + q + PREFIX + target.origin + '/' + p + q);
       // meta refresh 跳转
       html = html.replace(/(<meta[^>]*http-equiv\s*=\s*['"]?refresh['"]?[^>]*content\s*=\s*['"][^'"]*url=)([^'">]+)/gi,
         (s, p, u) => { try { return p + PREFIX + new URL(u.trim(), target).toString(); } catch { return s; } });
+      // 运行时 JS 拼出来的链接（选线页 autourl innerHTML）静态改写不到：点击瞬间拦截改代理路径；
+      // Vue router 会 pushState 根路径丢前缀：包 history 方法补前缀，保 Referer 回溯链不断
+      const inject = '<script>(function(){var T="' + TOKEN + '";var P=location.origin+"/"+T+"/";' +
+        'var O=(location.pathname.match(/^\\/[0-9a-f]{32}\\/https?:\\/\\/[^/]+/)||[""])[0];' +
+        'function fix(h){if(/^https?:\\/\\//i.test(h)&&h.indexOf("/"+T+"/")<0)return P+h;' +
+        'if(/^\\/\\//.test(h))return P+"https:"+h;' +
+        'if(O&&h.charAt(0)==="/"&&h.indexOf("/"+T+"/")!==0)return O+h;return h;}' +
+        'document.addEventListener("click",function(e){var t=e.target,a=t&&t.closest?t.closest("a"):null;' +
+        'if(!a)return;var h=a.getAttribute("href");if(h){var f=fix(h);if(f!==h)a.setAttribute("href",f);}' +
+        'if(a.target==="_blank")a.target="_self";},true);' +
+        'window.open=function(u){if(u&&/^https?:\\/\\//i.test(u))location.href=fix(u);return window;};' +
+        'if(O){var pu=function(u){return (typeof u==="string"&&u.charAt(0)==="/"&&u.indexOf("/"+T+"/")!==0)?O+u:u;};' +
+        'var ps=history.pushState,rs=history.replaceState;' +
+        'history.pushState=function(s,t,u){return ps.call(history,s,t,pu(u));};' +
+        'history.replaceState=function(s,t,u){return rs.call(history,s,t,pu(u));};}' +
+        '})();</script>';
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + inject) : inject + html;
       return new Response(html, { status: resp.status, headers: out });
     }
     return new Response(resp.body, { status: resp.status, headers: out });
