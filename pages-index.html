@@ -24,16 +24,6 @@
       text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
     .mid button span { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; line-height: 1; color: #9aa4ad; letter-spacing: 1px; text-shadow: none; }
     .mid button:hover { filter: brightness(1.12); }
-    .browseBar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 100%; padding: 0 4px; box-sizing: border-box;
-      border-radius: 12px; background: linear-gradient(180deg, #3d444b, #22272c);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22),
-        inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -3px 8px rgba(0, 0, 0, .40); }
-    .browseBar input { flex: 1; min-width: 0; height: 24px; border: 0; border-radius: 6px; padding: 0 6px;
-      font-family: inherit; font-size: 12px; color: #14181c; background: #fff; outline: none; }
-    .browseBar button { flex: none; height: 24px; padding: 0 6px; border: 0; border-radius: 6px; cursor: pointer;
-      font-family: inherit; font-size: 12px; font-weight: 800; color: #14181c;
-      background: linear-gradient(180deg, #ffffff, #d8dfe7); box-shadow: none; text-shadow: none; }
-    .browseBar button:hover { filter: brightness(1.05); }
     .head { display: flex; align-items: center; justify-content: center; height: var(--headH); box-sizing: border-box;
       width: 100%; border: 0; cursor: pointer; font-family: inherit; background: transparent;
       padding: 0 12px; text-align: center; color: #fff;
@@ -106,14 +96,8 @@
   <div class="mid" id="hMid">
     <div class="midBars">
       <button id="midLoad" type="button">近100期综合<span>点击加载</span></button>
-      <div class="browseBar">
-        <input id="urlInput" type="url" placeholder="输入网址" />
-        <button id="urlGo" type="button">访问</button>
-      </div>
     </div>
     <iframe id="midFrame" src="about:blank" title="近100期综合" style="display:none"></iframe>
-    <!-- sandbox 不含 allow-popups：站内链接一律不许新建标签页（_blank 链接会被浏览器拦截，已确认接受） -->
-    <iframe id="browseFrame" src="about:blank" title="网页浏览器" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"></iframe>
   </div>
   <div class="half pl3" id="hPl3">
     <button class="head" id="headPl3">排列三</button>
@@ -147,7 +131,7 @@
     btns.split.onclick = function () { setMode('split'); };
     btns.d3.onclick = function () { setMode('d3'); };
     btns.pl3.onclick = function () { setMode('pl3'); };
-    // 中栏综合视图延迟加载＋向上折叠：标题栏常驻，点击展开与浏览器上下分区、再点折叠（src 保留不重复加载）
+    // 中栏综合视图延迟加载＋向上折叠：标题栏常驻，点击展开独占中栏、再点折叠（src 保留不重复加载）
     var midLoaded = false;
     $('midLoad').onclick = function () {
       var f = $('midFrame');
@@ -161,20 +145,6 @@
     };
     $('head3d').onclick = function () { setMode('d3'); };
     $('headPl3').onclick = function () { setMode('pl3'); };
-    // 并排内置浏览器：仅允许 http/https（其余协议强制加 https 前缀防 javascript: 等注入）
-    function normUrl(v) {
-      v = v.trim();
-      if (!v) return null;
-      if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
-      return v;
-    }
-    // 访问走 CF 反向代理：对方 cookie 被改写 SameSite=None，内嵌框内可保留登录会话
-    var PROXY = 'https://floral-breeze-4d36.suerhansiqige.workers.dev/080a806d771b5621c870f24bcde52d84/';
-    $('urlGo').onclick = function () {
-      var u = normUrl($('urlInput').value);
-      if (u) $('browseFrame').setAttribute('src', PROXY + u);
-    };
-    $('urlInput').onkeydown = function (e) { if (e.key === 'Enter') $('urlGo').onclick(); };
   </script>
 </body>
 </html>
