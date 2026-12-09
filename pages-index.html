@@ -12,14 +12,19 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .35); }
     .half.fc3d { background: linear-gradient(135deg, #e74c3c, #c0392b); }
     .half.pl3 { background: linear-gradient(135deg, #3498db, #2980b9); }
-    .mid { width: 320px; margin-top: calc(var(--headH) + 8px); box-sizing: border-box; display: flex;
+    .mid { width: 320px; margin-top: calc(var(--headH) + 8px); box-sizing: border-box; display: flex; flex-direction: column;
+      align-self: flex-start; height: var(--headH);
       background: #fff; border-radius: 16px; overflow: hidden;
       box-shadow: 0 8px 20px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .22); }
+    .mid.expanded { height: calc(100% - var(--headH) - 8px); }
     .mid iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-    .mid button { flex: 1; border: 0; background: #fff; cursor: pointer; font-family: inherit;
-      font-size: 15px; font-weight: 800; color: #555; letter-spacing: 2px; }
-    .mid button span { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #999; letter-spacing: 1px; }
-    .mid button:hover { background: #f5f7fa; color: #c0392b; }
+    .mid button { flex: none; width: 100%; height: var(--headH); box-sizing: border-box; border: 0; cursor: pointer; font-family: inherit;
+      font-size: 24px; font-weight: 900; letter-spacing: 4px; color: #e6ecf3;
+      background: linear-gradient(180deg, #3d444b, #22272c);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -3px 8px rgba(0, 0, 0, .40);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
+    .mid button span { display: inline; margin-left: 8px; font-size: 12px; font-weight: 600; color: #9aa4ad; letter-spacing: 1px; text-shadow: none; }
+    .mid button:hover { filter: brightness(1.12); }
     .head { display: flex; align-items: center; justify-content: center; height: var(--headH); box-sizing: border-box;
       width: 100%; border: 0; cursor: pointer; font-family: inherit; background: transparent;
       padding: 0 12px; text-align: center; color: #fff;
@@ -67,7 +72,8 @@
       body { flex-direction: column; padding: 8px; gap: 8px; }
       .half { height: 30%; }
       .half.full { height: 100%; }
-      .mid { width: auto; height: 40%; margin-top: 0; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
+      .mid { width: auto; height: auto; margin-top: 0; border-top: 4px solid #fff; border-bottom: 4px solid #fff; }
+      .mid.expanded { height: 40%; }
       .modes { left: auto; right: 10px; top: 10px; transform: none; }
       body:not(.mode-full) .modes { width: auto; height: auto; border-radius: 999px; transform: none;
         background: rgba(18, 22, 26, .78); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
@@ -125,12 +131,17 @@
     btns.split.onclick = function () { setMode('split'); };
     btns.d3.onclick = function () { setMode('d3'); };
     btns.pl3.onclick = function () { setMode('pl3'); };
-    // 中栏综合视图延迟加载：首页启动只挂两个策略 iframe，点击后才加载综合双视图
+    // 中栏综合视图延迟加载＋向上折叠：标题栏常驻，点击展开加载、再点折叠（src 保留不重复加载）
+    var midLoaded = false;
     $('midLoad').onclick = function () {
-      $('midLoad').style.display = 'none';
-      var f = $('midFrame');
-      f.style.display = '';
-      f.setAttribute('src', './3d/?view=zonghe100both');
+      var mid = $('hMid'), f = $('midFrame');
+      var expanded = mid.classList.toggle('expanded');
+      if (expanded && !midLoaded) {
+        midLoaded = true;
+        f.setAttribute('src', './3d/?view=zonghe100both');
+      }
+      f.style.display = expanded ? '' : 'none';
+      $('midLoad').querySelector('span').textContent = expanded ? '点击折叠' : '点击加载';
     };
     $('head3d').onclick = function () { setMode('d3'); };
     $('headPl3').onclick = function () { setMode('pl3'); };
