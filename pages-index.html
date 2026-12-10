@@ -82,8 +82,9 @@
     }
 
     function setupFrame(frame) {
-      var timer = null, attempts = 0;
+      var observer = null, timer = null, attempts = 0;
       function cleanup() {
+        if (observer) observer.disconnect();
         if (timer) clearTimeout(timer);
         frame.removeEventListener('load', onLoad);
       }
@@ -94,19 +95,32 @@
           header = doc && doc.querySelector('[data-app-header]');
           periodSelect = doc && doc.querySelector('[data-show-count]');
         } catch (e) { return false; }
-        if (header) header.style.removeProperty('display');
+        if (header) header.style.setProperty('display', 'none', 'important');
         if (periodSelect) {
-          periodSelect.style.removeProperty('display');
+          periodSelect.style.setProperty('display', 'none', 'important');
           var periodCard = periodSelect.closest('.card-title');
-          if (periodCard) periodCard.style.removeProperty('display');
+          if (periodCard) periodCard.style.setProperty('display', 'none', 'important');
         }
-        return !!header;
+        if (header && periodSelect) {
+          if (observer) observer.disconnect();
+          return true;
+        }
+        return false;
       }
       function start() {
         if (update()) return;
+        try {
+          if (frame.contentDocument) {
+            if (observer) observer.disconnect();
+            observer = new MutationObserver(update);
+            observer.observe(frame.contentDocument, { childList: true, subtree: true });
+          }
+        } catch (e) {}
         if (attempts++ < 40) timer = setTimeout(start, 250);
       }
       function onLoad() {
+        if (observer) observer.disconnect();
+        observer = null;
         if (timer) clearTimeout(timer);
         attempts = 0;
         start();
