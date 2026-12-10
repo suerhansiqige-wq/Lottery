@@ -665,7 +665,7 @@ function FullDataTable({
   zonghe100Only = false,
 }) {
 
-  const displayData = data.slice(-showCount)
+  const displayData = useMemo(() => data.slice(-showCount), [data, showCount])
   // 首行显示项在完整数据中的上一期（下移一行列在首行也要显示上期值，而非自身）
   const prevOfFirstDisplay = data.length - displayData.length > 0 ? data[data.length - displayData.length - 1] : null
   const isTrialRow = (item) => trialDigits && trialDigits.every(d => d !== null) && data.length > 0 && item.issue === data[data.length - 1].issue
@@ -1145,24 +1145,6 @@ function FullDataTable({
     return jiaoJi.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
 
-  // 投注策略新增框：保本投注号码 ∪（综合列滤除直选高倍列后，组六只留智取与博众都落在容错9以内的号码，任意一边无容错也保留；组三不参与筛选）
-  const tailStrategyExtraNumbers = useMemo(() => {
-    const zu3 = tailZhiXuanGaoBeiNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
-    const baoBen = [...zu3, ...tailWuRongCuoNumbers, ...BAOZI_NUMS, ...tailRongCuo1JiaoJi];
-    const gaoBeiSet = new Set(tailZhiXuanGaoBeiNumbers);
-    const zongHeDiff = computeZongHeNumbers(appNextIssue).filter(n => !gaoBeiSet.has(n));
-    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
-    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
-    const rongCuo9JiaoJi = zongHeDiff.filter(n => {
-      if (n[0] === n[1] || n[1] === n[2] || n[0] === n[2]) return true;
-      const digits = n.split('').map(Number);
-      const zqErr = computeErrorCount(digits, zqGroups);
-      const bzErr = computeErrorCount(digits, bzGroups);
-      return zqErr === 0 || bzErr === 0 || (zqErr <= RONGCUO_MAX && bzErr <= RONGCUO_MAX);
-    });
-    return [...new Set([...baoBen, ...rongCuo9JiaoJi])].sort();
-  }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiNumbers, tailWuRongCuoNumbers, tailRongCuo1JiaoJi]);
-
   // 首页我的号码交集模块：交集号码与综合列的下期预留行池
   const tailReservedPools = useMemo(() => ({
     jiaoji: computeJiaoJiHaoMaNumbers(appNextIssue),
@@ -1206,13 +1188,6 @@ function FullDataTable({
       onZhiXuanGaoBeiZuLiuChange(tailZhiXuanGaoBeiZuLiu);
     }
   }, [tailZhiXuanGaoBeiZuLiu, onZhiXuanGaoBeiZuLiuChange]);
-
-  // 通知父组件投注策略新增框号码变化
-  useEffect(() => {
-    if (onStrategyExtraNumbersChange) {
-      onStrategyExtraNumbersChange(tailStrategyExtraNumbers);
-    }
-  }, [tailStrategyExtraNumbers, onStrategyExtraNumbersChange]);
 
   // 通知父组件预留行池变化
   useEffect(() => {
@@ -1416,6 +1391,33 @@ function FullDataTable({
     const exclude = gaoBeiExcludeCache.get(appNextIssue);
     return exclude ? tailZhiXuanGaoBeiNumbers.filter(n => !exclude.has(n)) : tailZhiXuanGaoBeiNumbers;
   }, [tailZhiXuanGaoBeiNumbers, gaoBeiExcludeCache]);
+
+  // 投注策略新增框（保本格）：保本投注模块号码（组三∪无容错∪豹子，不参与容错分解）∪（综合列组六滤除直选高倍列组六后，留智取容错9∩博众容错9交集）
+  const tailStrategyExtraNumbers = useMemo(() => {
+    const zu3 = tailZhiXuanGaoBeiColNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
+    const baoBen = [...zu3, ...tailWuRongCuoNumbers, ...BAOZI_NUMS];
+    const gaoBeiZu6Set = new Set(tailZhiXuanGaoBeiColNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]));
+    const zongHeZu6Diff = computeZongHeNumbers(appNextIssue)
+      .filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2])
+      .filter(n => !gaoBeiZu6Set.has(n));
+    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
+    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
+    const rongCuo9JiaoJi = zongHeZu6Diff.filter(n => {
+      const digits = n.split('').map(Number);
+      const zqErr = computeErrorCount(digits, zqGroups);
+      const bzErr = computeErrorCount(digits, bzGroups);
+      return zqErr <= RONGCUO_MAX && bzErr <= RONGCUO_MAX;
+    });
+    return [...new Set([...baoBen, ...rongCuo9JiaoJi])].sort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiColNumbers, tailWuRongCuoNumbers]);
+
+  // 通知父组件投注策略新增框号码变化
+  useEffect(() => {
+    if (onStrategyExtraNumbersChange) {
+      onStrategyExtraNumbersChange(tailStrategyExtraNumbers);
+    }
+  }, [tailStrategyExtraNumbers, onStrategyExtraNumbersChange]);
 
   // 分解差集杀号列：✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
   const renderFenJieChaCell = (issue, col) => {
