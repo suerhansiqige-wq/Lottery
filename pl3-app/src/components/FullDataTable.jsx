@@ -1182,13 +1182,6 @@ function FullDataTable({
     return result.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailRongCuo1JiaoJi]);
 
-  // 通知父组件直选高倍组六号码变化
-  useEffect(() => {
-    if (onZhiXuanGaoBeiZuLiuChange) {
-      onZhiXuanGaoBeiZuLiuChange(tailZhiXuanGaoBeiZuLiu);
-    }
-  }, [tailZhiXuanGaoBeiZuLiu, onZhiXuanGaoBeiZuLiuChange]);
-
   // 通知父组件预留行池变化
   useEffect(() => {
     if (onReservedPoolsChange) {
@@ -1391,6 +1384,20 @@ function FullDataTable({
     const exclude = gaoBeiExcludeCache.get(appNextIssue);
     return exclude ? tailZhiXuanGaoBeiNumbers.filter(n => !exclude.has(n)) : tailZhiXuanGaoBeiNumbers;
   }, [tailZhiXuanGaoBeiNumbers, gaoBeiExcludeCache]);
+
+  // 直选高倍模块号码：列号码剔容错1交集与无容错后只留组六；作为分解容错模块的显示候选池（剔除块与保本无容错仍按基础池组六计算）
+  const tailZhiXuanGaoBeiModuleNumbers = useMemo(() => {
+    const rc1Set = new Set(tailRongCuo1JiaoJi);
+    const wuSet = new Set(tailWuRongCuoNumbers);
+    return tailZhiXuanGaoBeiColNumbers.filter(n => !rc1Set.has(n) && !wuSet.has(n) && n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
+  }, [tailZhiXuanGaoBeiColNumbers, tailRongCuo1JiaoJi, tailWuRongCuoNumbers]);
+
+  // 通知父组件直选高倍模块号码变化（分解容错模块以其为显示候选池）
+  useEffect(() => {
+    if (onZhiXuanGaoBeiZuLiuChange) {
+      onZhiXuanGaoBeiZuLiuChange(tailZhiXuanGaoBeiModuleNumbers);
+    }
+  }, [tailZhiXuanGaoBeiModuleNumbers, onZhiXuanGaoBeiZuLiuChange]);
 
   // 投注策略新增框（保本格）：保本投注模块号码（组三∪无容错∪豹子，不参与容错分解）∪（综合列组六滤除直选高倍列组六后，留智取容错9∩博众容错9交集）
   const tailStrategyExtraNumbers = useMemo(() => {
@@ -2025,7 +2032,7 @@ function FullDataTable({
           <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <ZhiXuanGaoBeiModule
               issue={selfPickIssue}
-              reservedNumbers={tailZhiXuanGaoBeiColNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n) && !tailWuRongCuoNumbers.includes(n))}
+              reservedNumbers={tailZhiXuanGaoBeiModuleNumbers}
             />
             <BaoBenTouZhuModule
               issue={selfPickIssue}

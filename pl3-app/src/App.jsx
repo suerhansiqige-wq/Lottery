@@ -333,7 +333,7 @@ function App({ forceView } = {}) {
     setReservedPools(pools);
   }, []);
 
-  // 候选集 = 直选高倍组六号码池（排除组三）
+  // 候选集 = 直选高倍模块号码池（列号码组六剔容错1交集与无容错）
   const decompResult = useMemo(
     () => computeRongCuo(parseDecompGroups(decompTexts[decompIssue] || ''), zhiXuanGaoBeiZuLiu),
     [decompTexts, decompIssue, zhiXuanGaoBeiZuLiu]

@@ -272,7 +272,7 @@ function DecompModule({ title, issue, result, theme }) {
         <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
         <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.95 }}>
           {issue ? `${issue} 期` : '—'}
-          {result && result.valid ? ` · ${result.groupCount} 组分解 · 候选${result.total}注(取自直选高倍组六号码池，已剔无容错)` : ''}
+          {result && result.valid ? ` · ${result.groupCount} 组分解 · 候选${result.total}注(取自直选高倍模块号码池，已剔无容错)` : ''}
         </span>
       </div>
 
