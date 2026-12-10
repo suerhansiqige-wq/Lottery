@@ -129,7 +129,7 @@ function SummaryTable({ rows, accent }) {
   );
 }
 
-// 某期分解文本的「容错high减去容错low」差集号码（仅组六形态，组三不参与分解）；该期无分解数据时返回 null
+// 某期分解文本的「容错high减去容错low」差集号码（组六与组三形态均参与）；该期无分解数据时返回 null
 function diffSet(text, high, low) {
   const groups = parseDecompGroups(text || '');
   if (groups.length === 0) return null;
@@ -138,8 +138,7 @@ function diffSet(text, high, low) {
   const lo = levels.find(l => l.level === low);
   if (!hi || !lo) return null;
   const loSet = new Set(lo.numbers);
-  const isZuLiu = n => new Set(n.split('')).size === 3;
-  return new Set(hi.numbers.filter(n => isZuLiu(n) && !loSet.has(n)));
+  return new Set(hi.numbers.filter(n => !loSet.has(n)));
 }
 
 // 每期：（智取容错high−智取容错low）与（博众容错high−博众容错low）两差集的交集 = 当期杀号
@@ -208,7 +207,7 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low
     <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
       <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{high}减容错{low}差集交集杀号验证</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        规则：只对组六形态号码做分解（组三号码不参与）。当期智取分解容错{high}号码减去智取分解容错{low}号码得差集A，博众分解容错{high}号码减去博众分解容错{low}号码得差集B，A与B的交集即当期杀号。
+        规则：组六与组三形态号码均参与分解。当期智取分解容错{high}号码减去智取分解容错{low}号码得差集A，博众分解容错{high}号码减去博众分解容错{low}号码得差集B，A与B的交集即当期杀号。
         开奖号不在杀号内记为「杀对」，在杀号内记为「误杀」。
       </div>
       {total === 0 ? (
