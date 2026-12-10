@@ -879,11 +879,7 @@ function App({ forceView } = {}) {
               {syncStatus}
             </span>
           )}
-          {IS_STATIC_HOST ? (
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', fontWeight: 400 }} title="纯静态托管无服务端代理与写文件能力，开奖数据由 GitHub 定时任务同步后重新发布">
-              ☁静态托管：数据随仓库定时更新
-            </span>
-          ) : (
+          {!IS_STATIC_HOST && (
             <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', fontWeight: 400 }} title="开奖前自动检查新开奖数据并保存，同步完成后停止，下期开奖前再启动">
               ⚡自动同步 21:00-23:59{lastAutoCheck ? `（最近检查 ${lastAutoCheck}）` : ''}
             </span>
