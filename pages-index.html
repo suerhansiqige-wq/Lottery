@@ -87,6 +87,8 @@
           <option value="1000">最近1000期</option>
           <option value="all">全部</option>
         </select>
+        <a class="hc-btn" id="fullLive" href="https://sports.sina.com.cn/lottery/video/fcopen/index.shtml"
+          target="_blank" rel="noopener noreferrer" style="text-decoration: none;">开奖直播</a>
       </div>
     </div>
     <iframe id="fullFrame" src="about:blank" title="全表视图"></iframe>
@@ -211,6 +213,9 @@
         var src = mode === 'd3' ? './3d/' : './pl3/';
         if (fullFrame.getAttribute('src') !== src) fullFrame.setAttribute('src', src);
         $('fullResearch').setAttribute('href', src + '?view=yanjiu');
+        $('fullLive').setAttribute('href', mode === 'd3'
+          ? 'https://sports.sina.com.cn/lottery/video/fcopen/index.shtml'
+          : 'https://lotto.sina.cn/video/tcopen/index.d.html?type=tc');
       }
       requestAnimationFrame(refreshFrames);
     }

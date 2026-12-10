@@ -586,6 +586,7 @@ function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = []
 
 function FullDataTable({
   data, showCount, setShowCount, trialDigits, onTrialChange,
+  embedded = false,
   // 加减号码需要回溯200期历史，而 data 已被 enrichData 窗口化，故另传完整数据
   fullData,
   decompTexts = {}, bozhongTexts = {}, duanZuZQTexts = {}, duanZuBZTexts = {},
@@ -1917,7 +1918,7 @@ function FullDataTable({
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              display: 'block', width: '100%', padding: '10px 22px', fontSize: 16, fontWeight: 800,
+              display: embedded ? 'none' : 'block', width: '100%', padding: '10px 22px', fontSize: 16, fontWeight: 800,
               textAlign: 'center', textDecoration: 'none', cursor: 'pointer',
               border: '2px solid #1976d2', borderRadius: 6, background: '#1976d2', color: '#fff',
               boxSizing: 'border-box',

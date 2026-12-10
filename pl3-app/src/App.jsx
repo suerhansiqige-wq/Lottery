@@ -693,9 +693,11 @@ function App({ forceView } = {}) {
   const strategyOnly = viewParam === 'strategy';
   const zongheOnly = viewParam === 'zonghe100';
   const researchOnly = viewParam === 'yanjiu';
+  const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly}
+      embedded={embedded}
       data={enrichedData}
       fullData={baseData}
       showCount={showCount}
@@ -889,7 +891,6 @@ function App({ forceView } = {}) {
       </header>
   );
 
-  const embedded = IS_STATIC_HOST && window.top !== window.self;
   const controlsNode = embedded && (
     <div data-inner-controls style={{ display: strategyOnly ? 'flex' : 'none', alignItems: 'center', gap: 12, padding: strategyOnly ? '8px 12px' : 0, marginBottom: strategyOnly ? 12 : 0, borderRadius: 8, background: 'linear-gradient(135deg, #3498db, #2980b9)', color: '#fff' }}>
       <button
