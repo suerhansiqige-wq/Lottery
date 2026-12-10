@@ -122,7 +122,7 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '', amountCopy = '' }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '', amountCopy = '' }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -232,7 +232,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
           </span>
         )}
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flex: 'none' }}>
-          {!empty && (
+          {!empty && !hideOpen && (
             <button
               onClick={() => setOpen(o => !o)}
               style={{
@@ -512,7 +512,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     const j6 = inter(zqL[5].numbers, bzL[5].numbers).numbers;
     const remZ4 = diff(j6, zqL[3].numbers);
     const remB4 = diff(j6, bzL[3].numbers);
-    const head = label => ({ label, count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent: '#1565c0', isHeader: true });
+    const head = label => ({ label, count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent: '#c62828', isHeader: true });
     const row1 = [
       head('容错5'),
       { label: twoCol ? '智取5' : '交集容错9滤智取容错5', ...remZ, accent: ACCENT.zq.head },
@@ -527,7 +527,16 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     ];
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
-    return { row1, row2, bb };
+    // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
+    const rc123 = [
+      { label: '智取1', ...stat(zqL[0].numbers), accent: ACCENT.zq.head },
+      { label: '智取2', ...stat(zqL[1].numbers), accent: ACCENT.zq.head },
+      { label: '智取3', ...stat(zqL[2].numbers), accent: ACCENT.zq.head },
+      { label: '博众1', ...stat(bzL[0].numbers), accent: ACCENT.bz.head },
+      { label: '博众2', ...stat(bzL[1].numbers), accent: ACCENT.bz.head },
+      { label: '博众3', ...stat(bzL[2].numbers), accent: ACCENT.bz.head },
+    ];
+    return { row1, row2, bb, rc123 };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
 
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1']);
@@ -600,9 +609,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
 
   return (
     <div ref={wrapRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-    <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
+    <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
       <div style={{
-        padding: '6px 10px', background: '#1565c0', color: '#fff',
+        padding: '6px 10px', background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         {twoCol ? (
@@ -614,7 +623,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 onChange={e => setDrawText(e.target.value.replace(/\D/g, '').slice(0, 3))}
                 inputMode="numeric"
                 title="手动输入开奖号验证9格命中"
-                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#1565c0', outline: 'none', background: '#fff' }}
+                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#c0392b', outline: 'none', background: '#fff' }}
               />
               {draw && <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>中{drawHitCount}格</span>}
             </span>
@@ -644,6 +653,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
               ))}
             </div>
+            {twoCol && (
+              <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
+                {cells.rc123.map((cell, i) => (
+                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu hideOpen spanAll={cols === 1} />
+                ))}
+              </div>
+            )}
             {twoCol && calc && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
@@ -651,7 +667,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                   <button onClick={() => setMoneyMode('jiao')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'jiao' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'jiao' ? '#1565c0' : '#fff', color: moneyMode === 'jiao' ? '#fff' : '#555' }}>角模式</button>
                   <button onClick={() => setMoneyMode('yuan')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'yuan' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'yuan' ? '#1565c0' : '#fff', color: moneyMode === 'yuan' ? '#fff' : '#555' }}>元模式</button>
                 </div>
-                <div style={{ border: '1px solid #1565c0', borderRadius: 4, background: '#fff', padding: 6 }}>
+                <div style={{ border: '1px solid #c0392b', borderRadius: 4, background: '#fff', padding: 6 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: '#c62828' }}>
                   <span>合计 {calc.totalBets}注</span>
                   <span>投入 {calc.totalMoney}元</span>
@@ -672,7 +688,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     </div>
     {twoCol && (
-      <div style={{ border: '2px solid #1565c0', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
+      <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
         <textarea
           value={myText}
           onChange={e => setMyText(e.target.value)}

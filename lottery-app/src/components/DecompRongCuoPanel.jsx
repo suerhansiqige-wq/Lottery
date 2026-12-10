@@ -122,7 +122,7 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '', amountCopy = '' }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '', amountCopy = '' }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -232,7 +232,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
           </span>
         )}
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flex: 'none' }}>
-          {!empty && (
+          {!empty && !hideOpen && (
             <button
               onClick={() => setOpen(o => !o)}
               style={{
@@ -527,7 +527,16 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     ];
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
-    return { row1, row2, bb };
+    // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
+    const rc123 = [
+      { label: '智取1', ...stat(zqL[0].numbers), accent: ACCENT.zq.head },
+      { label: '智取2', ...stat(zqL[1].numbers), accent: ACCENT.zq.head },
+      { label: '智取3', ...stat(zqL[2].numbers), accent: ACCENT.zq.head },
+      { label: '博众1', ...stat(bzL[0].numbers), accent: ACCENT.bz.head },
+      { label: '博众2', ...stat(bzL[1].numbers), accent: ACCENT.bz.head },
+      { label: '博众3', ...stat(bzL[2].numbers), accent: ACCENT.bz.head },
+    ];
+    return { row1, row2, bb, rc123 };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
 
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1']);
@@ -644,6 +653,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
               ))}
             </div>
+            {twoCol && (
+              <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
+                {cells.rc123.map((cell, i) => (
+                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu hideOpen spanAll={cols === 1} />
+                ))}
+              </div>
+            )}
             {twoCol && calc && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
