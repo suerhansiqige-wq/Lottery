@@ -539,7 +539,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { row1, row2, bb, rc123 };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
 
-  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1']);
+  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格
+  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
@@ -560,7 +561,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const myHit = draw ? myResult.includes(draw) : false;
   const calc = useMemo(() => {
     if (!cells) return null;
-    const all = [...cells.row1, ...cells.row2, cells.bb].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader);
+    // 容错1~3六格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
+    const all = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader);
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
     let totalFen = 0;
@@ -656,7 +658,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             {twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
                 {cells.rc123.map((cell, i) => (
-                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu hideOpen spanAll={cols === 1} />
+                  <LevelCell key={i} cell={cell} accent={cell.accent} showBei beiText={beiTexts[9 + i]} onBeiText={v => setBeiAt(9 + i, v)} spanAll={cols === 1} />
                 ))}
               </div>
             )}
