@@ -627,8 +627,25 @@ const BAOZI_NUMS = ['000','111','222','333','444','555','666','777','888','999']
 
 /** 直选高倍模块：只显示组六直选 */
 function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
+  const [copied, setCopied] = useState(false);
   // 只显示组六直选
   const zu6Numbers = reservedNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
+
+  const handleCopy = async () => {
+    const text = zu6Numbers.join(' ');
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+  };
 
   const formatNumbers = (numbers) => {
     const rows = [];
@@ -652,6 +669,26 @@ function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
           }}>
             {zu6Numbers.length} 注
           </span>
+          {zu6Numbers.length > 0 && (
+            <button
+              onClick={handleCopy}
+              style={{
+                fontSize: 13, fontWeight: 700, padding: '2px 10px', cursor: 'pointer',
+                border: 'none', borderRadius: 4,
+                background: copied
+                  ? 'linear-gradient(180deg, #66bb6a 0%, #43a047 100%)'
+                  : 'linear-gradient(180deg, #ffffff 0%, #e0e0e0 100%)',
+                color: copied ? '#fff' : '#00695c',
+                boxShadow: copied
+                  ? '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.3)'
+                  : '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.8)',
+                textShadow: copied ? '0 1px 2px rgba(0,0,0,0.3)' : '0 1px 1px rgba(255,255,255,0.8)',
+                lineHeight: '18px', minWidth: 44, textAlign: 'center',
+              }}
+            >
+              {copied ? '✓' : '复制'}
+            </button>
+          )}
         </div>
         <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
           {issue ? `${issue} 期` : '—'}
