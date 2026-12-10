@@ -1862,7 +1862,7 @@ function FullDataTable({
       <div className="card">
         {/* 卡片标题区与福彩3D一致：无标题文字，期数下拉左对齐，补齐最近500期/1000期 */}
         <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
-          <select value={showCount} onChange={e => setShowCount(+e.target.value)}
+          <select data-show-count value={showCount} onChange={e => setShowCount(+e.target.value)}
             style={{ background: 'var(--bg-table)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
             <option value={10}>最近10期</option>
             <option value={20}>最近20期</option>

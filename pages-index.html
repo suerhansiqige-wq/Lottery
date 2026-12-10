@@ -25,6 +25,9 @@
     .head-nav button, .head-nav a { flex: none; padding: 5px 9px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
       background: rgba(255,255,255,.14); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
     .head-nav button:hover, .head-nav a:hover { background: rgba(255,255,255,.28); }
+    .head-nav select { flex: none; padding: 5px 9px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
+      background: rgba(255,255,255,.14); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .head-nav select option { background: #fff; color: #333; }
     .head-nav button:disabled { opacity: .55; cursor: default; }
     .head-nav .app-nav-text { flex: none; white-space: nowrap; }
     .head-nav .app-nav-text.status { color: rgba(255,255,255,.82); font-weight: 400; }
@@ -46,7 +49,7 @@
       .head { font-size: 22px; letter-spacing: 2px; padding: 0 8px; }
       .head-nav { gap: 4px; margin-right: 64px; }
       .head-nav .app-nav-text.status { display: none; }
-      .head-nav button, .head-nav a { padding: 4px 6px; font-size: 11px; }
+      .head-nav button, .head-nav a, .head-nav select { padding: 4px 6px; font-size: 11px; }
       .research { right: 8px; padding: 4px 9px; font-size: 13px; }
     }
     @media (max-width: 600px) {
@@ -105,7 +108,7 @@
         frame.removeEventListener('load', onLoad);
       }
       function update() {
-        var doc, header;
+        var doc, header, periodSelect;
         try {
           doc = frame.contentDocument;
           header = doc && doc.querySelector('[data-app-header]');
@@ -143,6 +146,32 @@
             nav.appendChild(span);
           }
         });
+        periodSelect = doc.querySelector('[data-show-count]');
+        if (periodSelect) {
+          periodSelect.style.setProperty('display', 'none', 'important');
+          var periodCard = periodSelect.closest('.card-title');
+          if (periodCard) periodCard.style.setProperty('display', 'none', 'important');
+          var periodProxy = document.createElement('select');
+          periodProxy.className = 'period-select';
+          periodProxy.title = periodSelect.title || '选择表格显示期数';
+          Array.from(periodSelect.options).forEach(function (option) {
+            var item = document.createElement('option');
+            item.value = option.value;
+            item.textContent = option.textContent;
+            periodProxy.appendChild(item);
+          });
+          periodProxy.value = periodSelect.value;
+          periodProxy.onclick = function (event) { event.stopPropagation(); };
+          periodProxy.onkeydown = function (event) { event.stopPropagation(); };
+          periodProxy.onchange = function (event) {
+            event.stopPropagation();
+            var view = periodSelect.ownerDocument.defaultView;
+            var setter = Object.getOwnPropertyDescriptor(view.HTMLSelectElement.prototype, 'value').set;
+            setter.call(periodSelect, periodProxy.value);
+            periodSelect.dispatchEvent(new view.Event('change', { bubbles: true }));
+          };
+          nav.appendChild(periodProxy);
+        }
         return true;
       }
       function start() {
@@ -150,6 +179,7 @@
           if (observer) observer.disconnect();
           observer = new MutationObserver(update);
           observer.observe(actionsEl, { childList: true, subtree: true, characterData: true, attributes: true });
+          if (periodSelect) observer.observe(periodSelect, { childList: true, subtree: true });
           return;
         }
         if (attempts++ < 40) timer = setTimeout(start, 250);

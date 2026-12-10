@@ -1555,7 +1555,7 @@ function FullDataTable({
     <div>
       <div className="card">
         <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
-          <select value={showCount} onChange={e => setShowCount(+e.target.value)}
+          <select data-show-count value={showCount} onChange={e => setShowCount(+e.target.value)}
             style={{ background: 'var(--bg-table)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
             <option value={10}>最近10期</option>
             <option value={20}>最近20期</option>
