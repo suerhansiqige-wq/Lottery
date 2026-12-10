@@ -298,6 +298,9 @@ const SHOW_DUANZU_SHAHAO_COL = false;
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
 const SHOW_ZONGHE_COL = true;
 
+// 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）
+const SHOW_DUANZU_SHA12_COL = true;
+
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
@@ -1289,6 +1292,31 @@ function FullDataTable({
     );
   };
 
+  // 断组杀号1-2列的被杀号码：智取断组容错1与容错2的号码合并去重
+  const getDuanZuSha12Numbers = (issue) => {
+    const zqGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[issue]) || '');
+    const zqResult = zqGroups.length > 0 ? computeDuanZuRongCuo(zqGroups, null) : null;
+    const buckets = (zqResult && zqResult.buckets) || {};
+    return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])].sort();
+  };
+
+  // 断组杀号1-2列：杀掉智取断组容错1到2的号码，✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
+  const renderDuanZuSha12Cell = (issue) => {
+    if (!SHOW_DUANZU_SHA12_COL) return null;
+    const killNumbers = getDuanZuSha12Numbers(issue);
+    if (killNumbers.length === 0) {
+      return <td key="duanzusha12" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? !killNumbers.includes(drawNum) : null;
+    return (
+      <td key="duanzusha12" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        <ClickableCount count={killNumbers.length} hit={hit} numbers={killNumbers} />
+      </td>
+    );
+  };
+
   // 断组杀号列：断容0-11每列交集号码合并去重后的总注数
   const renderDuanZuShahaoCell = (issue) => {
     if (!SHOW_DUANZU_SHAHAO_COL) return null;
@@ -1565,6 +1593,7 @@ function FullDataTable({
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
+                {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号；✓=在池内，✗=不在池内">直选高倍</th>}
                 {/* 智取分解 / 博众分解 两列 */}
@@ -1671,6 +1700,8 @@ function FullDataTable({
                   {/* 断组杀号：断容0-11所有号码合并去重后的总注数 */}
                   {SHOW_DUANZU_SHAHAO_COL && renderDuanZuShahaoCell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
+                  {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
+                  {SHOW_DUANZU_SHA12_COL && renderDuanZuSha12Cell(item.issue)}
                   {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 直选高倍：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
@@ -1814,6 +1845,15 @@ function FullDataTable({
                     return (
                       <td key="duanzushahaoNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={allNumbersArray.length} hit={null} numbers={allNumbersArray} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
+                  {/* 断组杀号1-2 - 预留行：下期智取断组容错1到2的被杀号码（尚未开奖，无对错） */}
+                  {SHOW_DUANZU_SHA12_COL && (() => {
+                    const killNumbers = getDuanZuSha12Numbers(appNextIssue);
+                    return (
+                      <td key="duanzusha12Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={killNumbers.length} hit={null} numbers={killNumbers} color="#1b5e20" />}
                       </td>
                     );
                   })()}
