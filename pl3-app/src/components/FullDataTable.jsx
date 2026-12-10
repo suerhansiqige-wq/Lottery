@@ -459,7 +459,7 @@ export const expandZuxuanToZhixuan = (tokens) => {
 
 const BAOZI_NUMS = ['000','111','222','333','444','555','666','777','888','999'];
 
-/** 直选高倍模块：只显示组六直选 */
+/** 直选高倍模块：只显示组六直选；基础池为直选高倍列号码，再剔容错1交集与无容错，剔除的无容错/豹子/组三入保本投注 */
 function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
   const [copied, setCopied] = useState(false);
   // 只显示组六直选
@@ -541,20 +541,19 @@ function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
   );
 }
 
-/** 保本投注模块：只显示组三直选（原始组三 + 无容错 + 豹子 + 容错1~8去掉容错1交集） */
-function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = [], baoZiNumbers = [], rongCuo1JiaoJi = [] }) {
+/** 保本投注模块：组三（取自直选高倍列号码）∪ 无容错 ∪ 豹子（无容错与豹子为直选高倍模块剔除的号码） */
+function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = [], baoZiNumbers = [] }) {
   const [copied, setCopied] = useState(false);
 
   const zu3Numbers = reservedNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
 
-  // 保本投注 = 原始组三 + 无容错号码(组六直选) + 豹子号码 + 容错1交集(全部)
+  // 保本投注 = 组三（直选高倍列号码） + 无容错号码(组六直选) + 豹子号码
   const baoBenNumbers = useMemo(() => {
     // 无容错号码是组六类型，直接加入不过滤
     // 豹子号码是组三类型，直接加入
-    // 容错1交集全部加入，不过滤
-    const allNumbers = new Set([...zu3Numbers, ...wuRongCuoNumbers, ...baoZiNumbers, ...rongCuo1JiaoJi]);
+    const allNumbers = new Set([...zu3Numbers, ...wuRongCuoNumbers, ...baoZiNumbers]);
     return [...allNumbers].sort();
-  }, [zu3Numbers, wuRongCuoNumbers, baoZiNumbers, rongCuo1JiaoJi]);
+  }, [zu3Numbers, wuRongCuoNumbers, baoZiNumbers]);
 
   const handleCopy = async () => {
     const text = baoBenNumbers.join(' ');
@@ -1412,6 +1411,12 @@ function FullDataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayData, appNextIssue, duanZuZQTexts, decompTexts, bozhongTexts]);
 
+  // 直选高倍列预留行号码：基础池滤除断组杀号1-2与分解杀四列下期号码；同时作为右侧直选高倍/保本两框的基础池
+  const tailZhiXuanGaoBeiColNumbers = useMemo(() => {
+    const exclude = gaoBeiExcludeCache.get(appNextIssue);
+    return exclude ? tailZhiXuanGaoBeiNumbers.filter(n => !exclude.has(n)) : tailZhiXuanGaoBeiNumbers;
+  }, [tailZhiXuanGaoBeiNumbers, gaoBeiExcludeCache]);
+
   // 分解差集杀号列：✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
   const renderFenJieChaCell = (issue, col) => {
     if (!SHOW_FENJIE_CHA_COLS) return null;
@@ -1997,8 +2002,7 @@ function FullDataTable({
                   })()}
                   {/* 直选高倍 - 预留行：下期直选高倍注数滤除断组杀号1-2与分解杀四列下期号码（尚未开奖，无对错） */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && (() => {
-                    const exclude = gaoBeiExcludeCache.get(appNextIssue);
-                    const filtered = exclude ? tailZhiXuanGaoBeiNumbers.filter(n => !exclude.has(n)) : tailZhiXuanGaoBeiNumbers;
+                    const filtered = tailZhiXuanGaoBeiColNumbers;
                     return (
                       <td key="zhixuanggNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
@@ -2019,14 +2023,13 @@ function FullDataTable({
           <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <ZhiXuanGaoBeiModule
               issue={selfPickIssue}
-              reservedNumbers={tailZhiXuanGaoBeiNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n) && !tailWuRongCuoNumbers.includes(n))}
+              reservedNumbers={tailZhiXuanGaoBeiColNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n) && !tailWuRongCuoNumbers.includes(n))}
             />
             <BaoBenTouZhuModule
               issue={selfPickIssue}
-              reservedNumbers={tailZhiXuanGaoBeiNumbers}
+              reservedNumbers={tailZhiXuanGaoBeiColNumbers}
               wuRongCuoNumbers={tailWuRongCuoNumbers}
               baoZiNumbers={['000', '111', '222', '333', '444', '555', '666', '777', '888', '999']}
-              rongCuo1JiaoJi={tailRongCuo1JiaoJi}
             />
           </div>
           <a
