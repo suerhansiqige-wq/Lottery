@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { parseDecompGroups, computeErrorCount, computeRongCuo } from '../utils/decompRongCuo.js';
 import { parseDuanZuGroups, computeDuanZuErrorCount } from '../utils/duanZuRongCuo.js';
 
@@ -240,7 +240,7 @@ function KillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
   );
 }
 
-// 某期分解文本的「容错high减去容错low」差集号码；该期无分解数据时返回 null
+// 某期分解文本的「容错high减去容错low」差集号码（仅组六形态，组三不参与分解）；该期无分解数据时返回 null
 function diffSet(text, high, low) {
   const groups = parseDecompGroups(text || '');
   if (groups.length === 0) return null;
@@ -249,7 +249,8 @@ function diffSet(text, high, low) {
   const lo = levels.find(l => l.level === low);
   if (!hi || !lo) return null;
   const loSet = new Set(lo.numbers);
-  return new Set(hi.numbers.filter(n => !loSet.has(n)));
+  const isZuLiu = n => new Set(n.split('')).size === 3;
+  return new Set(hi.numbers.filter(n => isZuLiu(n) && !loSet.has(n)));
 }
 
 // 每期：（智取容错high−智取容错low）与（博众容错high−博众容错low）两差集的交集 = 当期杀号
@@ -261,9 +262,43 @@ function buildDiffKillVerify(fullData, decompTexts, bozhongTexts, high, low) {
     if (!a || !b) continue;
     const kill = [...a].filter(n => b.has(n));
     const draw = rec.d1 + '' + rec.d2 + '' + rec.d3;
-    out.push({ issue: rec.issue, digits: [rec.d1, rec.d2, rec.d3], killed: kill.length, inKill: kill.includes(draw) });
+    out.push({ issue: rec.issue, digits: [rec.d1, rec.d2, rec.d3], killed: kill.length, kill, inKill: kill.includes(draw) });
   }
   return out.reverse();
+}
+
+// 复制按钮：复制杀号，点击后变 ✓（与分解容错面板 CopyBtn 同套回退逻辑）；compact 用于表格行内
+function CopyKillBtn({ text, compact = false }) {
+  const [done, setDone] = useState(false);
+  const fallbackCopy = (finish) => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch { /* 忽略 */ }
+    document.body.removeChild(ta); finish();
+  };
+  const copy = () => {
+    const finish = () => setDone(true);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(finish).catch(() => fallbackCopy(finish));
+    } else {
+      fallbackCopy(finish);
+    }
+  };
+  return (
+    <button
+      onClick={copy}
+      disabled={!text}
+      style={{
+        marginLeft: compact ? 0 : 10, fontSize: compact ? 11 : 12, fontWeight: 700,
+        padding: compact ? '1px 6px' : '3px 10px',
+        cursor: text ? 'pointer' : 'default', border: 'none', borderRadius: 6, verticalAlign: 'middle',
+        background: done ? 'linear-gradient(135deg, #43a047, #2e7d32)' : 'linear-gradient(135deg, #26c6da, #00838f)',
+        color: '#fff',
+      }}
+    >
+      {done ? (compact ? '✓' : '✓ 已复制') : '复制杀号'}
+    </button>
+  );
 }
 
 function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low }) {
@@ -284,7 +319,7 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low
     <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
       <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{high}减容错{low}差集交集杀号验证</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        规则：当期智取分解容错{high}号码减去智取分解容错{low}号码得差集A，博众分解容错{high}号码减去博众分解容错{low}号码得差集B，A与B的交集即当期杀号。
+        规则：只对组六形态号码做分解（组三号码不参与）。当期智取分解容错{high}号码减去智取分解容错{low}号码得差集A，博众分解容错{high}号码减去博众分解容错{low}号码得差集B，A与B的交集即当期杀号。
         开奖号不在杀号内记为「杀对」，在杀号内记为「误杀」。
       </div>
       {total === 0 ? (
@@ -297,6 +332,7 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low
             <div style={{ fontSize: 15, fontWeight: 800, color: '#333', background: '#f3f6f9', borderRadius: 8, padding: '8px 12px', marginBottom: 10 }}>
               最新开奖期 {latest.issue}：开奖号 {latest.digits.join(' ')}，杀 {latest.killed} 注，
               <span style={{ color: latest.inKill ? '#c62828' : '#2e7d32' }}>{latest.inKill ? '开奖号在杀号内（误杀）' : '开奖号不在杀号内（杀对）'}</span>
+              <CopyKillBtn text={latest.kill.join(' ')} />
             </div>
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
@@ -325,6 +361,7 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low
                   <th style={{ ...th, position: 'sticky', top: 0 }}>开奖号</th>
                   <th style={{ ...th, position: 'sticky', top: 0 }}>杀注数</th>
                   <th style={{ ...th, position: 'sticky', top: 0 }}>结果</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>复制</th>
                 </tr>
               </thead>
               <tbody>
@@ -334,6 +371,7 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low
                     <td style={{ ...cell, fontWeight: 700, color: new Set(r.digits).size === 3 ? '#222' : '#c62828' }}>{r.digits.join(' ')}</td>
                     <td style={cell}>{r.killed}注</td>
                     <td style={{ ...cell, fontWeight: 700, color: r.inKill ? '#c62828' : '#2e7d32' }}>{r.inKill ? '误杀' : '杀对'}</td>
+                    <td style={cell}><CopyKillBtn text={r.kill.join(' ')} compact /></td>
                   </tr>
                 ))}
               </tbody>
