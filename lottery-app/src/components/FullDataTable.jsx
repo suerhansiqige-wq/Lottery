@@ -280,20 +280,20 @@ const SHOW_HJS_COLS = false;
 // 生号/连号/必出号 三列开关：2026-11-04 用户要求隐藏
 const SHOW_SLBC_COLS = false;
 
-const SHOW_ADDSUB_PRO_COL = true; // 隔一用二增强列（增强93.1%）
+const SHOW_ADDSUB_PRO_COL = false; // 隔一用二增强列（增强93.1%）；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
 
-const SHOW_KILL150_COL = true; // 杀150注列：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回
-const SHOW_KAIJIANG_SHAHAO_COL = true; // 开奖号杀号列：上期奖号+和值各位+跨度数字池，组选转直选（不含豹子）
+const SHOW_KILL150_COL = false; // 杀150注列：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
+const SHOW_KAIJIANG_SHAHAO_COL = false; // 开奖号杀号列：上期奖号+和值各位+跨度数字池，组选转直选（不含豹子）；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
 
-// 容错00 / 容错 / 前1期 列开关
-const SHOW_RC10_COL = true;
-const SHOW_RC_COL = true;
+// 容错00 / 容错 / 前1期 列开关：用户要求隐藏，数据照常计算（综合列与直选高倍基础池依赖），改回 true 即恢复显示
+const SHOW_RC10_COL = false;
+const SHOW_RC_COL = false;
 
-// 交集容错列开关：交集号码 - 容错列 - 容错10列 + 双方无容错
-const SHOW_JJRONGCUO_COL = true; // 交集容错列
+// 交集容错列开关：交集号码 - 容错列 - 容错10列 + 双方无容错；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
+const SHOW_JJRONGCUO_COL = false;
 
-// 断组杀号列开关：断容0-11所有号码合并去重后的总注数
-const SHOW_DUANZU_SHAHAO_COL = true;
+// 断组杀号列开关：断容0-11所有号码合并去重后的总注数；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
+const SHOW_DUANZU_SHAHAO_COL = false;
 
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
 const SHOW_ZONGHE_COL = true;
