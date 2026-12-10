@@ -1061,7 +1061,7 @@ function App() {
 
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const controlsNode = embedded && (
-    <div data-inner-controls style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', marginBottom: 12, borderRadius: 8, background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff' }}>
+    <div data-inner-controls style={{ display: strategyOnly ? 'flex' : 'none', alignItems: 'center', gap: 12, padding: strategyOnly ? '8px 12px' : 0, marginBottom: strategyOnly ? 12 : 0, borderRadius: 8, background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff' }}>
       <button
         type="button"
         onClick={() => document.getElementById('appGistSync').click()}

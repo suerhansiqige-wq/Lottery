@@ -891,7 +891,7 @@ function App({ forceView } = {}) {
 
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const controlsNode = embedded && (
-    <div data-inner-controls style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', marginBottom: 12, borderRadius: 8, background: 'linear-gradient(135deg, #3498db, #2980b9)', color: '#fff' }}>
+    <div data-inner-controls style={{ display: strategyOnly ? 'flex' : 'none', alignItems: 'center', gap: 12, padding: strategyOnly ? '8px 12px' : 0, marginBottom: strategyOnly ? 12 : 0, borderRadius: 8, background: 'linear-gradient(135deg, #3498db, #2980b9)', color: '#fff' }}>
       <button
         type="button"
         onClick={() => document.getElementById('appGistSync').click()}
