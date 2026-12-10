@@ -298,11 +298,11 @@ const SHOW_DUANZU_SHAHAO_COL = true;
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
 const SHOW_ZONGHE_COL = true;
 
-// 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）
-const SHOW_DUANZU_SHA12_COL = true;
+// 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
+const SHOW_DUANZU_SHA12_COL = false;
 
-// 分解差集杀号列开关：断组杀号1-2列右侧嵌入 6−5、7−6、8−7、9−8 四列
-const SHOW_FENJIE_CHA_COLS = true;
+// 分解差集杀号列开关：断组杀号1-2列右侧嵌入 6−5、7−6、8−7、9−8 四列；列隐藏，杀号仍参与直选高倍列滤除
+const SHOW_FENJIE_CHA_COLS = false;
 
 // 分解差集杀号列配置：（智取容错high−智取容错low）∩（博众容错high−博众容错low）= 当期杀号
 const FENJIE_CHA_COLS = [
@@ -1395,27 +1395,22 @@ function FullDataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayData, decompTexts, bozhongTexts]);
 
-  // 直选高倍列滤除集缓存：断组杀号1-2 ∪ 分解杀6-5/7-6/8-7/9-8 的各期被杀号码（含下期预留行）
+  // 直选高倍列滤除集缓存：断组杀号1-2 ∪ 分解杀6-5/7-6/8-7/9-8 的各期被杀号码（含下期预留行）；五列隐藏后仍生效
   const gaoBeiExcludeCache = useMemo(() => {
-    const build = (issue, useCache) => {
+    const build = (issue) => {
       const union = new Set();
-      if (SHOW_DUANZU_SHA12_COL) {
-        for (const n of getDuanZuSha12Numbers(issue)) union.add(n);
-      }
-      if (SHOW_FENJIE_CHA_COLS) {
-        for (const col of FENJIE_CHA_COLS) {
-          const nums = useCache ? (fenJieChaCache.get(issue + '|' + col.key) || []) : getFenJieChaNumbers(issue, col.high, col.low);
-          for (const n of nums) union.add(n);
-        }
+      for (const n of getDuanZuSha12Numbers(issue)) union.add(n);
+      for (const col of FENJIE_CHA_COLS) {
+        for (const n of getFenJieChaNumbers(issue, col.high, col.low)) union.add(n);
       }
       return union;
     };
     const map = new Map();
-    for (const item of displayData) map.set(item.issue, build(item.issue, true));
-    map.set(appNextIssue, build(appNextIssue, false));
+    for (const item of displayData) map.set(item.issue, build(item.issue));
+    map.set(appNextIssue, build(appNextIssue));
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayData, fenJieChaCache, appNextIssue, duanZuZQTexts]);
+  }, [displayData, appNextIssue, duanZuZQTexts, decompTexts, bozhongTexts]);
 
   // 分解差集杀号列：✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
   const renderFenJieChaCell = (issue, col) => {
