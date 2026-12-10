@@ -240,10 +240,7 @@ function KillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
   );
 }
 
-const DIFF_HIGH = 6;
-const DIFF_LOW = 5;
-
-// 某期分解文本的「容错6减去容错5」差集号码；该期无分解数据时返回 null
+// 某期分解文本的「容错high减去容错low」差集号码；该期无分解数据时返回 null
 function diffSet(text, high, low) {
   const groups = parseDecompGroups(text || '');
   if (groups.length === 0) return null;
@@ -255,12 +252,12 @@ function diffSet(text, high, low) {
   return new Set(hi.numbers.filter(n => !loSet.has(n)));
 }
 
-// 每期：（智取容错6−智取容错5）与（博众容错6−博众容错5）两差集的交集 = 当期杀号
-function buildDiffKillVerify(fullData, decompTexts, bozhongTexts) {
+// 每期：（智取容错high−智取容错low）与（博众容错high−博众容错low）两差集的交集 = 当期杀号
+function buildDiffKillVerify(fullData, decompTexts, bozhongTexts, high, low) {
   const out = [];
   for (const rec of fullData.slice(-ISSUE_COUNT)) {
-    const a = diffSet(decompTexts[rec.issue], DIFF_HIGH, DIFF_LOW);
-    const b = diffSet(bozhongTexts[rec.issue], DIFF_HIGH, DIFF_LOW);
+    const a = diffSet(decompTexts[rec.issue], high, low);
+    const b = diffSet(bozhongTexts[rec.issue], high, low);
     if (!a || !b) continue;
     const kill = [...a].filter(n => b.has(n));
     const draw = rec.d1 + '' + rec.d2 + '' + rec.d3;
@@ -269,10 +266,10 @@ function buildDiffKillVerify(fullData, decompTexts, bozhongTexts) {
   return out.reverse();
 }
 
-function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
+function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low }) {
   const list = useMemo(
-    () => buildDiffKillVerify(fullData, decompTexts, bozhongTexts),
-    [fullData, decompTexts, bozhongTexts],
+    () => buildDiffKillVerify(fullData, decompTexts, bozhongTexts, high, low),
+    [fullData, decompTexts, bozhongTexts, high, low],
   );
   const total = list.length;
   const wrong = list.filter(r => r.inKill).length;
@@ -285,9 +282,9 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
 
   return (
     <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
-      <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{DIFF_HIGH}减容错{DIFF_LOW}差集交集杀号验证</div>
+      <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{high}减容错{low}差集交集杀号验证</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        规则：当期智取分解容错{DIFF_HIGH}号码减去智取分解容错{DIFF_LOW}号码得差集A，博众分解容错{DIFF_HIGH}号码减去博众分解容错{DIFF_LOW}号码得差集B，A与B的交集即当期杀号。
+        规则：当期智取分解容错{high}号码减去智取分解容错{low}号码得差集A，博众分解容错{high}号码减去博众分解容错{low}号码得差集B，A与B的交集即当期杀号。
         开奖号不在杀号内记为「杀对」，在杀号内记为「误杀」。
       </div>
       {total === 0 ? (
@@ -365,7 +362,8 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
       </div>
       <SummaryTable rows={rows} accent={accent} />
       <KillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} />
-      <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} />
+      <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={6} low={5} />
+      <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={9} low={6} />
       <div style={{ fontSize: 14, fontWeight: 800, color: '#333', marginBottom: 6 }}>各期开奖号容错数值</div>
       <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
