@@ -773,9 +773,6 @@ function FullDataTable({
   // App.jsx 基于 baseData 算出的下期待开奖期号；分解录入框必须用它，
   // 不能用本文件预留行内部的 nextIssue（后者基于 enrichedData，测试行时会多算一期）
   nextIssue: appNextIssue,
-  // 智取、博众分解按钮（从 DecompRongCuoPanel 移入）
-  onDecompSubmit,
-  submitFlash,
   // 直选大底（从 DecompRongCuoPanel 移入右侧面板）
   // 左卡「直选大底」= selfPick*，是直选号码源；右卡「精选」= selfPickJx*，填组选号码，展开后从大底剔出并进保本投注
   selfPickIssue,
@@ -2199,7 +2196,7 @@ function FullDataTable({
             </tbody>
           </table>
         </div>
-        {/* 右侧面板：直选高倍 + 保本投注（两个独立模块）+ 智取博众分解按钮 */}
+        {/* 右侧面板：直选高倍 + 保本投注（两个独立模块） */}
         <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <ZhiXuanGaoBeiModule issue={selfPickIssue} reservedNumbers={tailZhiXuanGaoBeiNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n))} />
@@ -2211,19 +2208,6 @@ function FullDataTable({
               rongCuo1JiaoJi={tailRongCuo1JiaoJi}
             />
           </div>
-          <button
-            onClick={onDecompSubmit}
-            title="保存智取/博众下期分解数据，容错结果自动重算"
-            style={{
-              width: '100%', padding: '10px 22px', fontSize: 16, fontWeight: 800, cursor: 'pointer',
-              border: '2px solid #f57f17', borderRadius: 6, background: '#f9a825', color: '#fff',
-              transform: submitFlash ? 'scale(1.02)' : 'scale(1)',
-              boxShadow: submitFlash ? '0 0 20px rgba(249,168,37,0.8)' : 'none',
-              transition: 'transform 0.15s, box-shadow 0.15s',
-            }}
-          >
-            智取、博众分解
-          </button>
           <a
             href="https://lotto.sina.cn/video/tcopen/index.d.html?type=tc"
             target="_blank"

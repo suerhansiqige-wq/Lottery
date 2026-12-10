@@ -867,8 +867,6 @@ function App() {
       lockedDuanZuBZ={lockedDuanZuBZ}
       onRequestUnlock={requestUnlock}
       nextIssue={nextIssue}
-      onDecompSubmit={onDecompSubmit}
-      submitFlash={submitFlash}
       selfPickIssue={nextIssue}
       selfPickValue={selfPickTexts[nextIssue] || ''}
       onSelfPickChange={(v) => setSelfPickText(nextIssue, v)}
