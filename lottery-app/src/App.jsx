@@ -925,20 +925,10 @@ function App() {
       </div>
     );
   }
-  if (strategyOnly) {
-    return (
-      <div style={{ padding: 8, minHeight: '100vh', background: '#f5f7fa' }}>
-        <div style={{ display: 'none' }}>{tableNode}</div>
-        {panelNode}
-      </div>
-    );
-  }
-
-return (
-    <div className="app">
-      <header className="header">
+  const headerNode = (
+      <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : undefined }}>
         <h1>福彩3D分析系统</h1>
-        <div style={{ position: 'absolute', right: 32, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div data-app-header-actions style={{ position: 'absolute', right: 32, display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* 跨应用跳转：本地 dev 走端口地址；静态托管嵌入外壳时隐藏（外壳自带切换），顶层直开已自动回根首页 */}
           {!(IS_STATIC_HOST && window.top !== window.self) && (
             <a href={IS_STATIC_HOST ? '../pl3/' : 'http://localhost:5174'} target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>排列三</a>
@@ -1070,6 +1060,21 @@ return (
           )}
         </div>
       </header>
+  );
+
+  if (strategyOnly) {
+    return (
+      <div style={{ padding: 8, minHeight: '100vh', background: '#f5f7fa' }}>
+        <div style={{ display: 'none' }}>{headerNode}</div>
+        <div style={{ display: 'none' }}>{tableNode}</div>
+        {panelNode}
+      </div>
+    );
+  }
+
+return (
+    <div className="app">
+      {headerNode}
 
       <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
         <main className="main-content" style={{ flex: 1, minWidth: 0 }}>

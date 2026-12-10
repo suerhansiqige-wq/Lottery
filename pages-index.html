@@ -15,10 +15,24 @@
     .head { display: flex; align-items: center; justify-content: center; height: var(--headH); box-sizing: border-box;
       width: 100%; border: 0; cursor: pointer; font-family: inherit; background: transparent;
       padding: 0 12px; text-align: center; color: #fff;
-      text-decoration: none; font-size: 32px; font-weight: 900; letter-spacing: 6px;
+      text-decoration: none; font-size: 28px; font-weight: 900; letter-spacing: 4px;
       text-shadow: 0 2px 10px rgba(0, 0, 0, .35), 0 0 26px rgba(255, 255, 255, .25);
       transition: filter .2s; }
     .head:hover { filter: brightness(1.12); }
+    .head-title { flex: none; }
+    .head-nav { margin-left: auto; margin-right: 86px; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+      min-width: 0; overflow: hidden; font-size: 12px; font-weight: 600; letter-spacing: 0; text-shadow: none; }
+    .head-nav button, .head-nav a { flex: none; padding: 5px 9px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
+      background: rgba(255,255,255,.14); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .head-nav button:hover, .head-nav a:hover { background: rgba(255,255,255,.28); }
+    .head-nav button:disabled { opacity: .55; cursor: default; }
+    .head-nav .app-nav-text { flex: none; white-space: nowrap; }
+    .head-nav .app-nav-text.status { color: rgba(255,255,255,.82); font-weight: 400; }
+    .half.full .head { justify-content: flex-start; font-size: 24px; letter-spacing: 1px; }
+    .half.full .head-title { margin-left: 10px; }
+    .back { flex: none; padding: 5px 10px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
+      background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .back:hover { background: rgba(255,255,255,.28); }
     .research { position: absolute; top: 0; right: 16px; height: var(--headH); display: flex; align-items: center;
       padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .55);
       background: rgba(255, 255, 255, .18); color: #fff; text-decoration: none; font-size: 15px; letter-spacing: 1px;
@@ -29,45 +43,175 @@
       body { flex-direction: column; padding: 8px; gap: 8px; }
       .half { height: 50%; }
       .half.full { height: 100%; }
+      .head { font-size: 22px; letter-spacing: 2px; padding: 0 8px; }
+      .head-nav { gap: 4px; margin-right: 64px; }
+      .head-nav .app-nav-text.status { display: none; }
+      .head-nav button, .head-nav a { padding: 4px 6px; font-size: 11px; }
+      .research { right: 8px; padding: 4px 9px; font-size: 13px; }
+    }
+    @media (max-width: 600px) {
+      .research { display: none; }
+      .head { height: auto; min-height: var(--headH); flex-wrap: wrap; padding: 6px 8px 8px; row-gap: 4px; }
+      .head-title { font-size: 20px; letter-spacing: 1px; }
+      .head-nav { order: 3; width: 100%; margin: 0; justify-content: flex-start; flex-wrap: wrap; }
+      .half.full .head { font-size: 20px; }
+      .half.full .head-title { margin-left: 4px; }
     }
   </style>
 </head>
-<body>
+<body data-mode="split">
   <div class="half fc3d" id="h3d">
-    <button class="head" id="head3d">福彩3D</button>
-    <iframe src="./3d/?view=strategy" title="福彩3D投注策略"></iframe>
+    <div class="head" id="head3d" role="button" tabindex="0" title="进入福彩3D全表">
+      <span class="head-title">福彩3D</span>
+      <span class="head-nav" id="nav3d"></span>
+    </div>
+    <iframe id="frame3d" src="./3d/?view=strategy" title="福彩3D投注策略"></iframe>
     <a class="research" href="./3d/?view=yanjiu" target="_blank" rel="noopener" title="打开福彩3D研究页">研究页</a>
   </div>
   <div class="half pl3" id="hPl3">
-    <button class="head" id="headPl3">排列三</button>
-    <iframe src="./pl3/?view=strategy" title="排列三投注策略"></iframe>
+    <div class="head" id="headPl3" role="button" tabindex="0" title="进入排列三全表">
+      <span class="head-title">排列三</span>
+      <span class="head-nav" id="navPl3"></span>
+    </div>
+    <iframe id="framePl3" src="./pl3/?view=strategy" title="排列三投注策略"></iframe>
     <a class="research" href="./pl3/?view=yanjiu" target="_blank" rel="noopener" title="打开排列三研究页">研究页</a>
   </div>
   <div class="half full fc3d" id="fullWrap" style="display:none">
-    <button class="head" id="fullHead" type="button" title="返回首页">福彩3D</button>
+    <div class="head full-head" id="fullHead" title="返回首页">
+      <button class="back" id="fullBack" type="button">‹ 返回首页</button>
+      <span class="head-title" id="fullTitle">福彩3D</span>
+      <span class="head-nav" id="fullNav"></span>
+    </div>
     <iframe id="fullFrame" src="about:blank" title="全表视图"></iframe>
     <a class="research" id="fullResearch" href="./3d/?view=yanjiu" target="_blank" rel="noopener" title="打开研究页">研究页</a>
   </div>
   <script>
-    // 视图切换只换 iframe 内容，地址栏始终保持根首页地址；点标题进全表，全表标题点回首页
     var $ = function (id) { return document.getElementById(id); };
     var halfEls = [$('h3d'), $('hPl3')];
-    var fullWrap = $('fullWrap'), fullFrame = $('fullFrame'), fullHead = $('fullHead');
-    function setMode(m) {
-      var full = m !== 'split';
+    var fullWrap = $('fullWrap'), fullFrame = $('fullFrame'), fullTitle = $('fullTitle'), fullNav = $('fullNav');
+    var mode = 'split';
+    var mirrorCleanups = [];
+
+    function clearMirrors() {
+      mirrorCleanups.forEach(function (cleanup) { cleanup(); });
+      mirrorCleanups = [];
+    }
+
+    function setupMirror(frame, nav, title, fallback) {
+      var observer = null, timer = null, attempts = 0, actionsEl = null;
+      function cleanup() {
+        if (observer) observer.disconnect();
+        if (timer) clearTimeout(timer);
+        frame.removeEventListener('load', onLoad);
+      }
+      function update() {
+        var doc, header;
+        try {
+          doc = frame.contentDocument;
+          header = doc && doc.querySelector('[data-app-header]');
+        } catch (e) { return false; }
+        if (!header) return false;
+        actionsEl = header.querySelector('[data-app-header-actions]');
+        if (!actionsEl) return false;
+        var h1 = header.querySelector('h1');
+        title.textContent = h1 ? h1.textContent.trim() : fallback;
+        nav.textContent = '';
+        Array.from(actionsEl.children).forEach(function (src) {
+          if (src.tagName === 'BUTTON') {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = src.textContent.trim();
+            button.title = src.title || '';
+            button.disabled = src.disabled;
+            button.onclick = function (event) { event.stopPropagation(); src.click(); };
+            nav.appendChild(button);
+          } else if (src.tagName === 'A') {
+            var link = document.createElement('a');
+            link.textContent = src.textContent.trim();
+            link.href = src.href;
+            link.target = src.target || '_blank';
+            link.rel = 'noopener';
+            nav.appendChild(link);
+          } else {
+            var text = src.textContent.trim();
+            if (!text) return;
+            var span = document.createElement('span');
+            span.className = 'app-nav-text' + (text.indexOf('共 ') === 0 ? ' data-count' : ' status');
+            span.textContent = text;
+            span.title = src.title || '';
+            nav.appendChild(span);
+          }
+        });
+        return true;
+      }
+      function start() {
+        if (update()) {
+          if (observer) observer.disconnect();
+          observer = new MutationObserver(update);
+          observer.observe(actionsEl, { childList: true, subtree: true, characterData: true, attributes: true });
+          return;
+        }
+        if (attempts++ < 40) timer = setTimeout(start, 250);
+      }
+      function onLoad() {
+        if (observer) observer.disconnect();
+        observer = null;
+        attempts = 0;
+        start();
+      }
+      frame.addEventListener('load', onLoad);
+      start();
+      return cleanup;
+    }
+
+    function refreshMirrors() {
+      clearMirrors();
+      if (mode === 'split') {
+        mirrorCleanups.push(setupMirror($('frame3d'), $('nav3d'), $('head3d').querySelector('.head-title'), '福彩3D'));
+        mirrorCleanups.push(setupMirror($('framePl3'), $('navPl3'), $('headPl3').querySelector('.head-title'), '排列三'));
+      } else {
+        mirrorCleanups.push(setupMirror(fullFrame, fullNav, fullTitle, mode === 'd3' ? '福彩3D分析系统' : '排列三分析系统'));
+      }
+    }
+
+    function setMode(next) {
+      mode = next;
+      var full = mode !== 'split';
+      document.body.setAttribute('data-mode', mode);
       halfEls.forEach(function (el) { el.style.display = full ? 'none' : ''; });
       fullWrap.style.display = full ? 'flex' : 'none';
       if (full) {
-        fullWrap.className = 'half full ' + (m === 'd3' ? 'fc3d' : 'pl3');
-        fullHead.textContent = m === 'd3' ? '福彩3D' : '排列三';
-        var src = m === 'd3' ? './3d/' : './pl3/';
+        fullWrap.className = 'half full ' + (mode === 'd3' ? 'fc3d' : 'pl3');
+        fullTitle.textContent = mode === 'd3' ? '福彩3D分析系统' : '排列三分析系统';
+        fullNav.textContent = '';
+        var src = mode === 'd3' ? './3d/' : './pl3/';
         if (fullFrame.getAttribute('src') !== src) fullFrame.setAttribute('src', src);
         $('fullResearch').setAttribute('href', src + '?view=yanjiu');
       }
+      requestAnimationFrame(refreshMirrors);
     }
-    $('head3d').onclick = function () { setMode('d3'); };
-    $('headPl3').onclick = function () { setMode('pl3'); };
-    fullHead.onclick = function () { setMode('split'); };
+
+    function bindHead(el, next) {
+      el.addEventListener('click', function (event) {
+        if (event.target.closest('button, a')) return;
+        setMode(next);
+      });
+      el.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          setMode(next);
+        }
+      });
+    }
+
+    bindHead($('head3d'), 'd3');
+    bindHead($('headPl3'), 'pl3');
+    $('fullBack').addEventListener('click', function (event) { event.stopPropagation(); setMode('split'); });
+    $('fullHead').addEventListener('click', function (event) {
+      if (event.target.closest('button, a')) return;
+      setMode('split');
+    });
+    refreshMirrors();
   </script>
 </body>
 </html>
