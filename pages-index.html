@@ -111,6 +111,7 @@
           header = doc && doc.querySelector('[data-app-header]');
         } catch (e) { return false; }
         if (!header) return false;
+        header.style.setProperty('display', 'none', 'important');
         actionsEl = header.querySelector('[data-app-header-actions]');
         if (!actionsEl) return false;
         var h1 = header.querySelector('h1');
