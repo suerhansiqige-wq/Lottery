@@ -240,6 +240,114 @@ function KillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
   );
 }
 
+const DIFF_HIGH = 6;
+const DIFF_LOW = 5;
+
+// 某期分解文本的「容错6减去容错5」差集号码；该期无分解数据时返回 null
+function diffSet(text, high, low) {
+  const groups = parseDecompGroups(text || '');
+  if (groups.length === 0) return null;
+  const levels = computeRongCuo(groups).levels;
+  const hi = levels.find(l => l.level === high);
+  const lo = levels.find(l => l.level === low);
+  if (!hi || !lo) return null;
+  const loSet = new Set(lo.numbers);
+  return new Set(hi.numbers.filter(n => !loSet.has(n)));
+}
+
+// 每期：（智取容错6−智取容错5）与（博众容错6−博众容错5）两差集的交集 = 当期杀号
+function buildDiffKillVerify(fullData, decompTexts, bozhongTexts) {
+  const out = [];
+  for (const rec of fullData.slice(-ISSUE_COUNT)) {
+    const a = diffSet(decompTexts[rec.issue], DIFF_HIGH, DIFF_LOW);
+    const b = diffSet(bozhongTexts[rec.issue], DIFF_HIGH, DIFF_LOW);
+    if (!a || !b) continue;
+    const kill = [...a].filter(n => b.has(n));
+    const draw = rec.d1 + '' + rec.d2 + '' + rec.d3;
+    out.push({ issue: rec.issue, digits: [rec.d1, rec.d2, rec.d3], killed: kill.length, inKill: kill.includes(draw) });
+  }
+  return out.reverse();
+}
+
+function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent }) {
+  const list = useMemo(
+    () => buildDiffKillVerify(fullData, decompTexts, bozhongTexts),
+    [fullData, decompTexts, bozhongTexts],
+  );
+  const total = list.length;
+  const wrong = list.filter(r => r.inKill).length;
+  const right = total - wrong;
+  const avgKilled = total ? Math.round(list.reduce((s, r) => s + r.killed, 0) / total) : 0;
+  const pct = n => (total ? `${Math.round((n / total) * 100)}%` : '—');
+  const latest = list[0];
+  const th = { ...cell, background: accent, color: '#fff', fontWeight: 700 };
+  const box = { flex: 1, minWidth: 150, border: '1px solid #e3e7ec', borderRadius: 8, padding: '8px 12px', background: '#fff' };
+
+  return (
+    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
+      <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{DIFF_HIGH}减容错{DIFF_LOW}差集交集杀号验证</div>
+      <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
+        规则：当期智取分解容错{DIFF_HIGH}号码减去智取分解容错{DIFF_LOW}号码得差集A，博众分解容错{DIFF_HIGH}号码减去博众分解容错{DIFF_LOW}号码得差集B，A与B的交集即当期杀号。
+        开奖号不在杀号内记为「杀对」，在杀号内记为「误杀」。
+      </div>
+      {total === 0 ? (
+        <div style={{ fontSize: 14, color: '#777', padding: '8px 0' }}>
+          暂无可验证的期：需要当期同时有智取分解、博众分解数据
+        </div>
+      ) : (
+        <>
+          {latest && (
+            <div style={{ fontSize: 15, fontWeight: 800, color: '#333', background: '#f3f6f9', borderRadius: 8, padding: '8px 12px', marginBottom: 10 }}>
+              最新开奖期 {latest.issue}：开奖号 {latest.digits.join(' ')}，杀 {latest.killed} 注，
+              <span style={{ color: latest.inKill ? '#c62828' : '#2e7d32' }}>{latest.inKill ? '开奖号在杀号内（误杀）' : '开奖号不在杀号内（杀对）'}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>可验证期数</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#222' }}>{total}期</div>
+            </div>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>杀对（开奖号未被杀）</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#2e7d32' }}>{right}期 <span style={{ fontSize: 14 }}>{pct(right)}</span></div>
+            </div>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>误杀（开奖号被杀）</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#c62828' }}>{wrong}期 <span style={{ fontSize: 14 }}>{pct(wrong)}</span></div>
+            </div>
+            <div style={box}>
+              <div style={{ fontSize: 13, color: '#555' }}>平均每期杀注数</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#222' }}>{avgKilled}注</div>
+            </div>
+          </div>
+          <div style={{ overflow: 'auto', maxHeight: 320, border: '1px solid #e3e7ec', borderRadius: 8 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
+              <thead>
+                <tr>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>期号</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>开奖号</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>杀注数</th>
+                  <th style={{ ...th, position: 'sticky', top: 0 }}>结果</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((r, i) => (
+                  <tr key={r.issue} style={{ background: i % 2 === 1 ? '#fafbfc' : '#fff' }}>
+                    <td style={{ ...cell, fontWeight: 700 }}>{r.issue}</td>
+                    <td style={{ ...cell, fontWeight: 700, color: new Set(r.digits).size === 3 ? '#222' : '#c62828' }}>{r.digits.join(' ')}</td>
+                    <td style={cell}>{r.killed}注</td>
+                    <td style={{ ...cell, fontWeight: 700, color: r.inKill ? '#c62828' : '#2e7d32' }}>{r.inKill ? '误杀' : '杀对'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ResearchView({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, accent }) {
   const rows = useMemo(
     () => buildRows(fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts),
@@ -257,6 +365,7 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
       </div>
       <SummaryTable rows={rows} accent={accent} />
       <KillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} />
+      <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} />
       <div style={{ fontSize: 14, fontWeight: 800, color: '#333', marginBottom: 6 }}>各期开奖号容错数值</div>
       <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
