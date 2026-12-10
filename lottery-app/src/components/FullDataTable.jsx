@@ -305,6 +305,9 @@ const SHOW_DUANZU_SHA12_COL = true;
 const SHOW_FENJIE_SHA400_COL = true;
 const FENJIE_SHA400_COUNT = 400;
 
+// 综合并集列开关：分解杀号400列与综合列的号码合并去重
+const SHOW_ZONGHE_UNION_COL = true;
+
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
@@ -1403,6 +1406,29 @@ function FullDataTable({
     );
   };
 
+  // 综合并集列的号码：综合列保留的号码与分解杀号400列被杀号码合并去重，任意一列没有号码时返回空
+  const mergeZongHeUnion = (zongHe, sha400) => {
+    if (zongHe.length === 0 || sha400.length === 0) return [];
+    return [...new Set([...zongHe, ...sha400])].sort();
+  };
+
+  // 综合并集列：分解杀号400列与综合列的号码合并去重，✓=奖号在合并后的号码内，✗=不在
+  const renderZongHeUnionCell = (issue) => {
+    if (!SHOW_ZONGHE_UNION_COL) return null;
+    const union = mergeZongHeUnion(computeZongHeNumbers(issue), getFenJieSha400Numbers(issue));
+    if (union.length === 0) {
+      return <td key="zhunion" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? union.includes(drawNum) : null;
+    return (
+      <td key="zhunion" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        <ClickableCount count={union.length} hit={hit} numbers={union} />
+      </td>
+    );
+  };
+
   // 直选高倍列：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
   const renderZhiXuanGaoBeiCell = (issue, index) => {
     if (!SHOW_ZHIXUAN_GAOBEI_COL) return null;
@@ -1633,6 +1659,7 @@ function FullDataTable({
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_SHA400_COL && <th title="杀掉智取分解容错值最高的400注；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">分解杀号400</th>}
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
+                {SHOW_ZONGHE_UNION_COL && <th title="分解杀号400列的400注与综合列的号码合并去重；✓=奖号在合并后的号码内，✗=不在">综合并集</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号；✓=在池内，✗=不在池内">直选高倍</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
@@ -1742,6 +1769,7 @@ function FullDataTable({
                   {SHOW_DUANZU_SHA12_COL && renderDuanZuSha12Cell(item.issue)}
                   {SHOW_FENJIE_SHA400_COL && renderFenJieSha400Cell(item.issue)}
                   {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
+                  {SHOW_ZONGHE_UNION_COL && renderZongHeUnionCell(item.issue)}
                   {/* 直选高倍：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
@@ -1911,6 +1939,15 @@ function FullDataTable({
                     return (
                       <td key="zhNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
+                  {/* 综合并集 - 预留行：下期综合列号码与分解杀号400列号码合并去重后的注数（尚未开奖，无对错） */}
+                  {SHOW_ZONGHE_UNION_COL && (() => {
+                    const union = mergeZongHeUnion(computeZongHeNumbers(nextIssue), getFenJieSha400Numbers(appNextIssue));
+                    return (
+                      <td key="zhunionNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {union.length > 0 ? <ClickableCount count={union.length} hit={null} numbers={union} color="#1b5e20" /> : <span style={{ color: '#999' }}>-</span>}
                       </td>
                     );
                   })()}
