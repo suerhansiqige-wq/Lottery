@@ -312,7 +312,7 @@ const FENJIE_CHA_COLS = [
   { key: 'fj98', high: 9, low: 8, th: '分解杀9-8' },
 ];
 
-// 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
+// 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
 // 断组容错列开关：2026-11-04 用户要求新增（智取断组+博众断组容错2合并）
@@ -979,7 +979,7 @@ function FullDataTable({
     return [...new Set([...jiaojiNumbers, ...decompWuRongCuo, ...bozhongWuRongCuo, ...baoZi])].sort();
   };
 
-  // 计算直选高倍列：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
+  // 计算直选高倍列基础池：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号（列展示时再滤除断组杀号1-2与分解杀四列当期号码）
   const computeZhiXuanGaoBeiNumbers = (issue, index) => {
     if (!issue) return [];
 
@@ -1395,6 +1395,28 @@ function FullDataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayData, decompTexts, bozhongTexts]);
 
+  // 直选高倍列滤除集缓存：断组杀号1-2 ∪ 分解杀6-5/7-6/8-7/9-8 的各期被杀号码（含下期预留行）
+  const gaoBeiExcludeCache = useMemo(() => {
+    const build = (issue, useCache) => {
+      const union = new Set();
+      if (SHOW_DUANZU_SHA12_COL) {
+        for (const n of getDuanZuSha12Numbers(issue)) union.add(n);
+      }
+      if (SHOW_FENJIE_CHA_COLS) {
+        for (const col of FENJIE_CHA_COLS) {
+          const nums = useCache ? (fenJieChaCache.get(issue + '|' + col.key) || []) : getFenJieChaNumbers(issue, col.high, col.low);
+          for (const n of nums) union.add(n);
+        }
+      }
+      return union;
+    };
+    const map = new Map();
+    for (const item of displayData) map.set(item.issue, build(item.issue, true));
+    map.set(appNextIssue, build(appNextIssue, false));
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayData, fenJieChaCache, appNextIssue, duanZuZQTexts]);
+
   // 分解差集杀号列：✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
   const renderFenJieChaCell = (issue, col) => {
     if (!SHOW_FENJIE_CHA_COLS) return null;
@@ -1461,14 +1483,17 @@ function FullDataTable({
     );
   };
 
-  // 直选高倍列：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
+  // 直选高倍列：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码
   const renderZhiXuanGaoBeiCell = (issue, index) => {
     if (!SHOW_ZHIXUAN_GAOBEI_COL) return null;
-    const filtered = computeZhiXuanGaoBeiNumbers(issue, index);
+    const base = computeZhiXuanGaoBeiNumbers(issue, index);
 
-    if (filtered.length === 0) {
+    if (base.length === 0) {
       return <td key="zhixuangg" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
     }
+
+    const exclude = gaoBeiExcludeCache.get(issue);
+    const filtered = exclude ? base.filter(n => !exclude.has(n)) : base;
 
     // 验证当期开奖号是否在直选高倍列中
     const item = displayData.find(d => d.issue === issue);
@@ -1693,7 +1718,7 @@ function FullDataTable({
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
                 ))}
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
-                {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号；✓=在池内，✗=不在池内">直选高倍</th>}
+                {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
@@ -1803,7 +1828,7 @@ function FullDataTable({
                   {/* 分解差集杀号：断组杀号1-2右侧嵌入 6−5/7−6/8−7/9−8 四列 */}
                   {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => renderFenJieChaCell(item.issue, col))}
                   {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
-                  {/* 直选高倍：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号 */}
+                  {/* 直选高倍：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
@@ -1975,9 +2000,10 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 直选高倍 - 预留行：下期直选高倍注数（尚未开奖，无对错） */}
+                  {/* 直选高倍 - 预留行：下期直选高倍注数滤除断组杀号1-2与分解杀四列下期号码（尚未开奖，无对错） */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && (() => {
-                    const filtered = tailZhiXuanGaoBeiNumbers;
+                    const exclude = gaoBeiExcludeCache.get(appNextIssue);
+                    const filtered = exclude ? tailZhiXuanGaoBeiNumbers.filter(n => !exclude.has(n)) : tailZhiXuanGaoBeiNumbers;
                     return (
                       <td key="zhixuanggNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
