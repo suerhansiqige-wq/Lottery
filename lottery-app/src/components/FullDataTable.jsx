@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount, RONGCUO_MAX } from '../utils/decompRongCuo.js'
+import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount } from '../utils/decompRongCuo.js'
 import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
@@ -1399,23 +1399,23 @@ function FullDataTable({
     }
   }, [tailZhiXuanGaoBeiModuleNumbers, onZhiXuanGaoBeiZuLiuChange]);
 
-  // 投注策略新增框（保本格）：保本投注模块号码（组三∪无容错∪豹子，不参与容错分解）∪（综合列组六滤除直选高倍列组六后，留智取容错9∩博众容错9交集）
+  // 投注策略新增框（保本格）：组三∪豹子原样不参与容错；组六（无容错∪综合滤除直选高倍组六余）统一按智取容错7∩博众容错7留交集
   const tailStrategyExtraNumbers = useMemo(() => {
     const zu3 = tailZhiXuanGaoBeiColNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
-    const baoBen = [...zu3, ...tailWuRongCuoNumbers, ...BAOZI_NUMS];
+    const baoBenZu3 = [...zu3, ...BAOZI_NUMS];
     const gaoBeiZu6Set = new Set(tailZhiXuanGaoBeiColNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]));
     const zongHeZu6Diff = computeZongHeNumbers(appNextIssue)
       .filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2])
       .filter(n => !gaoBeiZu6Set.has(n));
     const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
     const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
-    const rongCuo9JiaoJi = zongHeZu6Diff.filter(n => {
+    // 智取7∩博众7：两边分解错均≤7 才保留（7∩7 已含于旧容错9∩9，旧9∩9步骤作废）
+    const passRongCuo7 = n => {
       const digits = n.split('').map(Number);
-      const zqErr = computeErrorCount(digits, zqGroups);
-      const bzErr = computeErrorCount(digits, bzGroups);
-      return zqErr <= RONGCUO_MAX && bzErr <= RONGCUO_MAX;
-    });
-    return [...new Set([...baoBen, ...rongCuo9JiaoJi])].sort();
+      return computeErrorCount(digits, zqGroups) <= 7 && computeErrorCount(digits, bzGroups) <= 7;
+    };
+    const zu6 = [...tailWuRongCuoNumbers, ...zongHeZu6Diff].filter(passRongCuo7);
+    return [...new Set([...baoBenZu3, ...zu6])].sort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiColNumbers, tailWuRongCuoNumbers]);
 
