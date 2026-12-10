@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount, RONGCUO_MAX } from '../utils/decompRongCuo.js'
-import { parseDuanZuGroups, verifyDuanZuDraw, computeDuanZuRongCuo } from '../utils/duanZuRongCuo.js'
+import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
 
@@ -145,7 +145,7 @@ function selectOneGroup(missing, sixPos) {
 }
 
 function generateOmissionNumbers(data, periodIndex) {
-  // 基于到periodIndex期的数据生成下一期的遗漏策略号码
+  // 基于到periodIndex期的数据生成下一期的遗漏策略号码（遗漏1位）
   const missing = getMissingAtPeriod(data, periodIndex);
   const group1 = selectOneGroup(missing, 'd1');
   const group2 = selectOneGroup(missing, 'd2');
@@ -212,12 +212,12 @@ function generateOmissionNumbers2(data, periodIndex) {
 
 // ============================================================
 // 遗漏3位策略：三组并集
-// 组1: 百位6个最多遗漏 + 十位选遗漏最多的5个数字 + 个位选遗漏最多的5个数字
-// 组2: 十位6个最多遗漏 + 个位选遗漏最多的5个数字 + 百位选遗漏最多的5个数字
-// 组3: 百位6个最多遗漏 + 个位选遗漏最多的5个数字 + 十位选遗漏最多的5个数字
+// 组1: 百位6个最多遗漏 + 十位5个最多遗漏 + 个位5个最多遗漏
+// 组2: 十位6个最多遗漏 + 个位5个最多遗漏 + 百位5个最多遗漏
+// 组3: 百位6个最多遗漏 + 个位5个最多遗漏 + 十位5个最多遗漏
 // ============================================================
 function selectThreeGroups(missing, sixPos) {
-  // sixPos: 哪个位置选6个最多遗漏，其他位置选遗漏最多的5个数字
+  // sixPos: 哪个位置选6个最多遗漏，其他位置选5个最多遗漏
   const result = { d1: [], d2: [], d3: [] };
   
   for (const pos of ['d1', 'd2', 'd3']) {
@@ -228,7 +228,7 @@ function selectThreeGroups(missing, sixPos) {
       // 这个位置选6个最多遗漏
       result[pos] = digits.slice(0, 6);
     } else {
-      // 其他位置选遗漏最多的5个数字
+      // 其他位置选5个最多遗漏
       result[pos] = digits.slice(0, 5);
     }
   }
@@ -239,9 +239,9 @@ function selectThreeGroups(missing, sixPos) {
 function generateOmissionNumbers3(data, periodIndex) {
   // 基于到periodIndex期的数据生成下一期的遗漏3位策略号码
   const missing = getMissingAtPeriod(data, periodIndex);
-  const group1 = selectThreeGroups(missing, 'd1'); // 百位6个
-  const group2 = selectThreeGroups(missing, 'd2'); // 十位6个
-  const group3 = selectThreeGroups(missing, 'd1'); // 百位6个
+  const group1 = selectThreeGroups(missing, 'd1'); // 百位6个，其他5个
+  const group2 = selectThreeGroups(missing, 'd2'); // 十位6个，其他5个
+  const group3 = selectThreeGroups(missing, 'd1'); // 百位6个，其他5个
   
   const combinations = new Set();
   for (const g of [group1, group2, group3]) {
@@ -257,192 +257,13 @@ function generateOmissionNumbers3(data, periodIndex) {
 }
 
 // ============================================================
-// V2策略（遗漏折线图V2）：优化版本，提升计算速度
-// ============================================================
-function generateV2Strategy(data, periodIndex) {
-  const historical = data.slice(0, periodIndex);
-  if (historical.length < 30) return [];
-  
-  // 一次性计算所有位置的遗漏值（优化：单次遍历）
-  const missing = { d1: Array(10).fill(0), d2: Array(10).fill(0), d3: Array(10).fill(0) };
-  const missing20 = { d1: Array(10).fill(0), d2: Array(10).fill(0), d3: Array(10).fill(0) };
-  const missing30 = { d1: Array(10).fill(0), d2: Array(10).fill(0), d3: Array(10).fill(0) };
-  
-  for (const pos of ['d1', 'd2', 'd3']) {
-    for (let d = 0; d <= 9; d++) {
-      let count10 = 0, count20 = 0, count30 = 0;
-      const len = historical.length;
-      
-      for (let i = len - 1; i >= Math.max(0, len - 10); i--) {
-        if (historical[i][pos] === d) break;
-        count10++;
-      }
-      missing[pos][d] = count10;
-      
-      for (let i = len - 1; i >= Math.max(0, len - 20); i--) {
-        if (historical[i][pos] === d) break;
-        count20++;
-      }
-      missing20[pos][d] = count20;
-      
-      for (let i = len - 1; i >= Math.max(0, len - 30); i--) {
-        if (historical[i][pos] === d) break;
-        count30++;
-      }
-      missing30[pos][d] = count30;
-    }
-  }
-  
-  const result = new Set();
-  
-  // 策略1: 10期窗口每位top6
-  const top6 = {};
-  for (const pos of ['d1', 'd2', 'd3']) {
-    const digits = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => missing[pos][b] - missing[pos][a]);
-    top6[pos] = digits.slice(0, 6);
-  }
-  for (const d1 of top6.d1) for (const d2 of top6.d2) for (const d3 of top6.d3)
-    result.add(`${d1}${d2}${d3}`);
-  
-  // 策略2: 20期窗口每位top6
-  const top6_20 = {};
-  for (const pos of ['d1', 'd2', 'd3']) {
-    const digits = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => missing20[pos][b] - missing20[pos][a]);
-    top6_20[pos] = digits.slice(0, 6);
-  }
-  for (const d1 of top6_20.d1) for (const d2 of top6_20.d2) for (const d3 of top6_20.d3)
-    result.add(`${d1}${d2}${d3}`);
-  
-  // 策略3: 30期窗口每位top5
-  const top5_30 = {};
-  for (const pos of ['d1', 'd2', 'd3']) {
-    const digits = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => missing30[pos][b] - missing30[pos][a]);
-    top5_30[pos] = digits.slice(0, 5);
-  }
-  for (const d1 of top5_30.d1) for (const d2 of top5_30.d2) for (const d3 of top5_30.d3)
-    result.add(`${d1}${d2}${d3}`);
-  
-  // 策略4: 热号（每位bottom4）
-  const bot4 = {};
-  for (const pos of ['d1', 'd2', 'd3']) {
-    const digits = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => missing[pos][a] - missing[pos][b]);
-    bot4[pos] = digits.slice(0, 4);
-  }
-  for (const d1 of bot4.d1) for (const d2 of bot4.d2) for (const d3 of bot4.d3)
-    result.add(`${d1}${d2}${d3}`);
-  
-  // 策略5: 冷号回补（遗漏>=5）
-  const cold5 = {};
-  for (const pos of ['d1', 'd2', 'd3']) {
-    cold5[pos] = [];
-    for (let d = 0; d <= 9; d++) {
-      if (missing[pos][d] >= 5) cold5[pos].push(d);
-    }
-    if (cold5[pos].length === 0) {
-      const digits = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => missing[pos][b] - missing[pos][a]);
-      cold5[pos] = digits.slice(0, 2);
-    }
-  }
-  for (const d1 of cold5.d1) for (const d2 of cold5.d2) for (const d3 of cold5.d3)
-    result.add(`${d1}${d2}${d3}`);
-  
-  // 策略6: 跨窗口共振（简化版）
-  const resonance = {};
-  for (const pos of ['d1', 'd2', 'd3']) {
-    resonance[pos] = [];
-    for (let d = 0; d <= 9; d++) {
-      const rank10 = missing[pos].filter(v => v > missing[pos][d]).length + 1;
-      const rank20 = missing20[pos].filter(v => v > missing20[pos][d]).length + 1;
-      if (rank10 <= 4 && rank20 <= 4) resonance[pos].push(d);
-    }
-    if (resonance[pos].length < 3) {
-      const digits = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => missing[pos][b] - missing[pos][a]);
-      resonance[pos] = digits.slice(0, 3);
-    }
-  }
-  for (const d1 of resonance.d1) for (const d2 of resonance.d2) for (const d3 of resonance.d3)
-    result.add(`${d1}${d2}${d3}`);
-  
-  return Array.from(result).sort();
-}
-
-// 从数组中选k个元素的所有组合
-function combinations(arr, k) {
-  const result = [];
-  function backtrack(start, path) {
-    if (path.length === k) { result.push([...path]); return; }
-    for (let i = start; i < arr.length; i++) {
-      path.push(arr[i]);
-      backtrack(i + 1, path);
-      path.pop();
-    }
-  }
-  backtrack(0, []);
-  return result;
-}
-
-// 生成3位直选号码：从groupA取a个，groupB取b个（a+b=3），全排列
-function generateDirect(groupA, groupB) {
-  const results = new Set();
-  // 从A取1个，B取2个
-  for (const a of combinations(groupA, 1)) {
-    for (const b of combinations(groupB, 2)) {
-      const digits = [...a, ...b];
-      const perms = permutations(digits);
-      perms.forEach(p => results.add(p.join('')));
-    }
-  }
-  // 从A取2个，B取1个
-  for (const a of combinations(groupA, 2)) {
-    for (const b of combinations(groupB, 1)) {
-      const digits = [...a, ...b];
-      const perms = permutations(digits);
-      perms.forEach(p => results.add(p.join('')));
-    }
-  }
-  return [...results].sort();
-}
-
-// 全排列
-function permutations(arr) {
-  if (arr.length <= 1) return [arr];
-  const result = [];
-  for (let i = 0; i < arr.length; i++) {
-    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
-    for (const perm of permutations(rest)) {
-      result.push([arr[i], ...perm]);
-    }
-  }
-  return result;
-}
-
-// 组三号码：从digits中生成所有含重复数字的3位号码
-function generateZuSan(digits) {
-  const results = new Set();
-  for (const d1 of digits) {
-    for (const d2 of digits) {
-      for (const d3 of digits) {
-        // 至少有两个数字相同
-        if (d1 === d2 || d2 === d3 || d1 === d3) {
-          results.add(`${d1}${d2}${d3}`);
-        }
-      }
-    }
-  }
-  return [...results].sort();
-}
-
-// ============================================================
-// 【算法锁定】横加减 / 竖加减 4列（对齐 Excel「黄金三格」体 sheet H~S 列，每 3 列合并为 1 格）
-// 体 sheet 比福 sheet 多一列「试机号」，列位整体右移一位：
-//   A=期数 B=试机号 C/D/E=第一/二/三位 F=和值 G=跨度
-//   H/I/J=横相减  K/L/M=横相加  N/O/P=竖相减  Q/R/S=竖相加
-// 横相减：|百-十|、|十-个|、|百-个|
-// 横相加：(百+十)取尾、(十+个)取尾、(百+个)取尾
-// 竖相减：|本期-上期|同位差（百/十/个）
-// 竖相加：(本期+上期)同位取尾（百/十/个）
-// 数值口径由 lotteryData.js 的 enrichData 产出的 hSub/hAdd/vSub/vAdd 提供，禁止在此重复计算
-// 显示规则：与生号/连号/必出号一致，统一下移一行（首行显示自身值）；参考一/参考二/胆码三列已彻底删除 - 用户要求
+// 【算法锁定】横加减 / 竖加减 4列（对齐 Excel「黄金三格」福表 G~R 列，每 3 列合并为 1 格）
+// 横相减：|百-十|、|十-个|、|百-个|              （Excel G/H/I = ABS(B-C)、ABS(C-D)、ABS(B-D)）
+// 横相加：(百+十)取尾、(十+个)取尾、(百+个)取尾  （Excel J/K/L = IF(x+y>=10,x+y-10,x+y)）
+// 竖相减：|本期-上期|同位差（百/十/个）           （Excel M/N/O = ABS(B上-B本)）
+// 竖相加：(本期+上期)同位取尾（百/十/个）         （Excel P/Q/R = IF(B上+B本>=10,...-10,...)）
+// 数值口径由 enrichDataOptimized.js 的 hSub/hAdd/vSub/vAdd 提供，禁止在此重复计算
+// 显示规则：与生号/连号/必出号一致，统一下移一行（当期行显示上一期算出的值）
 // 合并规则：每组 3 个一位数连写为一个单元格（如 7,1,6 → 716），与生号/连号显示风格一致
 // ============================================================
 const HJS_COLS = [
@@ -452,7 +273,6 @@ const HJS_COLS = [
   { field: 'vAdd', th: '竖相加', title: '竖相加：(本期百+上期百) (本期十+上期十) (本期个+上期个) 取尾 三位连写' },
 ];
 
-// 渲染横加减/竖加减4个合并单元格；src 为空（首行无上期）或该组全 null 时显示 -
 // 横相减/横相加/竖相减/竖相加 四列开关：2026-11-01 用户要求隐藏。
 // 只隐藏表格展示，数据照常计算（加减号码候选池依赖横相加与横相减）；改回 true 即恢复显示
 const SHOW_HJS_COLS = false;
@@ -462,7 +282,7 @@ const SHOW_SLBC_COLS = false;
 
 const SHOW_ADDSUB_PRO_COL = true; // 隔一用二增强列（增强93.1%）
 
-const SHOW_KILL150_COL = true; // 杀150注列：三套150轮转主套，错1期插遗漏并集补补60、中2期回
+const SHOW_KILL150_COL = true; // 杀150注列：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回
 const SHOW_KAIJIANG_SHAHAO_COL = true; // 开奖号杀号列：上期奖号+和值各位+跨度数字池，组选转直选（不含豹子）
 
 // 容错00 / 容错 / 前1期 列开关
@@ -481,14 +301,25 @@ const SHOW_ZONGHE_COL = true;
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）
 const SHOW_DUANZU_SHA12_COL = true;
 
+// 分解差集杀号列开关：断组杀号1-2列右侧嵌入 6−5、7−6、8−7、9−8 四列
+const SHOW_FENJIE_CHA_COLS = true;
+
+// 分解差集杀号列配置：（智取容错high−智取容错low）∩（博众容错high−博众容错low）= 当期杀号
+const FENJIE_CHA_COLS = [
+  { key: 'fj65', high: 6, low: 5, th: '分解杀6-5' },
+  { key: 'fj76', high: 7, low: 6, th: '分解杀7-6' },
+  { key: 'fj87', high: 8, low: 7, th: '分解杀8-7' },
+  { key: 'fj98', high: 9, low: 8, th: '分解杀9-8' },
+];
+
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
 // 断组容错列开关：2026-11-04 用户要求新增（智取断组+博众断组容错2合并）
 
-// 前1期断组列开关：采用前一期智取断组和博众断组容错1验证当期
+// 前1期断组列开关：采用前,1期智取断组和博众断组容错1验证当期
 
-// 前2期断组列开关：采用前2期智取断组和博众断组容错1验证当期
+// 前2期断组列开关：采用前2期智取断组和组和博众断组容错1验证当期
 
 // 前3期断组列开关：采用前3期智取断组和博众断组容错1验证当期
 
@@ -506,6 +337,7 @@ const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
 // 前2期列开关：2026-11-06 用户要求新增（采用前2期分解数据容错10并集验证当期）
 
+// 渲染横加减/竖加减4个合并单元格；src 为空或该组无上期数据（全 null）时显示 -
 function renderHjsCells(src) {
   if (!SHOW_HJS_COLS) return [];
   return HJS_COLS.map((c, i) => {
@@ -520,10 +352,12 @@ function renderHjsCells(src) {
 }
 
 // ============================================================
-// 智取分解 / 博众分解 两列（表格最右侧，必出号列之后）——与福彩3D 同一套样式与交互
-// 格宽随内容自适应（见 calcDecompBoxWidth）：数据右缘贴住框右缘、徽章贴住格右缘，
-//   不留死白死灰；overflow:hidden 禁滚动、resize:none 禁缩放；
-//   已锁定期号 readOnly+置灰+点击弹密码框；未锁定可编辑，onChange 即时写回 App.jsx 触发容错重算
+// ============================================================
+// 智取分解 / 博众分解 两列（表格最右侧）
+// 【样式锁定】文本框宽随内容自适应（见 calcDecompBoxWidth）、高固定 40px（仅显示 2 行）、
+//   overflow:hidden 禁滚动条、resize:none 禁拖拽缩放；有数据白底，无数据灰底
+// 【交互锁定】已锁定期号 -> readOnly + 置灰 + 点击弹密码框；未锁定 -> 可编辑，
+//   onChange 即时写回 App.jsx 并触发容错重算
 // ============================================================
 const DECOMP_COLS = [
   { kind: 'decomp', th: '智取分解', title: '智取分解：每期 20 组 5-5 分解，格式 XXXXX,XXXXX，组间换行' },
@@ -801,14 +635,15 @@ function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = []
 function FullDataTable({
   data, showCount, setShowCount, trialDigits, onTrialChange,
   embedded = false,
-  // 加减号码回溯200期需要完整历史（与福彩3D 保持同一接口）
+  // 加减号码需要回溯200期历史，而 data 已被 enrichData 窗口化，故另传完整数据
   fullData,
   decompTexts = {}, bozhongTexts = {}, duanZuZQTexts = {}, duanZuBZTexts = {},
   setDecompText, setBozhongText, setDuanZuZQText, setDuanZuBZText,
   lockedDecomp, lockedBozhong, lockedDuanZuZQ, lockedDuanZuBZ,
   onRequestUnlock,
   // App.jsx 基于 baseData 算出的下期待开奖期号；分解录入框必须用它，
-  // 不能用本文件预留行内部的 nextIssue（后者基于 enrichedData，测试行时会多算一期）
+  // 不能用本文件预留行内部的 nextIssue——后者基于 enrichedData，
+  // 存在测试行时会多算一期，导致分解条件对错期号
   nextIssue: appNextIssue,
   // 直选大底（从 DecompRongCuoPanel 移入右侧面板）
   // 左卡「直选大底」= selfPick*，是直选号码源；右卡「精选」= selfPickJx*，填组选号码，展开后从大底剔出并进保本投注
@@ -863,8 +698,8 @@ function FullDataTable({
     return { map, map2, map3, map4 };
   }, [data, displayData]);
 
-  // 隔一用二增强：各期用其前200期的横向模式+和值候选池验证当期开奖号
-  // poolData = 完整历史 + 试验行（与福彩3D 同一写法，福彩侧 data 被窗口化故需 fullData）
+  // 加减号码：各期用其前 ADD_SUB_LOOKBACK 期的横相加∪横相减候选池验证当期开奖号
+  // poolData = 完整历史 + 试验行（试验行只存在于窗口化的 data 末尾）
   const poolData = useMemo(() => {
     const base = fullData && fullData.length ? fullData : data;
     const known = new Set(base.map(d => d.issue));
@@ -879,7 +714,7 @@ function FullDataTable({
   }, [poolData]);
   // 下期预留行：用最后一期往前200期建池，尚无开奖号故只出注数与复制，不出对错
   const tailAddSubNumbersPro = useMemo(() => getAddSubNumbersPro(poolData, poolData.length), [poolData]);
-  // 杀150注：三套150轮转主套（错2转/中1回），错1期插遗漏并集补补60、中2期回
+  // 杀150注：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回
   const kill150Index = useMemo(() => buildKill150Index(poolData), [poolData]);
   const tailKill150Numbers = useMemo(() => getKill150Numbers(poolData, poolData.length), [poolData]);
 
@@ -948,6 +783,64 @@ function FullDataTable({
       if (!drop.has(t)) out.push(t);
     }
     return out;
+  };
+
+  // 解析用户输入的断组分组（支持多组，每行一组）
+  // 支持三种格式：
+  // 格式1（逗号分隔）：'307,189,6245'（3位+3位+4位数字串）
+  // 格式2（横线分隔）：'345-190-2786'（3位+3位+4位数字串）
+  // 格式3（斜杠分隔）：'012/345/6789,013/245/6789,014/235/6789'（逗号分隔3个分组）
+  // 返回：[{groups: [{a:Set, b:Set, c:Set}], raw:string}, ...]
+  const parseDuanZuGroups = (text) => {
+    if (!text || !text.trim()) return [];
+    const lines = text.trim().split('\n').map(l => l.trim()).filter(Boolean);
+    const result = [];
+    for (const line of lines) {
+      // 尝试格式1：逗号分隔的3个数字串（整行只有3个纯数字部分）
+      const commaParts = line.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      if (commaParts.length === 3 && commaParts.every(p => /^\d+$/.test(p))) {
+        const groups = [{
+          a: new Set(commaParts[0].split('').map(Number)),
+          b: new Set(commaParts[1].split('').map(Number)),
+          c: new Set(commaParts[2].split('').map(Number))
+        }];
+        result.push({ groups, raw: line });
+        continue;
+      }
+      // 尝试格式2：横线分隔的3个数字串
+      const dashParts = line.split(/[-]/).map(s => s.trim()).filter(Boolean);
+      if (dashParts.length === 3 && dashParts.every(p => /^\d+$/.test(p))) {
+        const groups = [{
+          a: new Set(dashParts[0].split('').map(Number)),
+          b: new Set(dashParts[1].split('').map(Number)),
+          c: new Set(dashParts[2].split('').map(Number))
+        }];
+        result.push({ groups, raw: line });
+        continue;
+      }
+      // 尝试格式3：斜杠+逗号混合格式（逗号分隔3个分组，每个分组用斜杠分隔3个集合）
+      if (commaParts.length === 3) {
+        const groups = [];
+        let valid = true;
+        for (const part of commaParts) {
+          const subParts = part.split('/').map(s => s.trim()).filter(Boolean);
+          if (subParts.length !== 3) { valid = false; break; }
+          const digits = subParts.map(sp => {
+            const ds = sp.split('').map(c => parseInt(c, 10)).filter(n => !isNaN(n) && n >= 0 && n <= 9);
+            return new Set(ds);
+          });
+          if (digits[0].size === 0 || digits[1].size === 0 || digits[2].size === 0) {
+            valid = false;
+            break;
+          }
+          groups.push({ a: digits[0], b: digits[1], c: digits[2] });
+        }
+        if (valid && groups.length === 3) {
+          result.push({ groups, raw: line });
+        }
+      }
+    }
+    return result;
   };
 
   // 计算任意期号的祝君中奖列候选池：交集号码 - 容错列 - 容错10列
@@ -1037,65 +930,7 @@ function FullDataTable({
     ])].sort();
   };
 
-  // 解析用户输入的断组分组（支持多组，每行一组）
-  // 支持三种格式：
-  // 格式1（逗号分隔）：'307,189,6245'（3位+3位+4位数字串）
-  // 格式2（横线分隔）：'345-190-2786'（3位+3位+4位数字串）
-  // 格式3（斜杠分隔）：'012/345/6789,013/245/6789,014/235/6789'（逗号分隔3个分组）
-  // 返回：[{groups: [{a:Set, b:Set, c:Set}], raw:string}, ...]
-  const parseDuanZuGroups = (text) => {
-    if (!text || !text.trim()) return [];
-    const lines = text.trim().split('\n').map(l => l.trim()).filter(Boolean);
-    const result = [];
-    for (const line of lines) {
-      // 尝试格式1：逗号分隔的3个数字串（整行只有3个纯数字部分）
-      const commaParts = line.split(/[,，]/).map(s => s.trim()).filter(Boolean);
-      if (commaParts.length === 3 && commaParts.every(p => /^\d+$/.test(p))) {
-        const groups = [{
-          a: new Set(commaParts[0].split('').map(Number)),
-          b: new Set(commaParts[1].split('').map(Number)),
-          c: new Set(commaParts[2].split('').map(Number))
-        }];
-        result.push({ groups, raw: line });
-        continue;
-      }
-      // 尝试格式2：横线分隔的3个数字串
-      const dashParts = line.split(/[-]/).map(s => s.trim()).filter(Boolean);
-      if (dashParts.length === 3 && dashParts.every(p => /^\d+$/.test(p))) {
-        const groups = [{
-          a: new Set(dashParts[0].split('').map(Number)),
-          b: new Set(dashParts[1].split('').map(Number)),
-          c: new Set(dashParts[2].split('').map(Number))
-        }];
-        result.push({ groups, raw: line });
-        continue;
-      }
-      // 尝试格式3：斜杠+逗号混合格式（逗号分隔3个分组，每个分组用斜杠分隔3个集合）
-      if (commaParts.length === 3) {
-        const groups = [];
-        let valid = true;
-        for (const part of commaParts) {
-          const subParts = part.split('/').map(s => s.trim()).filter(Boolean);
-          if (subParts.length !== 3) { valid = false; break; }
-          const digits = subParts.map(sp => {
-            const ds = sp.split('').map(c => parseInt(c, 10)).filter(n => !isNaN(n) && n >= 0 && n <= 9);
-            return new Set(ds);
-          });
-          if (digits[0].size === 0 || digits[1].size === 0 || digits[2].size === 0) {
-            valid = false;
-            break;
-          }
-          groups.push({ a: digits[0], b: digits[1], c: digits[2] });
-        }
-        if (valid && groups.length === 3) {
-          result.push({ groups, raw: line });
-        }
-      }
-    }
-    return result;
-  };
-
-  // 交集号码池：智取∩博众按类型过滤（组六1~9，组三2~12）
+  // 交集号码池：智取∩博众按类型过滤 + 双方无容错 + 豹子号
   const computeJiaoJiHaoMaNumbers = (issue) => {
     if (!issue) return [];
     const decompGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
@@ -1129,7 +964,7 @@ function FullDataTable({
     const decompAll = [...new Set([...decompZu6, ...decompZu3])];
     const bozhongAll = [...new Set([...bozhongZu6, ...bozhongZu3])];
     const bozhongAllSet = new Set(bozhongAll);
-    return decompAll.filter(n => {
+    const jiaojiNumbers = decompAll.filter(n => {
       if (!bozhongAllSet.has(n)) return false;
       const isZu3 = n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
       if (isZu3) {
@@ -1137,10 +972,14 @@ function FullDataTable({
       } else {
         return decompZu6Set.has(n) && bozhongZu6Set.has(n);
       }
-    }).sort();
+    });
+    const decompWuRongCuo = decompResult && decompResult.buckets && decompResult.buckets[0] ? decompResult.buckets[0] : [];
+    const bozhongWuRongCuo = bozhongResult && bozhongResult.buckets && bozhongResult.buckets[0] ? bozhongResult.buckets[0] : [];
+    const baoZi = ['000', '111', '222', '333', '444', '555', '666', '777', '888', '999'];
+    return [...new Set([...jiaojiNumbers, ...decompWuRongCuo, ...bozhongWuRongCuo, ...baoZi])].sort();
   };
 
-  // 直选高倍列：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
+  // 计算直选高倍列：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号
   const computeZhiXuanGaoBeiNumbers = (issue, index) => {
     if (!issue) return [];
 
@@ -1148,7 +987,7 @@ function FullDataTable({
     const addSubNumbers = index !== undefined ? getAddSubNumbersPro(poolData, index) : [];
     const addSubSet = new Set(addSubNumbers);
 
-    // 2. 交集号码列（组六1~9，组三2~12）
+    // 2. 交集号码列
     const decompGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
     const decompResult = decompGroups.length > 0 ? computeRongCuo(decompGroups, null) : null;
     const decompZu6 = [];
@@ -1161,7 +1000,6 @@ function FullDataTable({
         if (decompResult.buckets[i]) decompZu3.push(...decompResult.buckets[i]);
       }
     }
-
     const bozhongGroups = parseDecompGroups((bozhongTexts && bozhongTexts[issue]) || '');
     const bozhongResult = bozhongGroups.length > 0 ? computeRongCuo(bozhongGroups, null) : null;
     const bozhongZu6 = [];
@@ -1174,8 +1012,6 @@ function FullDataTable({
         if (bozhongResult.buckets[i]) bozhongZu3.push(...bozhongResult.buckets[i]);
       }
     }
-
-    // 交集号码 = 智取 ∩ 博众（按类型过滤）+ 无容错号码 + 豹子号
     const decompZu6Set = new Set(decompZu6);
     const bozhongZu6Set = new Set(bozhongZu6);
     const decompZu3Set = new Set(decompZu3);
@@ -1192,41 +1028,40 @@ function FullDataTable({
         return decompZu6Set.has(n) && bozhongZu6Set.has(n);
       }
     });
+    const decompWuRongCuo = decompResult && decompResult.buckets && decompResult.buckets[0] ? decompResult.buckets[0] : [];
+    const bozhongWuRongCuo = bozhongResult && bozhongResult.buckets && bozhongResult.buckets[0] ? bozhongResult.buckets[0] : [];
+    const baoZi = ['000', '111', '222', '333', '444', '555', '666', '777', '888', '999'];
+    const jiaojiHaoMa = [...new Set([...jiaojiNumbers, ...decompWuRongCuo, ...bozhongWuRongCuo, ...baoZi])];
+    const jiaojiHaoMaSet = new Set(jiaojiHaoMa);
 
     // 3. 交集容错列
-    const zhuJunZhongJiangNumbers = computeZhuJunZhongJiangNumbers(issue);
-    const zhuJunZhongJiangSet = new Set(zhuJunZhongJiangNumbers);
+    const jjrongcuoNumbers = computeZhuJunZhongJiangNumbers(issue);
+    const jjrongcuoSet = new Set(jjrongcuoNumbers);
 
     // 4. 综合列
-    const zongHeNumbers = computeZongHeNumbers(issue);
-    const zongHeSet = new Set(zongHeNumbers);
+    const zongheNumbers = computeZongHeNumbers(issue);
+    const zongheSet = new Set(zongheNumbers);
 
-    // 四列交集
-    const fourWayIntersection = jiaojiNumbers.filter(n => {
-      return addSubSet.has(n) && zhuJunZhongJiangSet.has(n) && zongHeSet.has(n);
-    });
+    // 取4列交集
+    const fourWayIntersection = jiaojiHaoMa.filter(n =>
+      addSubSet.has(n) && jjrongcuoSet.has(n) && zongheSet.has(n)
+    );
 
     // 剔除容错10列
-    const decompRc10 = [];
-    const bozhongRc10 = [];
-    if (decompResult && decompResult.buckets && decompResult.buckets[10]) {
-      decompRc10.push(...decompResult.buckets[10]);
-    }
-    if (bozhongResult && bozhongResult.buckets && bozhongResult.buckets[10]) {
-      bozhongRc10.push(...bozhongResult.buckets[10]);
-    }
+    const decompRc10 = decompResult && decompResult.buckets && decompResult.buckets[10] ? decompResult.buckets[10] : [];
+    const bozhongRc10 = bozhongResult && bozhongResult.buckets && bozhongResult.buckets[10] ? bozhongResult.buckets[10] : [];
     const rc10Set = new Set([...decompRc10, ...bozhongRc10]);
 
     // 剔除容错列（对称差集）
     const decompRc12 = [];
     const bozhongRc12 = [];
     if (decompResult && decompResult.buckets) {
-      for (let i = 1; i <= 12; i++) {
+      for (let i = 0; i <= 12; i++) {
         if (decompResult.buckets[i]) decompRc12.push(...decompResult.buckets[i]);
       }
     }
     if (bozhongResult && bozhongResult.buckets) {
-      for (let i = 1; i <= 12; i++) {
+      for (let i = 0; i <= 12; i++) {
         if (bozhongResult.buckets[i]) bozhongRc12.push(...bozhongResult.buckets[i]);
       }
     }
@@ -1234,26 +1069,25 @@ function FullDataTable({
     const bozhongRc12Set = new Set(bozhongRc12);
     const rcIntersection = decompRc12.filter(n => bozhongRc12Set.has(n));
     const rcIntersectionSet = new Set(rcIntersection);
-    const rongCuoUnion = [...new Set([...decompRc12, ...bozhongRc12])];
-    const rongCuo = rongCuoUnion.filter(n => !rcIntersectionSet.has(n));
-    const rongCuoSet = new Set(rongCuo);
+    const rcUnion = [...new Set([...decompRc12, ...bozhongRc12])];
+    const rongCuoNumbers = rcUnion.filter(n => !rcIntersectionSet.has(n));
+    const rongCuoSet = new Set(rongCuoNumbers);
 
     // 剔除断组杀号列
-    const zqGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[issue]) || '');
-    const zqResult = zqGroups.length > 0 ? computeDuanZuRongCuo(zqGroups, null) : null;
-    const bzGroups = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[issue]) || '');
-    const bzResult = bzGroups.length > 0 ? computeDuanZuRongCuo(bzGroups, null) : null;
+    const zqDuanZuGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[issue]) || '');
+    const bzDuanZuGroups = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[issue]) || '');
+    const zqDuanZuResult = zqDuanZuGroups.length > 0 ? computeDuanZuRongCuo(zqDuanZuGroups, null) : null;
+    const bzDuanZuResult = bzDuanZuGroups.length > 0 ? computeDuanZuRongCuo(bzDuanZuGroups, null) : null;
     const duanZuShahaoNumbers = new Set();
     for (let i = 0; i <= 11; i++) {
-      const zqBucket = zqResult && zqResult.buckets && zqResult.buckets[i] ? zqResult.buckets[i] : [];
-      const bzBucket = bzResult && bzResult.buckets && bzResult.buckets[i] ? bzResult.buckets[i] : [];
-      const zqBucketSet = new Set(zqBucket);
-      const intersection = bzBucket.filter(n => zqBucketSet.has(n));
-      for (const n of intersection) {
-        duanZuShahaoNumbers.add(n);
-      }
+      const zqRong = zqDuanZuResult && zqDuanZuResult.buckets && zqDuanZuResult.buckets[i] ? zqDuanZuResult.buckets[i] : [];
+      const bzRong = bzDuanZuResult && bzDuanZuResult.buckets && bzDuanZuResult.buckets[i] ? bzDuanZuResult.buckets[i] : [];
+      const zqSet = new Set(zqRong);
+      const intersection = bzRong.filter(n => zqSet.has(n));
+      intersection.forEach(n => duanZuShahaoNumbers.add(n));
     }
 
+    // 最终结果：4列交集 - 容错10 - 容错 - 断组杀号
     return fourWayIntersection
       .filter(n => !rc10Set.has(n))
       .filter(n => !rongCuoSet.has(n))
@@ -1261,13 +1095,13 @@ function FullDataTable({
       .sort();
   };
 
-  // 下期直选高倍列候选池
-  const tailZhiXuanGaoBeiNumbers = useMemo(() => computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length), [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
+  // 下期直选高倍列候选池（基础池：4列交集剔3列）
+  const tailZhiXuanGaoBeiBase = useMemo(() => computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length), [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
 
   // 直选高倍组六号码（排除组三，用于分解容错模块）
   const tailZhiXuanGaoBeiZuLiu = useMemo(() => {
-    return tailZhiXuanGaoBeiNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
-  }, [tailZhiXuanGaoBeiNumbers]);
+    return tailZhiXuanGaoBeiBase.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
+  }, [tailZhiXuanGaoBeiBase]);
 
   // 无容错号码（从直选高倍组六号码分解而来）
   const tailWuRongCuoNumbers = useMemo(() => {
@@ -1285,6 +1119,14 @@ function FullDataTable({
     const allNumbers = [...new Set([...decompWuRongCuo, ...bozhongWuRongCuo])];
     return allNumbers.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
+
+  // 列口径 = 两框合并 − 10豹子：基础池并入无容错（保本框里有、列里也必须有），
+  // 豹子只留在保本框（列里剔除），保证 直选高倍列 = 直选高倍框 + 保本框 − 10豹子
+  const tailZhiXuanGaoBeiNumbers = useMemo(() => {
+    return [...new Set([...tailZhiXuanGaoBeiBase, ...tailWuRongCuoNumbers])]
+      .filter(n => !BAOZI_NUMS.includes(n))
+      .sort();
+  }, [tailZhiXuanGaoBeiBase, tailWuRongCuoNumbers]);
 
   // 容错1交集（智取容错1 ∩ 博众容错1），用于从直选高倍中剔除
   const tailRongCuo1JiaoJi = useMemo(() => {
@@ -1452,7 +1294,7 @@ function FullDataTable({
     );
   };
 
-  // 断组容错列：智取断组容错1 ∪ 博众断组容错1
+  // 断组容错列：智取断组容错1  博众断组容错1
 
   // 前1期断组列：采用前一期智取断组和博众断组容错1验证当期开奖号
 
@@ -1516,6 +1358,55 @@ function FullDataTable({
     const hit = drawNum ? !killNumbers.includes(drawNum) : null;
     return (
       <td key="duanzusha12" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        <ClickableCount count={killNumbers.length} hit={hit} numbers={killNumbers} />
+      </td>
+    );
+  };
+
+  // 分解差集杀号列：（智取容错high−智取容错low）∩（博众容错high−博众容错low），组六组三均参与
+  const getFenJieChaNumbers = (issue, high, low) => {
+    const zqGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
+    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[issue]) || '');
+    if (zqGroups.length === 0 || bzGroups.length === 0) return [];
+    const diffOf = (groups) => {
+      const lv = computeRongCuo(groups).levels;
+      const hi = lv.find(l => l.level === high);
+      const lo = lv.find(l => l.level === low);
+      if (!hi || !lo) return null;
+      const loSet = new Set(lo.numbers);
+      return new Set(hi.numbers.filter(n => !loSet.has(n)));
+    };
+    const a = diffOf(zqGroups);
+    const b = diffOf(bzGroups);
+    if (!a || !b) return [];
+    return [...a].filter(n => b.has(n)).sort();
+  };
+
+  // 分解差集杀号缓存：每期×每列只算一次，避免逐格重复重算
+  const fenJieChaCache = useMemo(() => {
+    const map = new Map();
+    if (!SHOW_FENJIE_CHA_COLS) return map;
+    for (const item of displayData) {
+      for (const col of FENJIE_CHA_COLS) {
+        map.set(item.issue + '|' + col.key, getFenJieChaNumbers(item.issue, col.high, col.low));
+      }
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayData, decompTexts, bozhongTexts]);
+
+  // 分解差集杀号列：✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
+  const renderFenJieChaCell = (issue, col) => {
+    if (!SHOW_FENJIE_CHA_COLS) return null;
+    const killNumbers = fenJieChaCache.get(issue + '|' + col.key) || [];
+    if (killNumbers.length === 0) {
+      return <td key={col.key} style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? !killNumbers.includes(drawNum) : null;
+    return (
+      <td key={col.key} style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
         <ClickableCount count={killNumbers.length} hit={hit} numbers={killNumbers} />
       </td>
     );
@@ -1685,8 +1576,7 @@ function FullDataTable({
     const boxW = kind === 'decomp' || kind === 'bozhong' ? decompUnifiedBoxW : duanZuUnifiedBoxW;
 
     const tdWidth = boxW + 82; // boxW + badge(70) + gap(4) + padding(4) + border(4)
-    return (
-      <td key={'dc_' + kind} style={{ padding: 2, background: hasData ? '#fff' : '#e0e0e0', width: tdWidth, minWidth: tdWidth, maxWidth: tdWidth }}>
+    return (      <td key={'dc_' + kind} style={{ padding: 2, background: hasData ? '#fff' : '#e0e0e0', width: tdWidth, minWidth: tdWidth, maxWidth: tdWidth }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%' }}>
         <DecompTextarea
           value={value}
@@ -1714,142 +1604,6 @@ function FullDataTable({
     );
   }
 
-  // 计算所有行的直选号码
-  const allZhiXuan = useMemo(() => {
-    return displayData.map((item) => {
-      const dm = item.danMa;
-      const cx1 = item.chuXianCi1;
-      const cx2 = item.chuXianCi2;
-      const zs2 = item.zuSan2;
-      const zs1 = item.zuSan1;
-
-      let numbers = [];
-      // 胆码 × 出现次1
-      if (dm.length > 0 && cx1.length > 0) numbers.push(...generateDirect(dm, cx1));
-      // 胆码 × 出现次2
-      if (dm.length > 0 && cx2.length > 0) numbers.push(...generateDirect(dm, cx2));
-      // 胆码 × 组三2
-      if (dm.length > 0 && zs2.length > 0) numbers.push(...generateDirect(dm, zs2));
-      // 组三1 组三号码
-      if (zs1.length > 0) numbers.push(...generateZuSan(zs1));
-
-      // 去重
-      const unique = [...new Set(numbers)].sort();
-      return unique;
-    });
-  }, [displayData]);
-
-  // 号码组一: 胆码取1或2 × 胆码组1取1或2 × 0-9取1 = 3位直选
-  const allHaoMaZu1 = useMemo(() => {
-    const allDigits = [0,1,2,3,4,5,6,7,8,9];
-    return displayData.map((item) => {
-      const dmz1 = item.chuXianCi1.filter(d => !item.danMa.includes(d));
-      const results = new Set();
-      // 胆码取1 + 胆码组1取1 + 0-9取1
-      for (const a of combinations(item.danMa, 1)) {
-        for (const b of combinations(dmz1, 1)) {
-          for (const c of combinations(allDigits, 1)) {
-            const digits = [...a, ...b, ...c];
-            permutations(digits).forEach(p => results.add(p.join('')));
-          }
-        }
-      }
-      // 胆码取2 + 胆码组1取1 + 0-9取0 -> 不符合(0-9必须取1个)
-      // 胆码取1 + 胆码组1取2 + 0-9取0 -> 不符合
-      return [...results].sort();
-    });
-  }, [displayData]);
-
-  // 号码组二: 胆码取1或2 × 胆码组2取1或2 × 0-9取1 = 3位直选
-  const allHaoMaZu2 = useMemo(() => {
-    const allDigits = [0,1,2,3,4,5,6,7,8,9];
-    return displayData.map((item) => {
-      const dmz2 = item.chuXianCi2.filter(d => !item.danMa.includes(d));
-      const results = new Set();
-      // 胆码取1 + 胆码组2取1 + 0-9取1
-      for (const a of combinations(item.danMa, 1)) {
-        for (const b of combinations(dmz2, 1)) {
-          for (const c of combinations(allDigits, 1)) {
-            const digits = [...a, ...b, ...c];
-            permutations(digits).forEach(p => results.add(p.join('')));
-          }
-        }
-      }
-      return [...results].sort();
-    });
-  }, [displayData]);
-
-  // 号码组三: 胆码取1 × 组三2取1 × 0-9取1 = 3位直选（全排列去重，再筛选组三）
-  const allHaoMaZu3 = useMemo(() => {
-    const allDigits = [0,1,2,3,4,5,6,7,8,9];
-    return displayData.map((item) => {
-      const results = new Set();
-      for (const a of combinations(item.danMa, 1)) {
-        for (const b of combinations(item.zuSan2, 1)) {
-          for (const c of combinations(allDigits, 1)) {
-            const digits = [...a, ...b, ...c];
-            permutations(digits).forEach(p => {
-              const num = p.join('');
-              // 筛选组三：至少有两个数字相同
-              if (p[0] === p[1] || p[1] === p[2] || p[0] === p[2]) {
-                results.add(num);
-              }
-            });
-          }
-        }
-      }
-      return [...results].sort();
-    });
-  }, [displayData]);
-
-  // 号码组四: 胆码中选3个数字（可重复），生成所有3位直选，不区分豹子/组三/组六
-  const allHaoMaZu4 = useMemo(() => {
-    return displayData.map((item) => {
-      const results = new Set();
-      for (const d1 of item.danMa) {
-        for (const d2 of item.danMa) {
-          for (const d3 of item.danMa) {
-            results.add(`${d1}${d2}${d3}`);
-          }
-        }
-      }
-      return [...results].sort();
-    });
-  }, [displayData]);
-
-  // 号码组五: 组三1中选3个数字（可重复），生成所有3位直选，再筛选组三号码
-  const allHaoMaZu5 = useMemo(() => {
-    return displayData.map((item) => {
-      const results = new Set();
-      for (const d1 of item.zuSan1) {
-        for (const d2 of item.zuSan1) {
-          for (const d3 of item.zuSan1) {
-            const num = `${d1}${d2}${d3}`;
-            // 筛选组三：至少有两个数字相同
-            if (d1 === d2 || d2 === d3 || d1 === d3) {
-              results.add(num);
-            }
-          }
-        }
-      }
-      return [...results].sort();
-    });
-  }, [displayData]);
-
-  // 计算命中下期开奖号的号码
-  const allHits = useMemo(() => {
-    const hitSet = new Set();
-    displayData.forEach((item, idx) => {
-      const nextItem = idx < displayData.length - 1 ? displayData[idx + 1] : null;
-      if (!nextItem) return;
-      const target = `${nextItem.d1}${nextItem.d2}${nextItem.d3}`;
-      allZhiXuan[idx].forEach(num => {
-        if (num === target) hitSet.add(num);
-      });
-    });
-    return [...hitSet].sort();
-  }, [displayData, allZhiXuan]);
-
   // 首页中间数据带视图：只出近100期 期号/开奖号/综合注数，无表头
   const zongheScrollRef = useRef(null);
   useEffect(() => {
@@ -1865,7 +1619,7 @@ function FullDataTable({
   if (zonghe100Only) {
     return (
       <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#fff' }}>
-        <div style={{ flex: 'none', padding: '4px 0', textAlign: 'center', fontSize: 12, fontWeight: 800, color: '#2980b9', borderBottom: '1px solid #eee' }}>排列三</div>
+        <div style={{ flex: 'none', padding: '4px 0', textAlign: 'center', fontSize: 12, fontWeight: 800, color: '#c0392b', borderBottom: '1px solid #eee' }}>福彩3D</div>
         <div ref={zongheScrollRef} style={{ flex: 1, overflowY: 'auto', background: '#fff', paddingTop: 8 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 8, tableLayout: 'fixed' }}>
           <colgroup><col style={{ width: '40%' }} /><col style={{ width: '25%' }} /><col style={{ width: '35%' }} /></colgroup>
@@ -1895,7 +1649,6 @@ function FullDataTable({
   return (
     <div>
       <div className="card">
-        {/* 卡片标题区与福彩3D一致：无标题文字，期数下拉左对齐，补齐最近500期/1000期 */}
         <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
           <select data-show-count value={showCount} onChange={e => setShowCount(+e.target.value)}
             style={{ background: 'var(--bg-table)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
@@ -1930,16 +1683,18 @@ function FullDataTable({
                 {SHOW_SLBC_COLS && <th>必出号</th>}
                 {SHOW_ADDSUB_PRO_COL && <th title={`隔一用二增强：横向得票≥1 + 和值出现≥12次，命中率~93%，~930注；✓=在池内，✗=不在池内`}>增强93.1%</th>}
                 {SHOW_JJRONGCUO_COL && <th title="交集号码 - 容错列 - 容错10列 + 双方无容错（交集容错）；✓=在池内，✗=不在池内">交集容错</th>}
-                {SHOW_KILL150_COL && <th title="主套=三套150轮转：现冠军(聚类K3热百5十3)/增强补集并开奖号杀号/遗漏并集补集，均冷序删补至固定150注，连错2期转下一套，中1期回第一套；主套错1期插遗漏并集补集补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测7341期88.50%连错3双错43均129.9注">杀150注</th>}
+                {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8311期87.50%连错3双错50均128.1注">杀150注</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
+                {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
+                  <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
+                ))}
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号；✓=在池内，✗=不在池内">直选高倍</th>}
-                {/* 参考一/参考二/胆码三列表头已彻底删除 - 用户要求 */}
-                {/* 智取分解 / 博众分解 两列（表格最右侧，与福彩3D 同位置逻辑） */}
+                {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
                     style={{ borderBottom: `3px solid ${c.kind === 'decomp' ? '#f9a825' : '#43a047'}` }}>
@@ -1953,17 +1708,16 @@ function FullDataTable({
                 // 组三：百十个中有任意两个相同
                 const isZuSan = item.d1 === item.d2 || item.d2 === item.d3 || item.d1 === item.d3;
                 const digitStyle = isZuSan ? { color: 'red', fontWeight: 700, fontSize: 20 } : { color: '#000', fontSize: 20 };
-                // 预测列下移一行：用上一期数据作为当期预测
-                // 【显示规则对齐福彩3D】prevData 第一行回退到自身（不再全显示 -）；prevItem 仅供和值/跨度重复比较
+                // 生号/连号/必出号/参考一/参考二/胆码：显示下移一行，用上期数据验证当期开奖号
                 const prevData = idx > 0 ? displayData[idx - 1] : (prevOfFirstDisplay || item); // 首行取完整数据中的上一期
+                // 和值/跨度显示当期实际数据，与前后一期比较重复则蓝色
                 const prevItem = idx > 0 ? displayData[idx - 1] : null;
                 const nextItem = idx < displayData.length - 1 ? displayData[idx + 1] : null;
-                // 和值/跨度显示当期实际数据，与前后一期比较重复则蓝色
                 const sumColor = ((prevItem && item.sum === prevItem.sum) || (nextItem && item.sum === nextItem.sum)) ? '#3498db' : '#000';
                 const spanColor = ((prevItem && item.span === prevItem.span) || (nextItem && item.span === nextItem.span)) ? '#3498db' : '#000';
-                // 预测列验证：用当期开奖号验证上一期预测
+                // 当期开奖号（用于验证）
                 const curDigits = new Set([item.d1, item.d2, item.d3]);
-                // 生号/连号命中判定：与福彩3D 同一套三态规则
+                // 生号/连号命中判定：与当期开奖号对比
                 const getShengLianStyle = (digits) => {
                   if (!curDigits || digits.length === 0) return { color: '#fff', fontWeight: 600, background: '#1e8449' };
                   const uniqueCur = [...curDigits];
@@ -1987,7 +1741,6 @@ function FullDataTable({
                   if (hits === curDigits.size) return { color: 'red', fontWeight: 700, background: baseBg };
                   return { color: textColor || '#000', fontWeight: 600, background: baseBg };
                 };
-                // 预测数据源统一为 prevData（第一行取自身），与福彩3D 一致
                 const mustOutDigits = prevData.mustOutNums.filter(v => v !== -1);
                 const mustOutStyle = getHitStyle(mustOutDigits, '#1e8449', '#fff');
                 return (
@@ -2010,21 +1763,21 @@ function FullDataTable({
                   )}
                   <td style={{ fontWeight: 700, color: sumColor }}>{item.sum}</td>
                   <td style={{ fontWeight: 700, color: spanColor }}>{item.span}</td>
-                  {/* 横加减/竖加减 - 下移一行（数据源 prevData，与福彩3D 同一规则） */}
+                  {/* 横加减/竖加减：下移一行，显示上期算出的值（与生号/连号/必出号同一规则） */}
                   {renderHjsCells(prevData)}
-                  {/* 生号 - 下移一行，命中三态高亮（与福彩3D 一致） */}
+                  {/* 生号 */}
                   {SHOW_SLBC_COLS && (
                     <td style={{ ...shengHaoStyle }}>
                       {shengHaoDigits.length > 0 ? shengHaoDigits.join('') : '-'}
                     </td>
                   )}
-                  {/* 连号 - 下移一行，命中三态高亮（与福彩3D 一致） */}
+                  {/* 连号 */}
                   {SHOW_SLBC_COLS && (
                     <td style={{ ...lianHaoStyle }}>
                       {lianHaoDigits.length > 0 ? lianHaoDigits.join('') : '-'}
                     </td>
                   )}
-                  {/* 必出号 - 下移一行 */}
+                  {/* 必出号 */}
                   {SHOW_SLBC_COLS && (
                     <td style={mustOutStyle}>
                       {mustOutDigits.length > 0 ? mustOutDigits.join('') : '-'}
@@ -2047,6 +1800,8 @@ function FullDataTable({
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
                   {SHOW_DUANZU_SHA12_COL && renderDuanZuSha12Cell(item.issue)}
+                  {/* 分解差集杀号：断组杀号1-2右侧嵌入 6−5/7−6/8−7/9−8 四列 */}
+                  {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => renderFenJieChaCell(item.issue, col))}
                   {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 直选高倍：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
@@ -2061,9 +1816,9 @@ function FullDataTable({
                                     {/* 前4期断组：采用前4期智取断组和博众断组容错1验证当期 */}
                                     {/* 前5期断组：采用前5期智取断组和博众断组容错1验证当期 */}
                                     {/* 前6期断组：采用前6期智取断组和博众断组容错1验证当期 */}
-                  {/* 参考一/参考二/胆码三列单元格已彻底删除 - 用户要求 */}
-                  {/* 智取分解 / 博众分解：按期号匹配展示对应 20 组分解参数（与福彩3D 一致） */}
+                  {/* 智取分解 / 博众分解：按期号匹配展示对应 20 组分解参数 */}
                   {DECOMP_COLS.map(c => renderDecompCell(c.kind, item.issue, c.title))}
+                  {/* 杀百十合、杀百个合、杀十个合三列已彻底删除 - 用户要求 */}
                 </tr>
                 );
               })}
@@ -2072,36 +1827,32 @@ function FullDataTable({
                 const lastItem = data[data.length - 1];
                 const nextIssue = String(Number(lastItem.issue) + 1);
                 const isSynced = data.some(d => d.issue === nextIssue);
-                // 下期预留行的预测数据 = 最后一期的数据
-                const predLast = lastItem;
-                const predMustOut = predLast ? predLast.mustOutNums.filter(v => v !== -1) : [];
                 return (
                 <tr style={{ background: '#f0f8ff' }}>
                   <td className="issue" style={{ color: isSynced ? '#000' : '#e74c3c', fontWeight: 700 }}>{'20' + nextIssue}</td>
-                  {/* 预留行占位单元格样式对齐福彩3D：百位保留浅蓝底，十/个/和值/跨度为加粗黑字 */}
                   <td style={{ background: '#e8f4fd' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   {/* 横加减/竖加减 - 预留行显示最后一期算出的值（与生号/连号/必出号一致） */}
-                  {renderHjsCells(predLast)}
-                  {/* 生号 - 最后一期预测 */}
+                  {renderHjsCells(lastItem)}
+                  {/* 生号 - 预留行显示最后一期数据 */}
                   {SHOW_SLBC_COLS && (
                     <td style={{ color: '#fff', fontWeight: 600, background: '#1e8449' }}>
-                      {predLast && predLast.shenghao.filter(v => v !== -1).length > 0 ? predLast.shenghao.filter(v => v !== -1).join('') : '-'}
+                      {(() => { const d = lastItem.shenghao.filter(v => v !== -1); return d.length > 0 ? d.join('') : '-'; })()}
                     </td>
                   )}
-                  {/* 连号 */}
-                  {SHOW_SLBC_COLS && (
-                    <td style={{ color: '#fff', background: '#1e8449' }}>
-                      {predLast && predLast.lianhao.filter(v => v !== -1).length > 0 ? predLast.lianhao.filter(v => v !== -1).join('') : '-'}
-                    </td>
-                  )}
-                  {/* 必出号 */}
+                  {/* 连号 - 预留行显示最后一期数据 */}
                   {SHOW_SLBC_COLS && (
                     <td style={{ color: '#fff', fontWeight: 600, background: '#1e8449' }}>
-                      {predMustOut.length > 0 ? predMustOut.join('') : '-'}
+                      {(() => { const d = lastItem.lianhao.filter(v => v !== -1); return d.length > 0 ? d.join('') : '-'; })()}
+                    </td>
+                  )}
+                  {/* 必出号 - 预留行显示最后一期数据 */}
+                  {SHOW_SLBC_COLS && (
+                    <td style={{ color: '#fff', fontWeight: 600, background: '#1e8449' }}>
+                      {(() => { const d = lastItem.mustOutNums.filter(v => v !== -1); return d.length > 0 ? d.join('') : '-'; })()}
                     </td>
                   )}
                   {/* 加减号码增强 - 预留行：下期候选池注数（尚未开奖，无对错） */}
@@ -2131,7 +1882,7 @@ function FullDataTable({
                       <ClickableCount count={tailKjShaHaoNumbers.length} hit={null} numbers={tailKjShaHaoNumbers} color="#1b5e20" />
                     </td>
                   )}
-                  {/* 容错10 - 预留行：用下一期分解数据计算容错10注数 */}
+                  {/* 容错10 - 预留行：下期容错10注数（尚未开奖，无对错） */}
                   {SHOW_RC10_COL && (() => {
                     const decompGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
                     const decompResult = decompGroups.length > 0 ? computeRongCuo(decompGroups, null) : null;
@@ -2146,7 +1897,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 容错 - 预留行：用下一期分解数据计算对称差集注数 */}
+                  {/* 容错 - 预留行：下期对称差集注数（尚未开奖，无对错） */}
                   {SHOW_RC_COL && (() => {
                     const decompGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
                     const decompResult = decompGroups.length > 0 ? computeRongCuo(decompGroups, null) : null;
@@ -2176,7 +1927,6 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 参考一/参考二/胆码三列预留行占位已彻底删除 - 用户要求 */}
                   {/* 断组杀号 - 预留行：下期断容0-11每列交集号码合并去重后的总注数 */}
                   {SHOW_DUANZU_SHAHAO_COL && (() => {
                     const zqGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[appNextIssue]) || '');
@@ -2207,6 +1957,15 @@ function FullDataTable({
                       </td>
                     );
                   })()}
+                  {/* 分解差集杀号 - 预留行：下期四列杀号（尚未开奖，无对错） */}
+                  {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => {
+                    const killNumbers = getFenJieChaNumbers(appNextIssue, col.high, col.low);
+                    return (
+                      <td key={col.key + 'Next'} style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={killNumbers.length} hit={null} numbers={killNumbers} color="#1b5e20" />}
+                      </td>
+                    );
+                  })}
                   {/* 综合 - 预留行：下期综合注数（尚未开奖，无对错） */}
                   {SHOW_ZONGHE_COL && (() => {
                     const filtered = computeZongHeNumbers(nextIssue);
@@ -2218,7 +1977,7 @@ function FullDataTable({
                   })()}
                   {/* 直选高倍 - 预留行：下期直选高倍注数（尚未开奖，无对错） */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && (() => {
-                    const filtered = computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length);
+                    const filtered = tailZhiXuanGaoBeiNumbers;
                     return (
                       <td key="zhixuanggNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
@@ -2227,16 +1986,20 @@ function FullDataTable({
                   })()}
                   {/* 智取分解 / 博众分解 - 预留行：下期分解条件录入框（点按钮后锁定，密码解锁再编辑） */}
                   {DECOMP_COLS.map(c => renderDecompCell(c.kind, appNextIssue || nextIssue, c.title))}
+                  {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
                 </tr>
                 );
               })()}
             </tbody>
           </table>
         </div>
-        {/* 右侧面板：直选高倍 + 保本投注（两个独立模块） */}
+        {/* 右侧面板：直选高倍 + 保本投注 */}
         <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <ZhiXuanGaoBeiModule issue={selfPickIssue} reservedNumbers={tailZhiXuanGaoBeiNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n))} />
+            <ZhiXuanGaoBeiModule
+              issue={selfPickIssue}
+              reservedNumbers={tailZhiXuanGaoBeiNumbers.filter(n => !tailRongCuo1JiaoJi.includes(n) && !tailWuRongCuoNumbers.includes(n))}
+            />
             <BaoBenTouZhuModule
               issue={selfPickIssue}
               reservedNumbers={tailZhiXuanGaoBeiNumbers}
@@ -2246,7 +2009,7 @@ function FullDataTable({
             />
           </div>
           <a
-            href="https://lotto.sina.cn/video/tcopen/index.d.html?type=tc"
+            href="https://sports.sina.com.cn/lottery/video/fcopen/index.shtml"
             target="_blank"
             rel="noopener noreferrer"
             style={{
