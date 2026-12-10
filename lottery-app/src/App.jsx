@@ -966,6 +966,7 @@ function App() {
             清空分解数据
           </button>
           <button
+            id="appGistSync"
             onClick={async () => {
               const token = getGistToken();
               console.log('[Gist 按钮] 点击同步，Token:', token ? '✓' : '✗');
@@ -1058,30 +1059,52 @@ function App() {
       </header>
   );
 
-  if (strategyOnly) {
-    return (
-      <div style={{ padding: 8, minHeight: '100vh', background: '#f5f7fa' }}>
-        <div style={{ display: 'none' }}>{headerNode}</div>
-        <div style={{ display: 'none' }}>{tableNode}</div>
-        {panelNode}
-      </div>
-    );
-  }
+  const embedded = IS_STATIC_HOST && window.top !== window.self;
+  const controlsNode = embedded && (
+    <div data-inner-controls style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', marginBottom: 12, borderRadius: 8, background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff' }}>
+      <button
+        type="button"
+        onClick={() => document.getElementById('appGistSync').click()}
+        style={{ padding: '5px 12px', fontSize: 14, fontWeight: 600, cursor: 'pointer', border: '1px solid rgba(255,255,255,.6)', borderRadius: 4, background: 'transparent', color: '#fff' }}
+        title={getGistToken() ? '点击同步数据' : '设置 GitHub Token 以启用跨设备同步'}
+      >
+        ☁ Gist同步
+      </button>
+      {gistSyncStatus && <span style={{ fontSize: 14, fontWeight: 600 }}>{gistSyncStatus}</span>}
+      <select data-inner-show-count value={showCount} onChange={e => setShowCount(+e.target.value)} style={{ marginLeft: 'auto', padding: '5px 8px', border: '1px solid rgba(255,255,255,.6)', borderRadius: 4, background: '#fff', color: '#333' }}>
+        <option value={10}>最近10期</option>
+        <option value={20}>最近20期</option>
+        <option value={30}>最近30期</option>
+        <option value={50}>最近50期</option>
+        <option value={100}>最近100期</option>
+        <option value={500}>最近500期</option>
+        <option value={1000}>最近1000期</option>
+        <option value={baseData.length}>全部</option>
+      </select>
+    </div>
+  );
 
-return (
-    <div className="app">
+  return (
+    <div className={strategyOnly ? undefined : 'app'} style={strategyOnly ? { padding: 8, minHeight: '100vh', background: '#f5f7fa' } : undefined}>
+      {controlsNode}
       {headerNode}
-
-      <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
-        <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
-          {tableNode}
-        </main>
-      </div>
-
-      {/* 分解容错结果：智取（黄）/ 博众（绿）并排等高 + 本期容错（交集） */}
-      <div style={{ marginTop: 16 }}>
-        {panelNode}
-      </div>
+      {strategyOnly ? (
+        <>
+          <div style={{ display: 'none' }}>{tableNode}</div>
+          {panelNode}
+        </>
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
+            <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
+              {tableNode}
+            </main>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            {panelNode}
+          </div>
+        </>
+      )}
 
       {/* 密码解锁弹窗已禁用 - 密码保护已解除 */}
       {false && pwdDialog && (
