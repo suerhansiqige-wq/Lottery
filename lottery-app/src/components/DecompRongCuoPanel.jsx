@@ -215,42 +215,38 @@ function LevelCell({ cell, accent, isNone, hideZu = false, showBei = false, beiT
   }
   return (
     <div style={rootStyle}>
-      <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-            <span style={{
-              fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
-              whiteSpace: 'nowrap',
-            }}>
-              {cell.label}
-            </span>
+      <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', rowGap: 2 }}>
+        <span style={{
+          fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
+          whiteSpace: 'nowrap',
+        }}>
+          {cell.label}
+        </span>
+        <span style={{ fontSize: 16, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '18px', flex: 'none' }}>
+          {cell.count}
+        </span>
+        <span style={{ fontSize: 11, color: '#888', flex: 'none' }}>注</span>
+        {!hideZu && (
+          <span style={{ fontSize: 11, color: '#999', whiteSpace: 'nowrap', flex: 'none' }}>
+            组六{cell.zuLiu}/组三{cell.zuSan}
           </span>
-          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-          <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>
-            {cell.count}
-          </span>
-          <span style={{ fontSize: 11, color: '#888' }}>注</span>
-          {!hideZu && (
-            <span style={{ fontSize: 11, color: '#999', marginLeft: 'auto' }}>
-              组六{cell.zuLiu}/组三{cell.zuSan}
-            </span>
-          )}
-        </div>
-        {!empty && (
-          <button
-            onClick={() => setOpen(o => !o)}
-            style={{
-              fontSize: 11, padding: '1px 4px', cursor: 'pointer', alignSelf: 'flex-start',
-              border: '1px solid #ddd', borderRadius: 3, background: '#f5f5f5', color: '#666',
-            }}
-          >
-            {open ? '隐藏号码' : '显示号码'}
-          </button>
         )}
-        {numbersBox}
+        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flex: 'none' }}>
+          {!empty && (
+            <button
+              onClick={() => setOpen(o => !o)}
+              style={{
+                fontSize: 11, padding: '1px 4px', cursor: 'pointer',
+                border: '1px solid #ddd', borderRadius: 3, background: '#f5f5f5', color: '#666',
+              }}
+            >
+              {open ? '隐藏号码' : '显示号码'}
+            </button>
+          )}
+          <CopyBtn text={cell.numbers.join(' ')} disabled={empty} />
+        </span>
       </div>
+      {numbersBox}
       <FloatZhongBadge show={hit} />
     </div>
   );
