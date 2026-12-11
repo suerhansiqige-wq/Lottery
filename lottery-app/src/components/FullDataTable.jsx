@@ -541,7 +541,7 @@ function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
   );
 }
 
-/** 保本投注模块：组三（取自直选高倍列号码）∪ 无容错 ∪ 豹子（无容错与豹子为直选高倍模块剔除的号码） */
+/** 保本投注模块：组三（取自直选高倍列号码）∪ 无容错 ∪ 豹子（无容错与豹子为直选高倍模块剔除的号码）；无容错入参已剔智取容错1∩博众容错1交集 */
 function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = [], baoZiNumbers = [] }) {
   const [copied, setCopied] = useState(false);
 
@@ -1145,6 +1145,18 @@ function FullDataTable({
     return jiaoJi.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
 
+  // 保本投注框用无容错：剔智取错≤1且博众错≤1交集号码（累计口径，与保本格7∩7同族）
+  const tailWuRongCuoForBaoBen = useMemo(() => {
+    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
+    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
+    const hitRongCuo1 = n => {
+      const digits = n.split('').map(Number);
+      return computeErrorCount(digits, zqGroups) <= 1 && computeErrorCount(digits, bzGroups) <= 1;
+    };
+    return tailWuRongCuoNumbers.filter(n => !hitRongCuo1(n));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appNextIssue, decompTexts, bozhongTexts, tailWuRongCuoNumbers]);
+
   // 首页我的号码交集模块：交集号码与综合列的下期预留行池
   const tailReservedPools = useMemo(() => ({
     jiaoji: computeJiaoJiHaoMaNumbers(appNextIssue),
@@ -1399,7 +1411,7 @@ function FullDataTable({
     }
   }, [tailZhiXuanGaoBeiModuleNumbers, onZhiXuanGaoBeiZuLiuChange]);
 
-  // 投注策略新增框（保本格）：组三∪豹子原样不参与容错；组六（无容错∪综合滤除直选高倍组六余）统一按智取容错7∩博众容错7留交集
+  // 投注策略新增框（保本格）：组三∪豹子原样不参与容错；组六（无容错∪综合滤除直选高倍组六余）统一按智取容错7∩博众容错7留交集，再剔智取错≤1∩博众错≤1交集号码
   const tailStrategyExtraNumbers = useMemo(() => {
     const zu3 = tailZhiXuanGaoBeiColNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
     const baoBenZu3 = [...zu3, ...BAOZI_NUMS];
@@ -1414,7 +1426,12 @@ function FullDataTable({
       const digits = n.split('').map(Number);
       return computeErrorCount(digits, zqGroups) <= 7 && computeErrorCount(digits, bzGroups) <= 7;
     };
-    const zu6 = [...tailWuRongCuoNumbers, ...zongHeZu6Diff].filter(passRongCuo7);
+    // 智取1∩博众1（累计：两侧错均≤1）仅剔组六；组三与豹子原样
+    const hitRongCuo1 = n => {
+      const digits = n.split('').map(Number);
+      return computeErrorCount(digits, zqGroups) <= 1 && computeErrorCount(digits, bzGroups) <= 1;
+    };
+    const zu6 = [...tailWuRongCuoNumbers, ...zongHeZu6Diff].filter(passRongCuo7).filter(n => !hitRongCuo1(n));
     return [...new Set([...baoBenZu3, ...zu6])].sort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiColNumbers, tailWuRongCuoNumbers]);
@@ -2037,7 +2054,7 @@ function FullDataTable({
             <BaoBenTouZhuModule
               issue={selfPickIssue}
               reservedNumbers={tailZhiXuanGaoBeiColNumbers}
-              wuRongCuoNumbers={tailWuRongCuoNumbers}
+              wuRongCuoNumbers={tailWuRongCuoForBaoBen}
               baoZiNumbers={['000', '111', '222', '333', '444', '555', '666', '777', '888', '999']}
             />
           </div>
