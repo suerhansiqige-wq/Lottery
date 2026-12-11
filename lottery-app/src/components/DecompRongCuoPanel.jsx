@@ -547,7 +547,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
-  const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2, cells.bb].filter(c => c.numbers.includes(draw)).length : 0;
+  const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123].filter(c => c.numbers.includes(draw)).length : 0;
   const [myText, setMyText] = useState('');
   const myNumbers = useMemo(() => {
     const tokens = myText.split(/[\s,，、;；]+/).filter(t => /^\d{1,3}$/.test(t));
@@ -658,7 +658,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             {twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
                 {cells.rc123.map((cell, i) => (
-                  <LevelCell key={i} cell={cell} accent={cell.accent} showBei beiText={beiTexts[9 + i]} onBeiText={v => setBeiAt(9 + i, v)} spanAll={cols === 1} />
+                  <LevelCell key={i} cell={cell} accent={cell.accent} showBei beiText={beiTexts[9 + i]} onBeiText={v => setBeiAt(9 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
                 ))}
               </div>
             )}
