@@ -385,11 +385,16 @@ function buildMergeKillVerify(fullData, decompTexts, bozhongTexts, duanZuZQTexts
     if (!pool) continue;
     const zq = computeRongCuo(pool.zqG, pool.cand);
     const bz = computeRongCuo(pool.bzG, pool.cand);
-    const z1 = zq.levels[0].numbers;
-    const b1 = bz.levels[0].numbers;
-    const b2S = new Set(bz.levels[1].numbers);
-    const j2 = new Set(zq.levels[1].numbers.filter(n => b2S.has(n)));
-    const kill = [...new Set([...z1, ...b1])].filter(n => !j2.has(n)).sort();
+    // 面板格口径：容错1与容错2交集均先剔无容错与容错1交集号码（与分解容错面板同期交集格一致）
+    const zq1Raw = new Set(zq.buckets[1] || []);
+    const rc1J = new Set((bz.buckets[1] || []).filter(n => zq1Raw.has(n)));
+    const excl = new Set([...(zq.buckets[0] || []), ...(bz.buckets[0] || []), ...rc1J]);
+    const cellNums = lv => lv.numbers.filter(n => !excl.has(n));
+    const z1 = cellNums(zq.levels[0]);
+    const b1 = cellNums(bz.levels[0]);
+    const z2 = new Set(cellNums(zq.levels[1]));
+    const j2 = new Set(cellNums(bz.levels[1]).filter(n => z2.has(n)));
+    const kill = [...new Set([...z1.filter(n => !j2.has(n)), ...b1.filter(n => !j2.has(n))])].sort();
     const draw = rec.d1 + '' + rec.d2 + '' + rec.d3;
     out.push({ issue: rec.issue, digits: [rec.d1, rec.d2, rec.d3], killed: kill.length, kill, inKill: kill.includes(draw) });
   }
@@ -414,7 +419,7 @@ function MergeKillVerify({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, d
     <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
       <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错1合并滤智取2博众2交集杀号验证（近100期）</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        规则：号码池取当期直选高倍模块号码（4列交集剔3列，再滤断组杀号1-2与分解杀四列，取组六后剔容错1交集与无容错），容错1与容错2均在该池内分解计算。当期智取容错1号码与博众容错1号码合并去重，再滤除当期智取容错2与博众容错2的交集号码，剩余即当期杀号。
+        规则：号码池取当期直选高倍模块号码（4列交集剔3列，再滤断组杀号1-2与分解杀四列，取组六后剔容错1交集与无容错），容错1与容错2交集均按分解容错面板格口径（先剔无容错与容错1交集号码）在该池内分解计算。当期智取容错1格滤除容错2交集格，加上当期博众容错1格滤除容错2交集格，重复只留一，即当期杀号。
         开奖号不在杀号内记为「杀对」，在杀号内记为「误杀」。
       </div>
       {total === 0 ? (
