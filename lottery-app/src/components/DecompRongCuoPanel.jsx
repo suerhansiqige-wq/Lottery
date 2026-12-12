@@ -183,10 +183,11 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
   if (cell.isHeader) {
     return (
       <div style={{
-        border: `1px solid ${cell.accent}`, borderRadius: 4, background: `${cell.accent}1a`,
+        border: `1px solid ${cell.accent}`, borderRadius: 6, background: `linear-gradient(180deg, ${cell.accent}2e 0%, ${cell.accent}14 100%)`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: spanAll ? '2px 6px' : '4px 6px', minWidth: 0,
         gridColumn: spanAll ? '1 / -1' : undefined,
+        boxShadow: `0 2px 6px ${cell.accent}33, inset 0 1px 0 rgba(255, 255, 255, .6)`,
       }}>
         <span style={{ fontSize: 14, fontWeight: 900, color: cell.accent, whiteSpace: 'nowrap' }}>{cell.label}</span>
       </div>
@@ -201,12 +202,14 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
   const hit = verify ? cell.numbers.includes(verify) : false;
   const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
   const rootStyle = {
-    border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 4,
-    background: empty ? '#fafafa' : (bg || '#fff'), padding: '4px 6px',
+    border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 6,
+    background: empty ? '#fafafa' : `linear-gradient(180deg, #ffffff 0%, ${bg || `${accent}1a`} 100%)`, padding: '4px 6px',
     display: 'flex', flexDirection: 'column',
     gap: 2, minWidth: 0, position: 'relative',
     gridColumn: spanAll ? '1 / -1' : undefined,
-    boxShadow: hit ? '0 0 0 2px #c62828' : undefined,
+    boxShadow: hit
+      ? `0 0 0 2px #c62828, 0 3px 8px ${accent}40`
+      : (empty ? undefined : `0 3px 8px ${accent}40, inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 ${accent}26`),
     opacity: empty ? 0.55 : (verify && !hit ? 0.5 : 1),
   };
   const numbersBox = open && !empty && (
@@ -549,7 +552,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     const j6 = inter(zqL[5].numbers, bzL[5].numbers).numbers;
     const remZ4 = diff(j6, zqL[3].numbers);
     const remB4 = diff(j6, bzL[3].numbers);
-    const head = label => ({ label, count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent: '#c62828', isHeader: true });
+    const head = (label, accent = '#c62828') => ({ label, count: 0, numbers: [], zuLiu: 0, zuSan: 0, accent, isHeader: true });
     const row1 = [
       head('容错5'),
       { label: twoCol ? '智取5' : '交集容错9滤智取容错5', ...remZ, accent: ACCENT.zq.head },
@@ -557,7 +560,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '交集5' : '容错5滤余交集', ...inter(remZ.numbers, remB.numbers), accent: '#1565c0' },
     ];
     const row2 = [
-      head(twoCol ? '高倍' : '容错4'),
+      head(twoCol ? '高倍' : '容错4', twoCol ? '#1565c0' : '#c62828'),
       { label: twoCol ? '智取4' : '交集容错6滤智取容错4', ...remZ4, accent: ACCENT.zq.head },
       { label: twoCol ? '博众4' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '交集4' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
@@ -690,7 +693,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         {cells ? (
           <>
             {twoCol ? (
-              <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#ffebee', padding: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ position: 'relative', border: '2px solid #c0392b', borderRadius: 8, background: 'linear-gradient(180deg, #fff7f6 0%, #ffe9e6 100%)', padding: 6, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 4px 12px rgba(192, 57, 43, .22), inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
+                <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #e74c3c, #c0392b)', borderRadius: 999, boxShadow: '0 2px 6px rgba(192, 57, 43, .45)' }}>保本类</span>
                 <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={draw} amountText={bbAmountText} amountCopy={bbAmountCopy} />
                 <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(2, 1fr)', gap: 6 }}>
                   {[1, 2].map(i => (
@@ -710,9 +714,10 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 ))}
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, minmax(0, 1fr))' : `repeat(${cols}, 1fr)`, gap: 6, margin: twoCol ? '0 8px' : undefined }}>
-              {twoCol ? (
-                <>
+            {twoCol ? (
+              <div style={{ position: 'relative', border: '2px solid #1565c0', borderRadius: 8, background: 'linear-gradient(180deg, #f6faff 0%, #e8f1fd 100%)', padding: 6, boxShadow: '0 4px 12px rgba(21, 101, 192, .22), inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
+                <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #42a5f5, #1565c0)', borderRadius: 999, boxShadow: '0 2px 6px rgba(21, 101, 192, .45)' }}>交集类</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                   <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
                     <div style={{ flex: 'none', display: 'flex' }}>
                       <LevelCell cell={cells.row2[0]} accent={cells.row2[0].accent} hideZu showBei beiText={beiTexts[4]} onBeiText={v => setBeiAt(4, v)} verify={draw} />
@@ -722,13 +727,15 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                     </div>
                   </div>
                   <LevelCell cell={cells.j96} accent={cells.j96.accent} hideZu showBei beiText={beiTexts[15]} onBeiText={v => setBeiAt(15, v)} verify={draw} />
-                </>
-              ) : (
-                cells.row2.map((cell, i) => (
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
+                {cells.row2.map((cell, i) => (
                   <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
             {twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
                 {cells.rc123.map((cell, i) => (
