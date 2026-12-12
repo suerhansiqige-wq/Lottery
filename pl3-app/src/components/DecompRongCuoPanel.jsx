@@ -552,11 +552,15 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '交集5' : '容错5滤余交集', ...inter(remZ.numbers, remB.numbers), accent: '#1565c0' },
     ];
     const row2 = [
-      head('容错4'),
+      head(twoCol ? '高倍' : '容错4'),
       { label: twoCol ? '智取4' : '交集容错6滤智取容错4', ...remZ4, accent: ACCENT.zq.head },
       { label: twoCol ? '博众4' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '交集4' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
     ];
+    // 容错6滤余交集：（智取容错9∩博众容错9）两侧各自滤除本侧容错6 再取交集（首页与高倍、交集4 三框并排）
+    const remZ6 = diff(j9, zqL[5].numbers);
+    const remB6 = diff(j9, bzL[5].numbers);
+    const j96 = { label: twoCol ? '交集6' : '容错6滤余交集', ...inter(remZ6.numbers, remB6.numbers), accent: '#1565c0' };
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
     // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
@@ -568,19 +572,19 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: '博众2', ...stat(bzL[1].numbers), accent: ACCENT.bz.head },
       { label: '博众3', ...stat(bzL[2].numbers), accent: ACCENT.bz.head },
     ];
-    return { row1, row2, bb, rc123 };
+    return { row1, row2, bb, rc123, j96 };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
 
-  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格
-  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1']);
+  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格、15 首页交集6框
+  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
-  // 首页两列视图已删除容错5行，中N格只数剩余可见格
-  const drawHitCount = draw && cells ? [...cells.row2, cells.bb, ...cells.rc123].filter(c => c.numbers.includes(draw)).length : 0;
+  // 首页两列视图已删除容错5行，中N格只数剩余可见格（含交集6框）
+  const drawHitCount = draw && cells ? [...cells.row2, cells.bb, ...cells.rc123, cells.j96].filter(c => c.numbers.includes(draw)).length : 0;
   const [myText, setMyText] = useState('');
   const myNumbers = useMemo(() => {
     const tokens = myText.split(/[\s,，、;；]+/).filter(t => /^\d{1,3}$/.test(t));
@@ -595,8 +599,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const calc = useMemo(() => {
     if (!cells) return null;
     // 容错1~3六格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
-    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）
-    const all = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
+    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）；交集6框仅首页参与（下标15）
+    const base = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123];
+    const all = (twoCol ? [...base, cells.j96] : base).map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
     let totalFen = 0;
@@ -699,7 +704,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 ))}
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'auto 1fr 1fr' : `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row2.map((cell, i) => {
                 // 首页两列视图：智取4/博众4 已移入保本框一体区，行内只留表头与交集4
                 if (twoCol && (i === 1 || i === 2)) return null;
@@ -707,6 +712,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                   <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
                 );
               })}
+              {twoCol && (
+                <LevelCell cell={cells.j96} accent={cells.j96.accent} hideZu showBei beiText={beiTexts[15]} onBeiText={v => setBeiAt(15, v)} verify={draw} />
+              )}
             </div>
             {twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
