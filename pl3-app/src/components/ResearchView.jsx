@@ -351,25 +351,7 @@ function gaobeiPoolForIssue(poolData, index, issue, decompTexts, bozhongTexts, d
   const bzC = computeRongCuo(bzG, baseZu6);
   const zq1S = new Set(zqC.buckets[1] || []);
   const rc1J = new Set((bzC.buckets[1] || []).filter(n => zq1S.has(n)));
-  const wuMod = new Set([...(zqC.buckets[0] || []), ...(bzC.buckets[0] || [])]);
-  // 列滤除集：断组杀号1-2（智取断组容错1∪2）∪ 分解杀6-5/7-6/8-7/9-8（双方1000注口径差集交集）
-  const excl = new Set([
-    ...(zqDZR && zqDZR.buckets && zqDZR.buckets[1] ? zqDZR.buckets[1] : []),
-    ...(zqDZR && zqDZR.buckets && zqDZR.buckets[2] ? zqDZR.buckets[2] : []),
-  ]);
-  const diffOf = (r, high, low) => {
-    const hi = r.levels.find(l => l.level === high);
-    const lo = r.levels.find(l => l.level === low);
-    if (!hi || !lo) return null;
-    const loS = new Set(lo.numbers);
-    return new Set(hi.numbers.filter(n => !loS.has(n)));
-  };
-  for (const [high, low] of [[6, 5], [7, 6], [8, 7], [9, 8]]) {
-    const a = diffOf(zqR, high, low);
-    const b = diffOf(bzR, high, low);
-    if (a && b) a.forEach(n => { if (b.has(n)) excl.add(n); });
-  }
-  return { cand: baseZu6.filter(n => !excl.has(n) && !rc1J.has(n) && !wuMod.has(n)), zqG, bzG };
+  return { cand: baseZu6.filter(n => !rc1J.has(n)), zqG, bzG };
 }
 
 // 每期：（智取容错1 ∪ 博众容错1）滤除（智取容错2 ∩ 博众容错2）交集号码 = 当期杀号；容错按直选高倍模块号码池分解
@@ -414,7 +396,7 @@ function MergeKillVerify({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, d
     <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
       <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错1合并滤智取2博众2交集杀号验证（近100期）</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
-        规则：号码池取当期直选高倍模块号码（4列交集剔3列，再滤断组杀号1-2与分解杀四列，取组六后剔容错1交集与无容错），容错1与容错2均在该池内分解计算。当期智取容错1号码与博众容错1号码合并去重，再滤除当期智取容错2与博众容错2的交集号码，剩余即当期杀号。
+        规则：号码池取当期直选高倍模块号码（4列交集剔3列后取组六再剔容错1交集），容错1与容错2均在该池内分解计算。当期智取容错1号码与博众容错1号码合并去重，再滤除当期智取容错2与博众容错2的交集号码，剩余即当期杀号。
         开奖号不在杀号内记为「杀对」，在杀号内记为「误杀」。
       </div>
       {total === 0 ? (
