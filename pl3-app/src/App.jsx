@@ -889,8 +889,9 @@ function App({ forceView } = {}) {
       </header>
   );
 
-  const controlsNode = embedded && (
-    <div data-inner-controls style={{ display: strategyOnly ? 'flex' : 'none', alignItems: 'center', gap: 12, padding: strategyOnly ? '8px 12px' : 0, marginBottom: strategyOnly ? 12 : 0, borderRadius: 8, background: 'linear-gradient(135deg, #3498db, #2980b9)', color: '#fff' }}>
+  // 首页半屏（strategy 视图）不再渲染该控制条；全屏 iframe 保留隐藏节点供外壳 Gist/期数代理
+  const controlsNode = embedded && !strategyOnly && (
+    <div data-inner-controls style={{ display: 'none', alignItems: 'center', gap: 12, padding: 0, marginBottom: 0, borderRadius: 8, background: 'linear-gradient(135deg, #3498db, #2980b9)', color: '#fff' }}>
       <button
         type="button"
         onClick={() => document.getElementById('appGistSync').click()}
