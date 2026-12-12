@@ -154,7 +154,7 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '', amountCopy = '' }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '' }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -232,6 +232,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
             <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{labelNode}</span>
             <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>
             <span style={{ fontSize: 11, color: '#888' }}>注</span>
+            {amountText && <span style={{ fontSize: 13, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>{amountText}</span>}
             <span style={{ marginLeft: 'auto' }}><CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare /></span>
             <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
               <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
@@ -245,8 +246,6 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
               />
               <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
             </div>
-            {amountText && <span style={{ fontSize: 13, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>{amountText}</span>}
-            {amountText && <CopyBtn text={amountCopy} disabled={empty} />}
           </div>
         </div>
         <FloatZhongBadge show={hit} />
@@ -636,7 +635,6 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
   const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
   const bbAmountText = cells ? `${cells.bb.count}注×${bbBei}倍=${bbMoney}元` : '';
-  const bbAmountCopy = cells ? `${cells.bb.numbers.join(' ')}\n${cells.bb.label} ${cells.bb.count}注×${bbBei}倍=${bbMoney}元（${modeName}）` : '';
   const barRef = useRef(null);
   const barInnerRef = useRef(null);
   const [barW, setBarW] = useState(0);
@@ -695,7 +693,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             {twoCol ? (
               <div style={{ position: 'relative', border: '2px solid #c0392b', borderRadius: 8, background: 'linear-gradient(180deg, #fff7f6 0%, #ffe9e6 100%)', padding: 6, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 4px 12px rgba(192, 57, 43, .22), inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
                 <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #e74c3c, #c0392b)', borderRadius: 999, boxShadow: '0 2px 6px rgba(192, 57, 43, .45)' }}>保本类</span>
-                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={draw} amountText={bbAmountText} amountCopy={bbAmountCopy} />
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={draw} amountText={bbAmountText} />
                 <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(2, 1fr)', gap: 6 }}>
                   {[1, 2].map(i => (
                     <LevelCell key={i} cell={cells.row2[i]} accent={cells.row2[i].accent} hideZu showBei beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={draw} spanAll={cols === 1} />
@@ -704,7 +702,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
-                <LevelCell cell={cells.bb} accent={cells.bb.accent} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" amountText={bbAmountText} amountCopy={bbAmountCopy} />
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" amountText={bbAmountText} />
               </div>
             )}
             {!twoCol && (
