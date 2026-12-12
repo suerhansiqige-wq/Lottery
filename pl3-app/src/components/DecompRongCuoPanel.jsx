@@ -116,7 +116,7 @@ function CopyBtn({ text, disabled, bigSquare = false, raised = false }) {
 
 /**
  * 单个容错等级格子
- * @param {{label:string,count:number,numbers:string[],zuLiu:number,zuSan:number}} cell
+ * @param {{label:string,labelLines?:string[],count:number,numbers:string[],zuLiu:number,zuSan:number}} cell
  * @param {string} accent 主题色
  * @param {boolean} isNone 是否无容错（errorCount===0，最严等级）
  */
@@ -193,6 +193,11 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
     );
   }
   const empty = cell.count === 0;
+  const labelNode = cell.labelLines ? (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: '14px' }}>
+      {cell.labelLines.map(t => <span key={t}>{t}</span>)}
+    </span>
+  ) : cell.label;
   const hit = verify ? cell.numbers.includes(verify) : false;
   const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
   const rootStyle = {
@@ -221,7 +226,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
       <div ref={cellRef} style={rootStyle}>
         <div style={{ height: ih * scale, minWidth: 0 }}>
           <div ref={innerRef} style={{ width: 'max-content', minWidth: '100%', transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{cell.label}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{labelNode}</span>
             <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>
             <span style={{ fontSize: 11, color: '#888' }}>注</span>
             <span style={{ marginLeft: 'auto' }}><CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare /></span>
@@ -252,7 +257,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
           fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333',
           whiteSpace: 'nowrap',
         }}>
-          {cell.label}
+          {labelNode}
         </span>
         <span style={{ fontSize: 16, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '18px', flex: 'none' }}>
           {cell.count}
@@ -557,8 +562,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '博众4' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '交集4' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
     ];
-    // 交集6：容错9交集（智取9∩博众9）滤除容错6交集（智取6∩博众6），与本期容错交集模块同口径
-    const j96 = { label: twoCol ? '交集6' : '交集容错9滤交集容错6', ...diff(j9, j6), accent: '#1565c0' };
+    // 交集9滤除6：容错9交集（智取9∩博众9）滤除容错6交集（智取6∩博众6），与本期容错交集模块同口径
+    const j96 = { label: twoCol ? '交集9滤除6' : '交集容错9滤交集容错6', labelLines: twoCol ? ['交集9', '滤除6'] : null, ...diff(j9, j6), accent: '#1565c0' };
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
     // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
@@ -573,7 +578,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { row1, row2, bb, rc123, j96 };
   }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
 
-  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格、15 首页交集6框
+  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格、15 首页交集9滤除6框
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1']);
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
@@ -581,7 +586,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
-  // 首页两列视图已删除容错5行，中N格只数剩余可见格（含交集6框）
+  // 首页两列视图已删除容错5行，中N格只数剩余可见格（含交集9滤除6框）
   const drawHitCount = draw && cells ? [...cells.row2, cells.bb, ...cells.rc123, cells.j96].filter(c => c.numbers.includes(draw)).length : 0;
   const [myText, setMyText] = useState('');
   const myNumbers = useMemo(() => {
@@ -597,7 +602,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const calc = useMemo(() => {
     if (!cells) return null;
     // 容错1~3六格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
-    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）；交集6框仅首页参与（下标15）
+    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）；交集9滤除6框仅首页参与（下标15）
     const base = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123];
     const all = (twoCol ? [...base, cells.j96] : base).map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
@@ -619,7 +624,10 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       if (b && !a.isBb && b.label === a.label) { groups.push([a, b]); i++; }
       else groups.push([a]);
     }
-    return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
+    // 实际参与投注注数：参与合计的各框号码跨框去重，重复号码只取一个
+    const uniqSet = new Set();
+    all.forEach(({ c }) => c.numbers.forEach(n => uniqSet.add(n)));
+    return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100, uniqueBets: uniqSet.size };
   }, [cells, beiTexts, moneyMode, twoCol]);
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
   const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
@@ -730,7 +738,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 </div>
                 <div style={{ border: '1px solid #c0392b', borderRadius: 4, background: '#fff', padding: 6 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: '#c62828' }}>
-                  <span>合计 {calc.totalBets}注</span>
+                  <span>合计 {calc.totalBets}注（实际 {calc.uniqueBets}注）</span>
                   <span>投入 {calc.totalMoney}元</span>
                 </div>
                 </div>
