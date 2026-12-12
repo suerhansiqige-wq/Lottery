@@ -621,6 +621,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
   const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
   const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
+  const bbAmountText = cells ? `${cells.bb.count}注×${bbBei}倍=${bbMoney}元` : '';
+  const bbAmountCopy = cells ? `${cells.bb.numbers.join(' ')}\n${cells.bb.label} ${cells.bb.count}注×${bbBei}倍=${bbMoney}元（${modeName}）` : '';
   const barRef = useRef(null);
   const barInnerRef = useRef(null);
   const [barW, setBarW] = useState(0);
@@ -676,9 +678,20 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {cells ? (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
-              <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={twoCol ? draw : null} amountText={`${cells.bb.count}注×${bbBei}倍=${bbMoney}元`} amountCopy={`${cells.bb.numbers.join(' ')}\n${cells.bb.label} ${cells.bb.count}注×${bbBei}倍=${bbMoney}元（${modeName}）`} />
-            </div>
+            {twoCol ? (
+              <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#ffebee', padding: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={draw} amountText={bbAmountText} amountCopy={bbAmountCopy} />
+                <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(2, 1fr)', gap: 6 }}>
+                  {[1, 2].map(i => (
+                    <LevelCell key={i} cell={cells.row2[i]} accent={cells.row2[i].accent} hideZu showBei beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={draw} spanAll={cols === 1} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" amountText={bbAmountText} amountCopy={bbAmountCopy} />
+              </div>
+            )}
             {!twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
                 {cells.row1.map((cell, i) => (
@@ -687,9 +700,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
               </div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
-              {cells.row2.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
-              ))}
+              {cells.row2.map((cell, i) => {
+                // 首页两列视图：智取4/博众4 已移入保本框一体区，行内只留表头与交集4
+                if (twoCol && (i === 1 || i === 2)) return null;
+                return (
+                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
+                );
+              })}
             </div>
             {twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
