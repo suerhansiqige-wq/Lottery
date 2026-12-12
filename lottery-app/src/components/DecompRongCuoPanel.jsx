@@ -710,16 +710,23 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 ))}
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'auto 1fr 1fr' : `repeat(${cols}, 1fr)`, gap: 6 }}>
-              {cells.row2.map((cell, i) => {
-                // 首页两列视图：智取4/博众4 已移入保本框一体区，行内只留表头与交集4
-                if (twoCol && (i === 1 || i === 2)) return null;
-                return (
+            <div style={{ display: 'grid', gridTemplateColumns: twoCol ? 'repeat(2, minmax(0, 1fr))' : `repeat(${cols}, 1fr)`, gap: 6, margin: twoCol ? '0 8px' : undefined }}>
+              {twoCol ? (
+                <>
+                  <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+                    <div style={{ flex: 'none' }}>
+                      <LevelCell cell={cells.row2[0]} accent={cells.row2[0].accent} hideZu showBei beiText={beiTexts[4]} onBeiText={v => setBeiAt(4, v)} verify={draw} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <LevelCell cell={cells.row2[3]} accent={cells.row2[3].accent} hideZu showBei beiText={beiTexts[7]} onBeiText={v => setBeiAt(7, v)} verify={draw} />
+                    </div>
+                  </div>
+                  <LevelCell cell={cells.j96} accent={cells.j96.accent} hideZu showBei beiText={beiTexts[15]} onBeiText={v => setBeiAt(15, v)} verify={draw} />
+                </>
+              ) : (
+                cells.row2.map((cell, i) => (
                   <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
-                );
-              })}
-              {twoCol && (
-                <LevelCell cell={cells.j96} accent={cells.j96.accent} hideZu showBei beiText={beiTexts[15]} onBeiText={v => setBeiAt(15, v)} verify={draw} />
+                ))
               )}
             </div>
             {twoCol && (
