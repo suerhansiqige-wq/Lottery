@@ -557,10 +557,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '博众4' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '交集4' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
     ];
-    // 容错6滤余交集：（智取容错9∩博众容错9）两侧各自滤除本侧容错6 再取交集（首页与高倍、交集4 三框并排）
-    const remZ6 = diff(j9, zqL[5].numbers);
-    const remB6 = diff(j9, bzL[5].numbers);
-    const j96 = { label: twoCol ? '交集6' : '容错6滤余交集', ...inter(remZ6.numbers, remB6.numbers), accent: '#1565c0' };
+    // 交集6：容错9交集（智取9∩博众9）滤除容错6交集（智取6∩博众6），与本期容错交集模块同口径
+    const j96 = { label: twoCol ? '交集6' : '交集容错9滤交集容错6', ...diff(j9, j6), accent: '#1565c0' };
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
     // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
