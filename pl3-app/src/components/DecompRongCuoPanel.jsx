@@ -509,7 +509,7 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
 }
 
 /** 投注策略：容错1原样 + 智3博3交集 + 8滤3剩余 + 2滤双方1，各格独立复制 */
-function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false }) {
+function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false, mergeKillNumbers = [] }) {
   const sameIssue = !!decompIssue && decompIssue === bozhongIssue;
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
@@ -528,10 +528,28 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   }, []);
   const cols = twoCol ? 2 : (wrapW > 0 && wrapW < 300 ? 1 : (wrapW > 0 && wrapW < 640 ? 2 : 4));
 
+  // 研究页合并杀号：当期杀号号码从本模块每组号码中剔除（期号对应）
+  const killSet = useMemo(() => new Set(mergeKillNumbers || []), [mergeKillNumbers]);
+  const stripResult = (r) => {
+    if (!r || !r.valid || killSet.size === 0) return r;
+    const map = c => {
+      const numbers = c.numbers.filter(n => !killSet.has(n));
+      const zuLiu = numbers.filter(n => new Set(n.split('')).size === 3).length;
+      return { ...c, numbers, count: numbers.length, zuLiu, zuSan: numbers.length - zuLiu };
+    };
+    return { ...r, levels: r.levels.map(map), none: map(r.none) };
+  };
+  const fzq = useMemo(() => stripResult(decompResult), [decompResult, killSet]);
+  const fbz = useMemo(() => stripResult(bozhongResult), [bozhongResult, killSet]);
+  const fExtra = useMemo(
+    () => (killSet.size === 0 ? strategyExtraNumbers : strategyExtraNumbers.filter(n => !killSet.has(n))),
+    [strategyExtraNumbers, killSet],
+  );
+
   const cells = useMemo(() => {
     if (!ready || !sameIssue) return null;
-    const zqL = decompResult.levels;
-    const bzL = bozhongResult.levels;
+    const zqL = fzq.levels;
+    const bzL = fbz.levels;
     const stat = nums => {
       const zuLiu = nums.filter(n => new Set(n.split('')).size === 3).length;
       return { count: nums.length, numbers: nums, zuLiu, zuSan: nums.length - zuLiu };
@@ -567,7 +585,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     // 交集9滤除6：容错9交集（智取9∩博众9）滤除容错6交集（智取6∩博众6），与本期容错交集模块同口径
     const j96 = { label: twoCol ? '交集9滤除6' : '交集容错9滤交集容错6', labelLines: twoCol ? ['交集9', '滤除6'] : null, ...diff(j9, j6), accent: '#1565c0' };
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
-    const bb = { label: '保本', ...stat(strategyExtraNumbers), accent: '#c62828' };
+    const bb = { label: '保本', ...stat(fExtra), accent: '#c62828' };
     // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
     const rc123 = [
       { label: '智取1', ...stat(zqL[0].numbers), accent: ACCENT.zq.head },
@@ -578,7 +596,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: '博众3', ...stat(bzL[2].numbers), accent: ACCENT.bz.head },
     ];
     return { row1, row2, bb, rc123, j96 };
-  }, [ready, sameIssue, decompResult, bozhongResult, twoCol, strategyExtraNumbers]);
+  }, [ready, sameIssue, fzq, fbz, twoCol, fExtra]);
 
   // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格、15 首页交集9滤除6框
   const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1']);
@@ -819,6 +837,7 @@ export default function DecompRongCuoPanel({
   strategyExtraNumbers = [],
   reservedPools = { jiaoji: [], zonghe: [] },
   strategyOnly = false,
+  mergeKillNumbers = [],
 }) {
   // 无容错号码只进「保本投注」框：从两套结果的容错1~8 / 交集 / 合并频次中剔除
   const wuSet = useMemo(() => new Set(wuRongCuoNumbers), [wuRongCuoNumbers]);
@@ -855,6 +874,7 @@ export default function DecompRongCuoPanel({
         bozhongResult={bz}
         strategyExtraNumbers={strategyExtraNumbers}
         reservedPools={reservedPools}
+        mergeKillNumbers={mergeKillNumbers}
       />
     );
   }
@@ -869,6 +889,7 @@ export default function DecompRongCuoPanel({
         bozhongResult={bz}
         strategyExtraNumbers={strategyExtraNumbers}
         reservedPools={reservedPools}
+        mergeKillNumbers={mergeKillNumbers}
       />
       {/* 智取（黄）与博众（绿）并排等高贴边 */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>

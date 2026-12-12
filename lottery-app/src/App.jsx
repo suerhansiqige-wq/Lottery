@@ -5,6 +5,8 @@ import decompositionData from './data/decompositionData.json'
 import bozhongData from './data/bozhongData.json'
 import { parseDecompGroups, computeRongCuo } from './utils/decompRongCuo.js'
 import { getAddSubNumbersPro } from './utils/addSubPool.js'
+import { buildKill150Index } from './utils/kill150.js'
+import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
@@ -480,6 +482,13 @@ function App() {
     [bozhongTexts, bozhongIssue, zhiXuanGaoBeiZuLiu]
   );
 
+  // 研究页合并杀号当期（下期）杀号号码：面板各组号码按期号对应剔除
+  const mergeKill150Index = useMemo(() => buildKill150Index(baseData), [baseData]);
+  const mergeKillNumbers = useMemo(
+    () => computeMergeKillNumbers(baseData, baseData.length, decompIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, mergeKill150Index),
+    [baseData, decompIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, mergeKill150Index],
+  );
+
   // 分解出的「无容错」号码 = 智取无容错 ∪ 博众无容错（本期容错交集的无容错必然含于其中），
   // 供右侧「保本投注」框并入
   const wuRongCuoNumbers = useMemo(() => {
@@ -892,6 +901,7 @@ function App() {
       strategyExtraNumbers={strategyExtraNumbers}
       reservedPools={reservedPools}
       strategyOnly={strategyOnly}
+      mergeKillNumbers={mergeKillNumbers}
     />
   );
   if (researchOnly) {
