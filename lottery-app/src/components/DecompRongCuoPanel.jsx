@@ -44,6 +44,38 @@ function excludeWuAndJiaoJi(result, wuSet, jiaoJiSet) {
   };
 }
 
+/**
+ * 容错5滤余交集：（智取容错9 ∩ 博众容错9）先各自滤掉本侧容错5，再取两侧剩余交集。
+ * 与投注策略「容错5滤余交集」格同口径；levels 为累计口径（levels[k]=容错k+1），
+ * 故这批号码两侧 errorCount 均在 6~9，只出现在两模块的容错6~9 格里。
+ */
+function rc5LuYuJiaoJiNumbers(zqL, bzL) {
+  if (!zqL || !bzL || !zqL[8] || !bzL[8] || !zqL[4] || !bzL[4]) return [];
+  const j9Set = new Set(zqL[8].numbers);
+  const j9 = bzL[8].numbers.filter(n => j9Set.has(n));
+  const z5 = new Set(zqL[4].numbers);
+  const b5 = new Set(bzL[4].numbers);
+  const remZ = j9.filter(n => !z5.has(n));
+  const remBSet = new Set(j9.filter(n => !b5.has(n)));
+  return remZ.filter(n => remBSet.has(n));
+}
+
+/** 把指定号码集合从分解结果的容错1~9格与淘汰列表中剔除（纯展示层过滤，无容错格不动；集合成员必在候选池内，total 同步扣减） */
+function excludeSetFromLevels(result, set) {
+  if (!result || !result.valid || set.size === 0) return result;
+  const map = (cell) => {
+    const numbers = cell.numbers.filter(n => !set.has(n));
+    const zuLiu = numbers.filter(n => new Set(n.split('')).size === 3).length;
+    return { ...cell, numbers, count: numbers.length, zuLiu, zuSan: numbers.length - zuLiu };
+  };
+  return {
+    ...result,
+    levels: result.levels.map(map),
+    eliminated: result.eliminated.filter(n => !set.has(n)),
+    total: Math.max(0, result.total - set.size),
+  };
+}
+
 /** 复制按钮：即时反馈，避免等待 clipboard promise 造成的迟滞 */
 function CopyBtn({ text, disabled, bigSquare = false, raised = false }) {
   const [done, setDone] = useState(false);
@@ -757,6 +789,14 @@ export default function DecompRongCuoPanel({
   const zq = useMemo(() => excludeWuAndJiaoJi(decompResult, wuSet, jiaoJiSet), [decompResult, wuSet, jiaoJiSet]);
   const bz = useMemo(() => excludeWuAndJiaoJi(bozhongResult, wuSet, jiaoJiSet), [bozhongResult, wuSet, jiaoJiSet]);
 
+  // 容错5滤余交集号码不再参与本期投注：从下方智取/博众分解容错两模块的每个容错格里剔除
+  const rc5Set = useMemo(() => {
+    if (!zq || !zq.valid || !bz || !bz.valid) return new Set();
+    return new Set(rc5LuYuJiaoJiNumbers(zq.levels, bz.levels));
+  }, [zq, bz]);
+  const zqModule = useMemo(() => excludeSetFromLevels(zq, rc5Set), [zq, rc5Set]);
+  const bzModule = useMemo(() => excludeSetFromLevels(bz, rc5Set), [bz, rc5Set]);
+
   // 首页半区视图：只出投注策略 8 格，两列平均布局
   if (strategyOnly) {
     return (
@@ -785,8 +825,8 @@ export default function DecompRongCuoPanel({
       />
       {/* 智取（黄）与博众（绿）并排等高贴边 */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
-        <DecompModule title="智取分解容错" issue={decompIssue} result={zq} theme="zq" />
-        <DecompModule title="博众分解容错" issue={bozhongIssue} result={bz} theme="bz" />
+        <DecompModule title="智取分解容错" issue={decompIssue} result={zqModule} theme="zq" />
+        <DecompModule title="博众分解容错" issue={bozhongIssue} result={bzModule} theme="bz" />
       </div>
       <InterModule
         decompIssue={decompIssue}
