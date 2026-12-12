@@ -3,6 +3,7 @@ import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount } from
 import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
+import { computeMergeKillNumbers } from '../utils/mergeKill.js'
 
 // 可点击注数组件：独立管理复制状态，避免点击时整个表格重渲染
 function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
@@ -314,6 +315,9 @@ const FENJIE_CHA_COLS = [
 
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
+
+// 合并杀号列开关：容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=杀对，✗=误杀
+const SHOW_MERGE_KILL_COL = true;
 
 // 断组容错列开关：2026-11-04 用户要求新增（智取断组+博众断组容错2合并）
 
@@ -715,6 +719,19 @@ function FullDataTable({
   const tailAddSubNumbersPro = useMemo(() => getAddSubNumbersPro(poolData, poolData.length), [poolData]);
   // 杀150注：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回
   const kill150Index = useMemo(() => buildKill150Index(poolData), [poolData]);
+  // 合并杀号列：当期容错1智取+博众合并去重，滤除智取2与博众2交集号码；✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
+  const mergeKillIndex = useMemo(() => {
+    const map = new Map();
+    for (const item of displayData) {
+      const index = issueIndexMap.get(item.issue);
+      if (index === undefined) continue;
+      const kill = computeMergeKillNumbers(poolData, index, item.issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+      if (kill.length === 0) continue;
+      const draw = '' + item.d1 + item.d2 + item.d3;
+      map.set(item.issue, { size: kill.length, numbers: kill, hit: !kill.includes(draw) });
+    }
+    return map;
+  }, [displayData, poolData, issueIndexMap, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index]);
   const tailKill150Numbers = useMemo(() => getKill150Numbers(poolData, poolData.length), [poolData]);
 
   // 开奖号杀号：上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号
@@ -1210,6 +1227,20 @@ function FullDataTable({
     return (
       <td key="addSubPro" style={{ padding: '2px 4px', background: rec.hit ? '#e8f5e9' : '#ffebee' }}>
         {<ClickableCount count={rec.size} hit={rec.hit} numbers={getAddSubNumbersPro(poolData, index)} />}
+      </td>
+    );
+  };
+
+  // 合并杀号：容错1智取+博众合并去重，滤除智取2与博众2交集号码，✓=杀对，✗=误杀
+  const renderMergeKillCell = (issue) => {
+    if (!SHOW_MERGE_KILL_COL) return null;
+    const rec = mergeKillIndex.get(issue);
+    if (!rec) {
+      return <td key="mergekill" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+    return (
+      <td key="mergekill" style={{ padding: '2px 4px', background: rec.hit ? '#e8f5e9' : '#ffebee' }}>
+        <ClickableCount count={rec.size} hit={rec.hit} numbers={rec.numbers} />
       </td>
     );
   };
@@ -1745,6 +1776,7 @@ function FullDataTable({
                 ))}
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
+                {SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
@@ -1856,6 +1888,8 @@ function FullDataTable({
                   {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 直选高倍：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
+                  {/* 合并杀号：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
+                  {SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期：采用前2期智取分解容错10 ∪ 博众分解容错10验证当期 */}
@@ -2032,6 +2066,15 @@ function FullDataTable({
                     return (
                       <td key="zhixuanggNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
+                  {/* 合并杀号 - 预留行：下期杀号注数（尚未开奖，无对错） */}
+                  {SHOW_MERGE_KILL_COL && (() => {
+                    const kill = computeMergeKillNumbers(poolData, poolData.length, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+                    return (
+                      <td key="mergekillNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {kill.length > 0 ? <ClickableCount count={kill.length} hit={null} numbers={kill} color="#1b5e20" /> : '-'}
                       </td>
                     );
                   })()}
