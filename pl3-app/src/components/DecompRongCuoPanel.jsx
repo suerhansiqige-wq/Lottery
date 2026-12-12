@@ -579,7 +579,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
-  const drawHitCount = draw && cells ? [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123].filter(c => c.numbers.includes(draw)).length : 0;
+  // 首页两列视图已删除容错5行，中N格只数剩余可见格
+  const drawHitCount = draw && cells ? [...cells.row2, cells.bb, ...cells.rc123].filter(c => c.numbers.includes(draw)).length : 0;
   const [myText, setMyText] = useState('');
   const myNumbers = useMemo(() => {
     const tokens = myText.split(/[\s,，、;；]+/).filter(t => /^\d{1,3}$/.test(t));
@@ -594,7 +595,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const calc = useMemo(() => {
     if (!cells) return null;
     // 容错1~3六格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
-    const all = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader);
+    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）
+    const all = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123].map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
     let totalFen = 0;
@@ -615,7 +617,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       else groups.push([a]);
     }
     return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100 };
-  }, [cells, beiTexts, moneyMode]);
+  }, [cells, beiTexts, moneyMode, twoCol]);
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
   const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
   const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
@@ -677,11 +679,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
               <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[8]} onBeiText={v => setBeiAt(8, v)} bg="#ffebee" verify={twoCol ? draw : null} amountText={`${cells.bb.count}注×${bbBei}倍=${bbMoney}元`} amountCopy={`${cells.bb.numbers.join(' ')}\n${cells.bb.label} ${cells.bb.count}注×${bbBei}倍=${bbMoney}元（${modeName}）`} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
-              {cells.row1.map((cell, i) => (
-                <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
-              ))}
-            </div>
+            {!twoCol && (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
+                {cells.row1.map((cell, i) => (
+                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
+                ))}
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
               {cells.row2.map((cell, i) => (
                 <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
