@@ -714,7 +714,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
               {twoCol ? (
                 <>
                   <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
-                    <div style={{ flex: 'none' }}>
+                    <div style={{ flex: 'none', display: 'flex' }}>
                       <LevelCell cell={cells.row2[0]} accent={cells.row2[0].accent} hideZu showBei beiText={beiTexts[4]} onBeiText={v => setBeiAt(4, v)} verify={draw} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
