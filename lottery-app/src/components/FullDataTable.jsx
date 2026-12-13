@@ -276,34 +276,34 @@ const HJS_COLS = [
 
 // 横相减/横相加/竖相减/竖相加 四列开关：2026-11-01 用户要求隐藏。
 // 只隐藏表格展示，数据照常计算（加减号码候选池依赖横相加与横相减）；改回 true 即恢复显示
-const SHOW_HJS_COLS = false;
+const SHOW_HJS_COLS_BASE = false;
 
 // 生号/连号/必出号 三列开关：2026-11-04 用户要求隐藏
-const SHOW_SLBC_COLS = false;
+const SHOW_SLBC_COLS_BASE = false;
 
-const SHOW_ADDSUB_PRO_COL = false; // 隔一用二增强列（增强93.1%）；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
+const SHOW_ADDSUB_PRO_COL_BASE = false; // 隔一用二增强列（增强93.1%）；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
 
-const SHOW_KILL150_COL = false; // 杀150注列：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
-const SHOW_KAIJIANG_SHAHAO_COL = false; // 开奖号杀号列：上期奖号+和值各位+跨度数字池，组选转直选（不含豹子）；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
+const SHOW_KILL150_COL_BASE = false; // 杀150注列：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
+const SHOW_KAIJIANG_SHAHAO_COL_BASE = false; // 开奖号杀号列：上期奖号+和值各位+跨度数字池，组选转直选（不含豹子）；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
 
 // 容错00 / 容错 / 前1期 列开关：用户要求隐藏，数据照常计算（综合列与直选高倍基础池依赖），改回 true 即恢复显示
-const SHOW_RC10_COL = false;
-const SHOW_RC_COL = false;
+const SHOW_RC10_COL_BASE = false;
+const SHOW_RC_COL_BASE = false;
 
 // 交集容错列开关：交集号码 - 容错列 - 容错10列 + 双方无容错；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
-const SHOW_JJRONGCUO_COL = false;
+const SHOW_JJRONGCUO_COL_BASE = false;
 
 // 断组杀号列开关：断容0-11所有号码合并去重后的总注数；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
-const SHOW_DUANZU_SHAHAO_COL = false;
+const SHOW_DUANZU_SHAHAO_COL_BASE = false;
 
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
 const SHOW_ZONGHE_COL = true;
 
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
-const SHOW_DUANZU_SHA12_COL = false;
+const SHOW_DUANZU_SHA12_COL_BASE = false;
 
 // 分解差集杀号列开关：断组杀号1-2列右侧嵌入 6−5、7−6、8−7、9−8 四列；列隐藏，杀号仍参与直选高倍列滤除
-const SHOW_FENJIE_CHA_COLS = false;
+const SHOW_FENJIE_CHA_COLS_BASE = false;
 
 // 分解差集杀号列配置：（智取容错high−智取容错low）∩（博众容错high−博众容错low）= 当期杀号
 const FENJIE_CHA_COLS = [
@@ -342,8 +342,8 @@ const SHOW_MERGE_KILL_COL = true;
 // 前2期列开关：2026-11-06 用户要求新增（采用前2期分解数据容错10并集验证当期）
 
 // 渲染横加减/竖加减4个合并单元格；src 为空或该组无上期数据（全 null）时显示 -
-function renderHjsCells(src) {
-  if (!SHOW_HJS_COLS) return [];
+function renderHjsCells(src, show) {
+  if (!show) return [];
   return HJS_COLS.map((c, i) => {
     const arr = src ? src[c.field] : null;
     const has = arr && arr.some(v => v !== null && v !== undefined);
@@ -667,7 +667,20 @@ function FullDataTable({
   // 首页我的号码交集模块：交集号码与综合列预留行池回调
   onReservedPoolsChange,
   zonghe100Only = false,
+  forceShowAll = false,
 }) {
+  // 复刻页（forceShowAll）：默认隐藏的列全部强制显示
+  const SHOW_HJS_COLS = forceShowAll || SHOW_HJS_COLS_BASE;
+  const SHOW_SLBC_COLS = forceShowAll || SHOW_SLBC_COLS_BASE;
+  const SHOW_ADDSUB_PRO_COL = forceShowAll || SHOW_ADDSUB_PRO_COL_BASE;
+  const SHOW_KILL150_COL = forceShowAll || SHOW_KILL150_COL_BASE;
+  const SHOW_KAIJIANG_SHAHAO_COL = forceShowAll || SHOW_KAIJIANG_SHAHAO_COL_BASE;
+  const SHOW_RC10_COL = forceShowAll || SHOW_RC10_COL_BASE;
+  const SHOW_RC_COL = forceShowAll || SHOW_RC_COL_BASE;
+  const SHOW_JJRONGCUO_COL = forceShowAll || SHOW_JJRONGCUO_COL_BASE;
+  const SHOW_DUANZU_SHAHAO_COL = forceShowAll || SHOW_DUANZU_SHAHAO_COL_BASE;
+  const SHOW_DUANZU_SHA12_COL = forceShowAll || SHOW_DUANZU_SHA12_COL_BASE;
+  const SHOW_FENJIE_CHA_COLS = forceShowAll || SHOW_FENJIE_CHA_COLS_BASE;
 
   const displayData = useMemo(() => data.slice(-showCount), [data, showCount])
   // 首行显示项在完整数据中的上一期（下移一行列在首行也要显示上期值，而非自身）
@@ -1847,7 +1860,7 @@ function FullDataTable({
                   <td style={{ fontWeight: 700, color: sumColor }}>{item.sum}</td>
                   <td style={{ fontWeight: 700, color: spanColor }}>{item.span}</td>
                   {/* 横加减/竖加减：下移一行，显示上期算出的值（与生号/连号/必出号同一规则） */}
-                  {renderHjsCells(prevData)}
+                  {renderHjsCells(prevData, SHOW_HJS_COLS)}
                   {/* 生号 */}
                   {SHOW_SLBC_COLS && (
                     <td style={{ ...shengHaoStyle }}>
@@ -1921,7 +1934,7 @@ function FullDataTable({
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   {/* 横加减/竖加减 - 预留行显示最后一期算出的值（与生号/连号/必出号一致） */}
-                  {renderHjsCells(lastItem)}
+                  {renderHjsCells(lastItem, SHOW_HJS_COLS)}
                   {/* 生号 - 预留行显示最后一期数据 */}
                   {SHOW_SLBC_COLS && (
                     <td style={{ color: '#fff', fontWeight: 600, background: '#1e8449' }}>

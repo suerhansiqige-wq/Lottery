@@ -857,6 +857,7 @@ function App() {
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly || zongheBoth}
+      forceShowAll={tablePageOnly}
       embedded={embedded}
       data={enrichedData}
       fullData={baseData}
