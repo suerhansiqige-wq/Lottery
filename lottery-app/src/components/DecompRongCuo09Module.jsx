@@ -212,10 +212,10 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
 }
 
 /**
- * 复刻页杀号-容错0模块：杀号 = （智取容错0 ∪ 博众容错0）滤除容错9交号码
- * （容错0 = 无容错，容错9 = 累计错1至9，容错9交 = 智取容错9 与 博众容错9 的交集，与上方模块同口径同候选池）。
+ * 复刻页杀号-容错模块：杀号 = （智取容错zqLevel ∪ 博众容错bzLevel）滤除容错9交号码
+ * （容错0 = 无容错，容错1~9 累计口径，容错9交 = 智取容错9 与 博众容错9 的交集，与上方模块同候选池）。
  */
-export function ShaHaoRongCuo0Module({ title, logic, accent, issue, zqText, bzText }) {
+export function ShaHaoRongCuoModule({ title, logic, accent, issue, zqText, bzText, zqLevel = 0, bzLevel = 0 }) {
   const [copied, setCopied] = useState(false);
 
   const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), ZU6_ALL), [zqText]);
@@ -223,10 +223,11 @@ export function ShaHaoRongCuo0Module({ title, logic, accent, issue, zqText, bzTe
 
   const numbers = useMemo(() => {
     if (!zqResult || !zqResult.valid || !bzResult || !bzResult.valid) return [];
+    const pick = (r, k) => (k === 0 ? r.none.numbers : r.levels[k - 1].numbers);
     const rc9Set = new Set(bzResult.levels[8].numbers.filter(n => new Set(zqResult.levels[8].numbers).has(n)));
-    const union = [...new Set([...zqResult.none.numbers, ...bzResult.none.numbers])];
+    const union = [...new Set([...pick(zqResult, zqLevel), ...pick(bzResult, bzLevel)])];
     return union.filter(n => !rc9Set.has(n)).sort();
-  }, [zqResult, bzResult]);
+  }, [zqResult, bzResult, zqLevel, bzLevel]);
 
   const handleCopy = async () => {
     await copyText(numbers.join(' '));
