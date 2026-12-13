@@ -1145,7 +1145,6 @@ function App() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <ShaHaoChaJiModule
               title="杀号-容错6减容错5差集交集"
-              logic="组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与"
               accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
               zqText={decompTexts[nextIssue]}
               bzText={bozhongTexts[nextIssue]}
@@ -1157,7 +1156,6 @@ function App() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <ShaHaoChaJiModule
               title="杀号-容错8减容错7差集交集"
-              logic="组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与"
               accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
               zqText={decompTexts[nextIssue]}
               bzText={bozhongTexts[nextIssue]}

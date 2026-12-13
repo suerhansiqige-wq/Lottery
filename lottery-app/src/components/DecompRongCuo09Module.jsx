@@ -321,7 +321,7 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, zqDuanText, fullDat
  * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示；
  * 模块内附近100期对错百分比行。
  */
-export function ShaHaoChaJiModule({ title, logic, accent, zqText, bzText, high = 6, low = 5, fullData, decompTexts, bozhongTexts }) {
+export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low = 5, fullData, decompTexts, bozhongTexts }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -378,9 +378,6 @@ export function ShaHaoChaJiModule({ title, logic, accent, zqText, bzText, high =
             {numbers.length} 注
           </span>
         </div>
-        {logic ? (
-          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
-        ) : null}
       </div>
       {renderStat100Bar(stat, accent)}
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
