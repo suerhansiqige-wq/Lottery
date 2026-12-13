@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
+import { parseDuanZuGroups, computeDuanZuRongCuo } from '../utils/duanZuRongCuo.js';
 
 // 候选池：1000 注中三位互不相同的组六号码（组三与豹子不参与分解容错）
 const ZU6_ALL = (() => {
@@ -261,6 +262,68 @@ export function ShaHaoRongCuoModule({ title, logic, accent, issue, zqText, bzTex
           flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
           padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
           background: '#fff', color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+        }}>
+          {numbers.join(' ') || '—'}
+        </div>
+        <button
+          onClick={handleCopy}
+          style={{
+            fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
+            cursor: 'pointer', border: 'none', borderRadius: 4,
+            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
+          }}
+        >
+          {copied ? '✓' : '复制'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 复刻页杀号-断组1-2模块：杀号 = 智取断组容错1 与 容错2 号码合并去重（与主表断组杀号1-2列同口径），
+ * 取未开奖期（下期）断组条件，号码一排显示。
+ */
+export function ShaHaoDuanZu12Module({ title, accent, issue, zqDuanText }) {
+  const [copied, setCopied] = useState(false);
+
+  const numbers = useMemo(() => {
+    const groups = parseDuanZuGroups(zqDuanText || '');
+    if (groups.length === 0) return [];
+    const result = computeDuanZuRongCuo(groups, null);
+    const buckets = (result && result.buckets) || {};
+    return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])].sort();
+  }, [zqDuanText]);
+
+  const handleCopy = async () => {
+    await copyText(numbers.join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{
+            fontSize: 12, fontWeight: 800, color: accent.head,
+            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+          }}>
+            {numbers.length} 注
+          </span>
+        </div>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{
+          flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
+          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
+          background: '#fff', color: accent.head, whiteSpace: 'nowrap', overflowX: 'auto',
         }}>
           {numbers.join(' ') || '—'}
         </div>
