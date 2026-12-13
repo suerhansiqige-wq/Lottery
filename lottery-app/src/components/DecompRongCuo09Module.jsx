@@ -95,6 +95,17 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
                 {row.count}注{copiedLevel === row.level ? ' ✓' : ''}
               </span>
               <span style={{ fontSize: 10, color: '#999' }}>{openLevel === row.level ? '收起' : '展开'}</span>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
+                style={{
+                  marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
+                  cursor: 'pointer', border: 'none', borderRadius: 4,
+                  background: copiedLevel === row.level ? '#43a047' : '#e0e0e0',
+                  color: copiedLevel === row.level ? '#fff' : '#333',
+                }}
+              >
+                {copiedLevel === row.level ? '✓' : '复制'}
+              </button>
             </div>
             {openLevel === row.level && (
               <div style={{
@@ -174,6 +185,17 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
                 {row.count}注{copiedLevel === row.level ? ' ✓' : ''}
               </span>
               <span style={{ fontSize: 10, color: '#999' }}>{openLevel === row.level ? '收起' : '展开'}</span>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
+                style={{
+                  marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
+                  cursor: 'pointer', border: 'none', borderRadius: 4,
+                  background: copiedLevel === row.level ? '#43a047' : '#e0e0e0',
+                  color: copiedLevel === row.level ? '#fff' : '#333',
+                }}
+              >
+                {copiedLevel === row.level ? '✓' : '复制'}
+              </button>
             </div>
             {openLevel === row.level && (
               <div style={{
