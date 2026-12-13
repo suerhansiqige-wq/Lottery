@@ -346,10 +346,10 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }
 }
 
 /**
- * 复刻页杀号-容错6减容错5差集交集模块：杀号 = （智取容错6 减 智取容错5）与（博众容错6 减 博众容错5）两差集的交集
- * （与研究页容错6减容错5差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示。
+ * 复刻页杀号-容错差集交集模块：杀号 = （智取容错high 减 智取容错low）与（博众容错high 减 博众容错low）两差集的交集
+ * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示。
  */
-export function ShaHaoChaJi65Module({ title, logic, accent, issue, zqText, bzText }) {
+export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText, high = 6, low = 5 }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -363,11 +363,11 @@ export function ShaHaoChaJi65Module({ title, logic, accent, issue, zqText, bzTex
       const loSet = new Set(lo.numbers);
       return new Set(hi.numbers.filter(n => !loSet.has(n)));
     };
-    const a = diff(zqText, 6, 5);
-    const b = diff(bzText, 6, 5);
+    const a = diff(zqText, high, low);
+    const b = diff(bzText, high, low);
     if (!a || !b) return [];
     return [...a].filter(n => b.has(n)).sort();
-  }, [zqText, bzText]);
+  }, [zqText, bzText, high, low]);
 
   const handleCopy = async () => {
     await copyText(numbers.join(' '));

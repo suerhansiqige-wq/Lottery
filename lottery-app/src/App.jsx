@@ -9,7 +9,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoRongCuoModule, ShaHaoDuanZu12Module, ShaHaoChaJi65Module } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoRongCuoModule, ShaHaoDuanZu12Module, ShaHaoChaJiModule } from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
@@ -1163,13 +1163,25 @@ function App() {
           />
         </div>
         <div style={{ marginTop: 12 }}>
-          <ShaHaoChaJi65Module
+          <ShaHaoChaJiModule
             title="杀号-容错6减容错5差集交集"
             logic="组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与"
             accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
             issue={nextIssue}
             zqText={decompTexts[nextIssue]}
             bzText={bozhongTexts[nextIssue]}
+          />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <ShaHaoChaJiModule
+            title="杀号-容错7减容错6差集交集"
+            logic="组号逻辑：智取容错7减容错6 与 博众容错7减容错6 两差集取交集，组六组三均参与"
+            accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+            issue={nextIssue}
+            zqText={decompTexts[nextIssue]}
+            bzText={bozhongTexts[nextIssue]}
+            high={7}
+            low={6}
           />
         </div>
       </div>
