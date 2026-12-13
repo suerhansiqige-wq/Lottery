@@ -9,6 +9,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
+import DecompRongCuo09Module from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
@@ -1106,6 +1107,20 @@ function App() {
           <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
             {tableNode}
           </main>
+        </div>
+        <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'stretch' }}>
+          <DecompRongCuo09Module
+            title="智取分解容错0-9"
+            accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
+            issue={nextIssue}
+            text={decompTexts[nextIssue]}
+          />
+          <DecompRongCuo09Module
+            title="博众分解容错0-9"
+            accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
+            issue={nextIssue}
+            text={bozhongTexts[nextIssue]}
+          />
         </div>
       </div>
     );
