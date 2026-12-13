@@ -1134,6 +1134,7 @@ function App() {
         <div style={{ marginTop: 12 }}>
           <ShaHaoRongCuo0Module
             title="杀号-容错0"
+            logic="组号逻辑：智取容错0 加 博众容错0 之和，滤除容错9交号码"
             accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
             issue={nextIssue}
             zqText={decompTexts[nextIssue]}

@@ -215,7 +215,7 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
  * 复刻页杀号-容错0模块：杀号 = （智取容错0 ∪ 博众容错0）滤除容错9交号码
  * （容错0 = 无容错，容错9 = 累计错1至9，容错9交 = 智取容错9 与 博众容错9 的交集，与上方模块同口径同候选池）。
  */
-export function ShaHaoRongCuo0Module({ title, accent, issue, zqText, bzText }) {
+export function ShaHaoRongCuo0Module({ title, logic, accent, issue, zqText, bzText }) {
   const [copied, setCopied] = useState(false);
 
   const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), ZU6_ALL), [zqText]);
@@ -248,6 +248,9 @@ export function ShaHaoRongCuo0Module({ title, accent, issue, zqText, bzText }) {
             {numbers.length} 注
           </span>
         </div>
+        {logic ? (
+          <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>{logic}</span>
+        ) : null}
         <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
           {issue ? `${issue} 期` : '—'}
         </span>
