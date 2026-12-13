@@ -249,7 +249,7 @@ function renderStat100Bar(stat, accent) {
  * 复刻页杀号-断组1-2模块：杀号 = 智取断组容错1 与 容错2 号码合并去重（与主表断组杀号1-2列同口径），
  * 取未开奖期（下期）断组条件，号码一排显示；模块内附近100期对错百分比行。
  */
-export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText, fullData, duanZuTexts }) {
+export function ShaHaoDuanZu12Module({ title, logic, accent, zqDuanText, fullData, duanZuTexts }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -291,9 +291,6 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText, 
         {logic ? (
           <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
         ) : null}
-        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
-          {issue ? `${issue} 期` : '—'}
-        </span>
       </div>
       {renderStat100Bar(stat, accent)}
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -324,7 +321,7 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText, 
  * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示；
  * 模块内附近100期对错百分比行。
  */
-export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText, high = 6, low = 5, fullData, decompTexts, bozhongTexts }) {
+export function ShaHaoChaJiModule({ title, logic, accent, zqText, bzText, high = 6, low = 5, fullData, decompTexts, bozhongTexts }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -384,9 +381,6 @@ export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText,
         {logic ? (
           <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
         ) : null}
-        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
-          {issue ? `${issue} 期` : '—'}
-        </span>
       </div>
       {renderStat100Bar(stat, accent)}
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>

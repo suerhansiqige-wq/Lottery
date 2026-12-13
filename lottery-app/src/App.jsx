@@ -1131,44 +1131,43 @@ function App() {
             bzText={bozhongTexts[nextIssue]}
           />
         </div>
-        <div style={{ marginTop: 12 }}>
-          <ShaHaoDuanZu12Module
-            title="杀号-断组1-2"
-            logic="组号逻辑：智取断组容错1 加 容错2 号码合并去重"
-            accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
-            issue={nextIssue}
-            zqDuanText={duanZuZQTexts[nextIssue]}
-            fullData={baseData}
-            duanZuTexts={duanZuZQTexts}
-          />
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <ShaHaoChaJiModule
-            title="杀号-容错6减容错5差集交集"
-            logic="组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与"
-            accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
-            issue={nextIssue}
-            zqText={decompTexts[nextIssue]}
-            bzText={bozhongTexts[nextIssue]}
-            fullData={baseData}
-            decompTexts={decompTexts}
-            bozhongTexts={bozhongTexts}
-          />
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <ShaHaoChaJiModule
-            title="杀号-容错8减容错7差集交集"
-            logic="组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与"
-            accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
-            issue={nextIssue}
-            zqText={decompTexts[nextIssue]}
-            bzText={bozhongTexts[nextIssue]}
-            high={8}
-            low={7}
-            fullData={baseData}
-            decompTexts={decompTexts}
-            bozhongTexts={bozhongTexts}
-          />
+        <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ShaHaoDuanZu12Module
+              title="杀号-断组1-2"
+              logic="组号逻辑：智取断组容错1 加 容错2 号码合并去重"
+              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+              zqDuanText={duanZuZQTexts[nextIssue]}
+              fullData={baseData}
+              duanZuTexts={duanZuZQTexts}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ShaHaoChaJiModule
+              title="杀号-容错6减容错5差集交集"
+              logic="组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与"
+              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+              zqText={decompTexts[nextIssue]}
+              bzText={bozhongTexts[nextIssue]}
+              fullData={baseData}
+              decompTexts={decompTexts}
+              bozhongTexts={bozhongTexts}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ShaHaoChaJiModule
+              title="杀号-容错8减容错7差集交集"
+              logic="组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与"
+              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+              zqText={decompTexts[nextIssue]}
+              bzText={bozhongTexts[nextIssue]}
+              high={8}
+              low={7}
+              fullData={baseData}
+              decompTexts={decompTexts}
+              bozhongTexts={bozhongTexts}
+            />
+          </div>
         </div>
       </div>
     );
