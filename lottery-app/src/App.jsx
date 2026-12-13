@@ -1135,7 +1135,7 @@ function App() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <ShaHaoDuanZu12Module
               title="杀号-断组1-2"
-              logic="组号逻辑：智取断组容错1 加 容错2 号码合并去重"
+              logic="智取断组容错1 加 容错2 号码合并去重"
               accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
               zqDuanText={duanZuZQTexts[nextIssue]}
               fullData={baseData}
