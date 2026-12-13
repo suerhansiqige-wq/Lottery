@@ -372,7 +372,7 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
       </div>
       <SummaryTable rows={rows} accent={accent} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={6} low={5} />
-      <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={9} low={6} />
+      <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={9} low={5} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={7} low={6} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={8} low={7} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={9} low={8} />
