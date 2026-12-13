@@ -9,7 +9,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
-import DecompRongCuo09Module from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module } from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
@@ -1120,6 +1120,15 @@ function App() {
             accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
             issue={nextIssue}
             text={bozhongTexts[nextIssue]}
+          />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <RongCuoJiaoJi09Module
+            title="智取博众同档容错交集0-9"
+            accent={{ bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' }}
+            issue={nextIssue}
+            zqText={decompTexts[nextIssue]}
+            bzText={bozhongTexts[nextIssue]}
           />
         </div>
       </div>

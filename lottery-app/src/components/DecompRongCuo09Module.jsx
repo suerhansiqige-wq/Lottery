@@ -111,3 +111,82 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
     </div>
   );
 }
+
+/**
+ * 复刻页智取博众同档容错交集模块：容错k交集 = 智取容错k 与 博众容错k 号码的交集
+ * （容错0 = 无容错，容错1~9 累计口径，与上方两模块同口径同候选池）。
+ * 布局每排5档共2排；点注数复制该档交集号码，点档位行展开或收起号码。
+ */
+export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) {
+  const [openLevel, setOpenLevel] = useState(null);
+  const [copiedLevel, setCopiedLevel] = useState(null);
+
+  const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), ZU6_ALL), [zqText]);
+  const bzResult = useMemo(() => computeRongCuo(parseDecompGroups(bzText || ''), ZU6_ALL), [bzText]);
+
+  const rows = useMemo(() => {
+    if (!zqResult || !zqResult.valid || !bzResult || !bzResult.valid) return [];
+    const pick = (r, k) => (k === 0 ? r.none.numbers : r.levels[k - 1].numbers);
+    const list = [];
+    for (let k = 0; k <= 9; k++) {
+      const bzSet = new Set(pick(bzResult, k));
+      const numbers = pick(zqResult, k).filter(n => bzSet.has(n));
+      list.push({ level: k, label: `容错${k}交`, count: numbers.length, numbers });
+    }
+    return list;
+  }, [zqResult, bzResult]);
+
+  const handleCopy = async (level, numbers) => {
+    await copyText(numbers.join(' '));
+    setCopiedLevel(level);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, maxHeight: 420, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, alignItems: 'start' }}>
+        {!rows.length ? (
+          <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>该期无分解条件</div>
+        ) : rows.map(row => (
+          <div key={row.level} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
+            <div
+              onClick={() => setOpenLevel(openLevel === row.level ? null : row.level)}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none' }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{row.label}</span>
+              <span
+                onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
+                title="点击复制该档交集号码"
+                style={{
+                  fontSize: 12, fontWeight: 800, color: copiedLevel === row.level ? '#fff' : '#1b5e20',
+                  background: copiedLevel === row.level ? '#43a047' : '#e8f5e9',
+                  borderRadius: 8, padding: '0 8px', cursor: 'pointer', whiteSpace: 'nowrap',
+                }}
+              >
+                {row.count}注{copiedLevel === row.level ? ' ✓' : ''}
+              </span>
+              <span style={{ fontSize: 10, color: '#999' }}>{openLevel === row.level ? '收起' : '展开'}</span>
+            </div>
+            {openLevel === row.level && (
+              <div style={{
+                fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
+                padding: 4, borderTop: `1px solid ${accent.border}`,
+                color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+              }}>
+                {row.numbers.join(' ') || '—'}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
