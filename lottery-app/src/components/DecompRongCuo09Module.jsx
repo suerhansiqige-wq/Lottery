@@ -249,7 +249,7 @@ export function ShaHaoRongCuo0Module({ title, logic, accent, issue, zqText, bzTe
           </span>
         </div>
         {logic ? (
-          <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.95 }}>{logic}</span>
+          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
         ) : null}
         <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
           {issue ? `${issue} 期` : '—'}
