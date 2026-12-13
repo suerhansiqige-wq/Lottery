@@ -284,7 +284,7 @@ export function ShaHaoRongCuoModule({ title, logic, accent, issue, zqText, bzTex
  * 复刻页杀号-断组1-2模块：杀号 = 智取断组容错1 与 容错2 号码合并去重（与主表断组杀号1-2列同口径），
  * 取未开奖期（下期）断组条件，号码一排显示。
  */
-export function ShaHaoDuanZu12Module({ title, accent, issue, zqDuanText }) {
+export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -315,6 +315,83 @@ export function ShaHaoDuanZu12Module({ title, accent, issue, zqDuanText }) {
             {numbers.length} 注
           </span>
         </div>
+        {logic ? (
+          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
+        ) : null}
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{
+          flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
+          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
+          background: '#fff', color: accent.head, whiteSpace: 'nowrap', overflowX: 'auto',
+        }}>
+          {numbers.join(' ') || '—'}
+        </div>
+        <button
+          onClick={handleCopy}
+          style={{
+            fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
+            cursor: 'pointer', border: 'none', borderRadius: 4,
+            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
+          }}
+        >
+          {copied ? '✓' : '复制'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 复刻页杀号-容错6减容错5差集交集模块：杀号 = （智取容错6 减 智取容错5）与（博众容错6 减 博众容错5）两差集的交集
+ * （与研究页容错6减容错5差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示。
+ */
+export function ShaHaoChaJi65Module({ title, logic, accent, issue, zqText, bzText }) {
+  const [copied, setCopied] = useState(false);
+
+  const numbers = useMemo(() => {
+    const diff = (text, high, low) => {
+      const groups = parseDecompGroups(text || '');
+      if (groups.length === 0) return null;
+      const levels = computeRongCuo(groups).levels;
+      const hi = levels.find(l => l.level === high);
+      const lo = levels.find(l => l.level === low);
+      if (!hi || !lo) return null;
+      const loSet = new Set(lo.numbers);
+      return new Set(hi.numbers.filter(n => !loSet.has(n)));
+    };
+    const a = diff(zqText, 6, 5);
+    const b = diff(bzText, 6, 5);
+    if (!a || !b) return [];
+    return [...a].filter(n => b.has(n)).sort();
+  }, [zqText, bzText]);
+
+  const handleCopy = async () => {
+    await copyText(numbers.join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{
+            fontSize: 12, fontWeight: 800, color: accent.head,
+            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+          }}>
+            {numbers.length} 注
+          </span>
+        </div>
+        {logic ? (
+          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
+        ) : null}
         <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
           {issue ? `${issue} 期` : '—'}
         </span>
