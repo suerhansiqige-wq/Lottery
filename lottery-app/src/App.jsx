@@ -851,6 +851,8 @@ function App() {
   const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
   const zongheBoth = new URLSearchParams(window.location.search).get('view') === 'zonghe100both';
   const researchOnly = new URLSearchParams(window.location.search).get('view') === 'yanjiu';
+  // 复刻页：只渲染图中部分（页头+主表含直选高倍/合并杀号/分解/断组列+右侧直选高倍与保本投注模块），不带下方面板
+  const tablePageOnly = new URLSearchParams(window.location.search).get('view') === 'tablepage';
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
@@ -1094,6 +1096,19 @@ function App() {
     </div>
   );
 
+  if (tablePageOnly) {
+    return (
+      <div className="app">
+        {controlsNode}
+        {headerNode}
+        <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
+          <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
+            {tableNode}
+          </main>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={strategyOnly ? undefined : 'app'} style={strategyOnly ? { padding: 8, minHeight: '100vh', background: '#f5f7fa' } : undefined}>
       {controlsNode}
