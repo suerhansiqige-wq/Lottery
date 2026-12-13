@@ -212,11 +212,44 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
   );
 }
 
+// 杀号模块近100期对错统计：取最近100个已开奖期逐期同口径验证，开奖号不在当期杀集记杀对，在杀集记误杀
+function killStat100(fullData, killOf) {
+  const recs = (fullData || []).slice(-100);
+  if (recs.length === 0) return null;
+  let total = 0;
+  let right = 0;
+  for (const rec of recs) {
+    const kill = killOf(rec);
+    if (!kill) continue;
+    total++;
+    const draw = '' + rec.d1 + '' + rec.d2 + '' + rec.d3;
+    if (!kill.includes(draw)) right++;
+  }
+  const wrong = total - right;
+  const pct = (n) => (total ? `${Math.round((n / total) * 100)}%` : '—');
+  return { from: recs[0].issue, to: recs[recs.length - 1].issue, total, right, wrong, rightPct: pct(right), wrongPct: pct(wrong) };
+}
+
+// 模块内近100期对错行：白底细条显示可验证期数与杀对、误杀的期数和百分比
+function renderStat100Bar(stat, accent) {
+  if (!stat) return null;
+  return (
+    <div style={{
+      padding: '3px 10px', background: '#fff', borderTop: `1px solid ${accent.border}`,
+      display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12, fontWeight: 800, color: accent.head,
+    }}>
+      <span>近100期（{stat.from} 至 {stat.to} 期）可验证 {stat.total}期</span>
+      <span style={{ color: '#1b5e20' }}>杀对 {stat.right}期 {stat.rightPct}</span>
+      <span style={{ color: '#c62828' }}>误杀 {stat.wrong}期 {stat.wrongPct}</span>
+    </div>
+  );
+}
+
 /**
  * 复刻页杀号-断组1-2模块：杀号 = 智取断组容错1 与 容错2 号码合并去重（与主表断组杀号1-2列同口径），
- * 取未开奖期（下期）断组条件，号码一排显示。
+ * 取未开奖期（下期）断组条件，号码一排显示；模块内附近100期对错百分比行。
  */
-export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }) {
+export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText, fullData, duanZuTexts }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -226,6 +259,14 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }
     const buckets = (result && result.buckets) || {};
     return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])].sort();
   }, [zqDuanText]);
+
+  const stat = useMemo(() => killStat100(fullData, (rec) => {
+    const groups = parseDuanZuGroups((duanZuTexts && duanZuTexts[rec.issue]) || '');
+    if (groups.length === 0) return null;
+    const res = computeDuanZuRongCuo(groups, null);
+    const buckets = (res && res.buckets) || {};
+    return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])];
+  }), [fullData, duanZuTexts]);
 
   const handleCopy = async () => {
     await copyText(numbers.join(' '));
@@ -254,6 +295,7 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }
           {issue ? `${issue} 期` : '—'}
         </span>
       </div>
+      {renderStat100Bar(stat, accent)}
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
@@ -278,98 +320,11 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }
 }
 
 /**
- * 复刻页杀号模块近100期对错百分比视图：对五个杀号模块（容错0/容错1/断组1-2/容错6减5差集交集/容错8减7差集交集）
- * 各自同口径取最近 100 个已开奖期逐期验证：开奖号不在当期杀号内记杀对，在杀号内记误杀，
- * 输出可验证期数与杀对、误杀的期数和百分比。
- */
-export function ShaModVerify100Module({ title, accent, fullData, decompTexts, bozhongTexts, duanZuZQTexts, count = 100 }) {
-  const result = useMemo(() => {
-    const recs = (fullData || []).slice(-count);
-    const chaKill = (rec, high, low) => {
-      const zg = parseDecompGroups((decompTexts && decompTexts[rec.issue]) || '');
-      const bg = parseDecompGroups((bozhongTexts && bozhongTexts[rec.issue]) || '');
-      if (zg.length === 0 || bg.length === 0) return null;
-      const diff = (groups) => {
-        const lv = computeRongCuo(groups).levels;
-        const hi = lv.find(l => l.level === high);
-        const lo = lv.find(l => l.level === low);
-        if (!hi || !lo) return null;
-        const loSet = new Set(lo.numbers);
-        return new Set(hi.numbers.filter(n => !loSet.has(n)));
-      };
-      const a = diff(zg);
-      const b = diff(bg);
-      if (!a || !b) return null;
-      return [...a].filter(n => b.has(n));
-    };
-    const dzKill = (rec) => {
-      const groups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[rec.issue]) || '');
-      if (groups.length === 0) return null;
-      const res = computeDuanZuRongCuo(groups, null);
-      const buckets = (res && res.buckets) || {};
-      return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])];
-    };
-    const stat = (fn) => {
-      let total = 0;
-      let right = 0;
-      for (const rec of recs) {
-        const kill = fn(rec);
-        if (!kill) continue;
-        total++;
-        const draw = '' + rec.d1 + '' + rec.d2 + '' + rec.d3;
-        if (!kill.includes(draw)) right++;
-      }
-      const wrong = total - right;
-      const pct = (n) => (total ? `${Math.round((n / total) * 100)}%` : '—');
-      return { total, right, wrong, rightPct: pct(right), wrongPct: pct(wrong) };
-    };
-    return {
-      from: recs.length ? recs[0].issue : null,
-      to: recs.length ? recs[recs.length - 1].issue : null,
-      rows: [
-        { label: '杀号-断组1-2', ...stat(dzKill) },
-        { label: '杀号-容错6减容错5差集交集', ...stat(r => chaKill(r, 6, 5)) },
-        { label: '杀号-容错8减容错7差集交集', ...stat(r => chaKill(r, 8, 7)) },
-      ],
-    };
-  }, [fullData, decompTexts, bozhongTexts, duanZuZQTexts, count]);
-
-  return (
-    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
-      <div style={{
-        padding: '6px 10px', background: accent.head, color: '#fff',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
-      }}>
-        <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
-        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
-          {result.from && result.to ? `${result.from} 期 至 ${result.to} 期` : '—'}
-        </span>
-      </div>
-      <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', gap: 8, fontSize: 11, fontWeight: 800, color: accent.head, padding: '0 8px' }}>
-          <span style={{ flex: 1, minWidth: 0 }}>模块</span>
-          <span style={{ width: 90, textAlign: 'right' }}>可验证期数</span>
-          <span style={{ width: 110, textAlign: 'right' }}>杀对（期/百分比）</span>
-          <span style={{ width: 110, textAlign: 'right' }}>误杀（期/百分比）</span>
-        </div>
-        {result.rows.map(row => (
-          <div key={row.label} style={{ display: 'flex', gap: 8, alignItems: 'center', background: '#fff', border: `1px solid ${accent.border}`, borderRadius: 4, padding: '3px 8px' }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.label}</span>
-            <span style={{ width: 90, textAlign: 'right', fontSize: 12, fontWeight: 800, color: '#333' }}>{row.total}期</span>
-            <span style={{ width: 110, textAlign: 'right', fontSize: 12, fontWeight: 800, color: '#1b5e20' }}>{row.right}期 {row.rightPct}</span>
-            <span style={{ width: 110, textAlign: 'right', fontSize: 12, fontWeight: 800, color: '#c62828' }}>{row.wrong}期 {row.wrongPct}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
  * 复刻页杀号-容错差集交集模块：杀号 = （智取容错high 减 智取容错low）与（博众容错high 减 博众容错low）两差集的交集
- * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示。
+ * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示；
+ * 模块内附近100期对错百分比行。
  */
-export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText, high = 6, low = 5 }) {
+export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText, high = 6, low = 5, fullData, decompTexts, bozhongTexts }) {
   const [copied, setCopied] = useState(false);
 
   const numbers = useMemo(() => {
@@ -388,6 +343,23 @@ export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText,
     if (!a || !b) return [];
     return [...a].filter(n => b.has(n)).sort();
   }, [zqText, bzText, high, low]);
+
+  const stat = useMemo(() => killStat100(fullData, (rec) => {
+    const diffOf = (texts) => {
+      const groups = parseDecompGroups((texts && texts[rec.issue]) || '');
+      if (groups.length === 0) return null;
+      const levels = computeRongCuo(groups).levels;
+      const hi = levels.find(l => l.level === high);
+      const lo = levels.find(l => l.level === low);
+      if (!hi || !lo) return null;
+      const loSet = new Set(lo.numbers);
+      return new Set(hi.numbers.filter(n => !loSet.has(n)));
+    };
+    const a = diffOf(decompTexts);
+    const b = diffOf(bozhongTexts);
+    if (!a || !b) return null;
+    return [...a].filter(n => b.has(n));
+  }), [fullData, decompTexts, bozhongTexts, high, low]);
 
   const handleCopy = async () => {
     await copyText(numbers.join(' '));
@@ -416,6 +388,7 @@ export function ShaHaoChaJiModule({ title, logic, accent, issue, zqText, bzText,
           {issue ? `${issue} 期` : '—'}
         </span>
       </div>
+      {renderStat100Bar(stat, accent)}
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
