@@ -213,74 +213,6 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
 }
 
 /**
- * 复刻页杀号-容错模块：杀号 = （智取容错zqLevel ∪ 博众容错bzLevel）滤除容错9交号码
- * （容错0 = 无容错，容错1~9 累计口径，容错9交 = 智取容错9 与 博众容错9 的交集，与上方模块同候选池）。
- */
-export function ShaHaoRongCuoModule({ title, logic, accent, issue, zqText, bzText, zqLevel = 0, bzLevel = 0 }) {
-  const [copied, setCopied] = useState(false);
-
-  const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), ZU6_ALL), [zqText]);
-  const bzResult = useMemo(() => computeRongCuo(parseDecompGroups(bzText || ''), ZU6_ALL), [bzText]);
-
-  const numbers = useMemo(() => {
-    if (!zqResult || !zqResult.valid || !bzResult || !bzResult.valid) return [];
-    const pick = (r, k) => (k === 0 ? r.none.numbers : r.levels[k - 1].numbers);
-    const rc9Set = new Set(bzResult.levels[8].numbers.filter(n => new Set(zqResult.levels[8].numbers).has(n)));
-    const union = [...new Set([...pick(zqResult, zqLevel), ...pick(bzResult, bzLevel)])];
-    return union.filter(n => !rc9Set.has(n)).sort();
-  }, [zqResult, bzResult, zqLevel, bzLevel]);
-
-  const handleCopy = async () => {
-    await copyText(numbers.join(' '));
-    setCopied(true);
-  };
-
-  return (
-    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
-      <div style={{
-        padding: '6px 10px', background: accent.head, color: '#fff',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
-          <span style={{
-            fontSize: 12, fontWeight: 800, color: accent.head,
-            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
-          }}>
-            {numbers.length} 注
-          </span>
-        </div>
-        {logic ? (
-          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
-        ) : null}
-        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
-          {issue ? `${issue} 期` : '—'}
-        </span>
-      </div>
-      <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{
-          flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
-          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
-          background: '#fff', color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-        }}>
-          {numbers.join(' ') || '—'}
-        </div>
-        <button
-          onClick={handleCopy}
-          style={{
-            fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
-            cursor: 'pointer', border: 'none', borderRadius: 4,
-            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
-          }}
-        >
-          {copied ? '✓' : '复制'}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
  * 复刻页杀号-断组1-2模块：杀号 = 智取断组容错1 与 容错2 号码合并去重（与主表断组杀号1-2列同口径），
  * 取未开奖期（下期）断组条件，号码一排显示。
  */
@@ -353,17 +285,6 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, issue, zqDuanText }
 export function ShaModVerify100Module({ title, accent, fullData, decompTexts, bozhongTexts, duanZuZQTexts, count = 100 }) {
   const result = useMemo(() => {
     const recs = (fullData || []).slice(-count);
-    const rcKill = (rec, k) => {
-      const zg = parseDecompGroups((decompTexts && decompTexts[rec.issue]) || '');
-      const bg = parseDecompGroups((bozhongTexts && bozhongTexts[rec.issue]) || '');
-      if (zg.length === 0 || bg.length === 0) return null;
-      const zq = computeRongCuo(zg, ZU6_ALL);
-      const bz = computeRongCuo(bg, ZU6_ALL);
-      const rc9 = new Set(bz.levels[8].numbers.filter(n => new Set(zq.levels[8].numbers).has(n)));
-      const pick = (r, lv) => (lv === 0 ? r.none.numbers : r.levels[lv - 1].numbers);
-      const union = [...new Set([...pick(zq, k), ...pick(bz, k)])];
-      return union.filter(n => !rc9.has(n));
-    };
     const chaKill = (rec, high, low) => {
       const zg = parseDecompGroups((decompTexts && decompTexts[rec.issue]) || '');
       const bg = parseDecompGroups((bozhongTexts && bozhongTexts[rec.issue]) || '');
@@ -406,8 +327,6 @@ export function ShaModVerify100Module({ title, accent, fullData, decompTexts, bo
       from: recs.length ? recs[0].issue : null,
       to: recs.length ? recs[recs.length - 1].issue : null,
       rows: [
-        { label: '杀号-容错0', ...stat(r => rcKill(r, 0)) },
-        { label: '杀号-容错1', ...stat(r => rcKill(r, 1)) },
         { label: '杀号-断组1-2', ...stat(dzKill) },
         { label: '杀号-容错6减容错5差集交集', ...stat(r => chaKill(r, 6, 5)) },
         { label: '杀号-容错8减容错7差集交集', ...stat(r => chaKill(r, 8, 7)) },

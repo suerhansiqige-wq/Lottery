@@ -313,30 +313,15 @@ const FENJIE_CHA_COLS = [
   { key: 'fj98', high: 9, low: 8, th: '分解杀9-8' },
 ];
 
-// 杀号模块列开关：复刻页表下五个杀号模块（容错0/容错1/断组1-2/容错6减5差集交集/容错8减7差集交集）以列形式嵌入合并杀号列右侧；模块本体不动
+// 杀号模块列开关：复刻页表下三个杀号模块（断组1-2/容错6减5差集交集/容错8减7差集交集）以列形式嵌入合并杀号列右侧；模块本体不动
 const SHOW_SHA_MOD_COLS = true;
 
 // 杀号模块列配置：口径与复刻页表下同名模块完全一致；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)
 const SHA_MOD_COLS = [
-  { key: 'shamod0', rec: 'rc0', th: '杀号-容错0', title: '组号逻辑：智取容错0 加 博众容错0 之和，滤除容错9交号码；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
-  { key: 'shamod1', rec: 'rc1', th: '杀号-容错1', title: '组号逻辑：智取容错1 加 博众容错1 之和，滤除容错9交号码；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
   { key: 'shamoddz', rec: 'dz', th: '杀号-断组1-2', title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
   { key: 'shamod65', rec: 'cha65', th: '杀号-容错6减容错5差集交集', title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
   { key: 'shamod87', rec: 'cha87', th: '杀号-容错8减容错7差集交集', title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
 ];
-
-// 杀号-容错0/容错1列候选池：1000 注中三位互不相同的组六号码（与复刻页模块同池，组三与豹子不参与）
-const ZU6_POOL = (() => {
-  const arr = [];
-  for (let a = 0; a < 10; a++) {
-    for (let b = 0; b < 10; b++) {
-      for (let c = 0; c < 10; c++) {
-        if (a !== b && b !== c && a !== c) arr.push('' + a + b + c);
-      }
-    }
-  }
-  return arr;
-})();
 
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
@@ -1460,20 +1445,12 @@ function FullDataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayData, appNextIssue, duanZuZQTexts, decompTexts, bozhongTexts]);
 
-  // 杀号模块列：单期五列杀号（口径同复刻页模块）；无分解条件时 rc/cha 键缺失显示 -，断组列无断组条件时为 0 注
+  // 杀号模块列：单期三列杀号（口径同复刻页模块）；无分解条件时 cha 键缺失显示 -，断组列无断组条件时为 0 注
   const computeShaModRec = (issue) => {
     const rec = { dz: getDuanZuSha12Numbers(issue) };
     const zqGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
     const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[issue]) || '');
     if (zqGroups.length === 0 || bzGroups.length === 0) return rec;
-    const zq = computeRongCuo(zqGroups, ZU6_POOL);
-    const bz = computeRongCuo(bzGroups, ZU6_POOL);
-    const rc9Set = new Set(bz.levels[8].numbers.filter(n => new Set(zq.levels[8].numbers).has(n)));
-    const pick = (r, k) => (k === 0 ? r.none.numbers : r.levels[k - 1].numbers);
-    for (const k of [0, 1]) {
-      const union = [...new Set([...pick(zq, k), ...pick(bz, k)])];
-      rec['rc' + k] = union.filter(n => !rc9Set.has(n)).sort();
-    }
     rec.cha65 = getFenJieChaNumbers(issue, 6, 5);
     rec.cha87 = getFenJieChaNumbers(issue, 8, 7);
     return rec;
