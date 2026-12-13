@@ -73,9 +73,9 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
           {issue ? `${issue} 期` : '—'}
         </span>
       </div>
-      <div style={{ padding: 8, maxHeight: 420, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ padding: 8, maxHeight: 420, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, alignItems: 'start' }}>
         {!result || !result.valid ? (
-          <div style={{ fontSize: 12, color: '#999', padding: 8 }}>该期无分解条件</div>
+          <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>该期无分解条件</div>
         ) : rows.map(row => (
           <div key={row.level} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
             <div
