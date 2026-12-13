@@ -210,3 +210,67 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
     </div>
   );
 }
+
+/**
+ * 复刻页杀号-容错0模块：杀号 = （智取容错0 ∪ 博众容错0）滤除容错9交号码
+ * （容错0 = 无容错，容错9 = 累计错1至9，容错9交 = 智取容错9 与 博众容错9 的交集，与上方模块同口径同候选池）。
+ */
+export function ShaHaoRongCuo0Module({ title, accent, issue, zqText, bzText }) {
+  const [copied, setCopied] = useState(false);
+
+  const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), ZU6_ALL), [zqText]);
+  const bzResult = useMemo(() => computeRongCuo(parseDecompGroups(bzText || ''), ZU6_ALL), [bzText]);
+
+  const numbers = useMemo(() => {
+    if (!zqResult || !zqResult.valid || !bzResult || !bzResult.valid) return [];
+    const rc9Set = new Set(bzResult.levels[8].numbers.filter(n => new Set(zqResult.levels[8].numbers).has(n)));
+    const union = [...new Set([...zqResult.none.numbers, ...bzResult.none.numbers])];
+    return union.filter(n => !rc9Set.has(n)).sort();
+  }, [zqResult, bzResult]);
+
+  const handleCopy = async () => {
+    await copyText(numbers.join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{
+            fontSize: 12, fontWeight: 800, color: accent.head,
+            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+          }}>
+            {numbers.length} 注
+          </span>
+        </div>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{
+          flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
+          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
+          background: '#fff', color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+        }}>
+          {numbers.join(' ') || '—'}
+        </div>
+        <button
+          onClick={handleCopy}
+          style={{
+            fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
+            cursor: 'pointer', border: 'none', borderRadius: 4,
+            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
+          }}
+        >
+          {copied ? '✓' : '复制'}
+        </button>
+      </div>
+    </div>
+  );
+}
