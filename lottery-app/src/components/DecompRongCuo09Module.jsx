@@ -80,7 +80,7 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
           <div key={row.level} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
             <div
               onClick={() => setOpenLevel(openLevel === row.level ? null : row.level)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 8px', cursor: 'pointer', userSelect: 'none' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
             >
               <span style={{ fontSize: 12, fontWeight: 800, color: accent.head, minWidth: 44 }}>{row.label}</span>
               <span
@@ -94,12 +94,11 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
               >
                 {row.count}注{copiedLevel === row.level ? ' ✓' : ''}
               </span>
-              <span style={{ fontSize: 10, color: '#999' }}>{openLevel === row.level ? '收起' : '展开'}</span>
               <button
                 onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
                 style={{
                   marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
-                  cursor: 'pointer', border: 'none', borderRadius: 4,
+                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
                   background: copiedLevel === row.level ? '#43a047' : '#e0e0e0',
                   color: copiedLevel === row.level ? '#fff' : '#333',
                 }}
@@ -170,7 +169,7 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
           <div key={row.level} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
             <div
               onClick={() => setOpenLevel(openLevel === row.level ? null : row.level)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
             >
               <span style={{ fontSize: 12, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{row.label}</span>
               <span
@@ -184,12 +183,11 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
               >
                 {row.count}注{copiedLevel === row.level ? ' ✓' : ''}
               </span>
-              <span style={{ fontSize: 10, color: '#999' }}>{openLevel === row.level ? '收起' : '展开'}</span>
               <button
                 onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
                 style={{
                   marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
-                  cursor: 'pointer', border: 'none', borderRadius: 4,
+                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
                   background: copiedLevel === row.level ? '#43a047' : '#e0e0e0',
                   color: copiedLevel === row.level ? '#fff' : '#333',
                 }}
