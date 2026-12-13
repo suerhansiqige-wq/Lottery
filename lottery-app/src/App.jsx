@@ -1196,6 +1196,18 @@ function App() {
             low={7}
           />
         </div>
+        <div style={{ marginTop: 12 }}>
+          <ShaHaoChaJiModule
+            title="杀号-容错9减容错8差集交集"
+            logic="组号逻辑：智取容错9减容错8 与 博众容错9减容错8 两差集取交集，组六组三均参与"
+            accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+            issue={nextIssue}
+            zqText={decompTexts[nextIssue]}
+            bzText={bozhongTexts[nextIssue]}
+            high={9}
+            low={8}
+          />
+        </div>
       </div>
     );
   }
