@@ -313,6 +313,31 @@ const FENJIE_CHA_COLS = [
   { key: 'fj98', high: 9, low: 8, th: '分解杀9-8' },
 ];
 
+// 杀号模块列开关：复刻页表下五个杀号模块（容错0/容错1/断组1-2/容错6减5差集交集/容错8减7差集交集）以列形式嵌入合并杀号列右侧；模块本体不动
+const SHOW_SHA_MOD_COLS = true;
+
+// 杀号模块列配置：口径与复刻页表下同名模块完全一致；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)
+const SHA_MOD_COLS = [
+  { key: 'shamod0', rec: 'rc0', th: '杀号-容错0', title: '组号逻辑：智取容错0 加 博众容错0 之和，滤除容错9交号码；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod1', rec: 'rc1', th: '杀号-容错1', title: '组号逻辑：智取容错1 加 博众容错1 之和，滤除容错9交号码；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamoddz', rec: 'dz', th: '杀号-断组1-2', title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod65', rec: 'cha65', th: '杀号-容错6减容错5差集交集', title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod87', rec: 'cha87', th: '杀号-容错8减容错7差集交集', title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+];
+
+// 杀号-容错0/容错1列候选池：1000 注中三位互不相同的组六号码（与复刻页模块同池，组三与豹子不参与）
+const ZU6_POOL = (() => {
+  const arr = [];
+  for (let a = 0; a < 10; a++) {
+    for (let b = 0; b < 10; b++) {
+      for (let c = 0; c < 10; c++) {
+        if (a !== b && b !== c && a !== c) arr.push('' + a + b + c);
+      }
+    }
+  }
+  return arr;
+})();
+
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
 const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
@@ -1435,6 +1460,34 @@ function FullDataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayData, appNextIssue, duanZuZQTexts, decompTexts, bozhongTexts]);
 
+  // 杀号模块列：单期五列杀号（口径同复刻页模块）；无分解条件时 rc/cha 键缺失显示 -，断组列无断组条件时为 0 注
+  const computeShaModRec = (issue) => {
+    const rec = { dz: getDuanZuSha12Numbers(issue) };
+    const zqGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
+    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[issue]) || '');
+    if (zqGroups.length === 0 || bzGroups.length === 0) return rec;
+    const zq = computeRongCuo(zqGroups, ZU6_POOL);
+    const bz = computeRongCuo(bzGroups, ZU6_POOL);
+    const rc9Set = new Set(bz.levels[8].numbers.filter(n => new Set(zq.levels[8].numbers).has(n)));
+    const pick = (r, k) => (k === 0 ? r.none.numbers : r.levels[k - 1].numbers);
+    for (const k of [0, 1]) {
+      const union = [...new Set([...pick(zq, k), ...pick(bz, k)])];
+      rec['rc' + k] = union.filter(n => !rc9Set.has(n)).sort();
+    }
+    rec.cha65 = getFenJieChaNumbers(issue, 6, 5);
+    rec.cha87 = getFenJieChaNumbers(issue, 8, 7);
+    return rec;
+  };
+
+  // 杀号模块列缓存：每期算一次（含下期预留行），避免逐格重算
+  const shaModCache = useMemo(() => {
+    const map = new Map();
+    for (const item of displayData) map.set(item.issue, computeShaModRec(item.issue));
+    map.set(appNextIssue, computeShaModRec(appNextIssue));
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayData, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts]);
+
   // 直选高倍列预留行号码：基础池滤除断组杀号1-2与分解杀四列下期号码；同时作为右侧直选高倍/保本两框的基础池
   const tailZhiXuanGaoBeiColNumbers = useMemo(() => {
     const exclude = gaoBeiExcludeCache.get(appNextIssue);
@@ -1492,6 +1545,24 @@ function FullDataTable({
     if (!SHOW_FENJIE_CHA_COLS) return null;
     const killNumbers = fenJieChaCache.get(issue + '|' + col.key) || [];
     if (killNumbers.length === 0) {
+      return <td key={col.key} style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? !killNumbers.includes(drawNum) : null;
+    return (
+      <td key={col.key} style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        <ClickableCount count={killNumbers.length} hit={hit} numbers={killNumbers} />
+      </td>
+    );
+  };
+
+  // 杀号模块列：点注数复制该期杀号，✓=杀对，✗=误杀；无分解条件显示 -
+  const renderShaModCell = (issue, col) => {
+    if (!SHOW_SHA_MOD_COLS) return null;
+    const rec = shaModCache.get(issue);
+    const killNumbers = rec ? rec[col.rec] : undefined;
+    if (!killNumbers) {
       return <td key={col.key} style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
     }
     const item = displayData.find(d => d.issue === issue);
@@ -1790,6 +1861,9 @@ function FullDataTable({
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
                 {SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
+                {SHOW_SHA_MOD_COLS && SHA_MOD_COLS.map(col => (
+                  <th key={col.key} title={col.title}>{col.th}</th>
+                ))}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
@@ -1903,6 +1977,8 @@ function FullDataTable({
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
                   {/* 合并杀号：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
                   {SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
+                  {/* 杀号模块列：复刻页五个杀号模块同口径列形式，✓=杀对，✗=误杀 */}
+                  {SHOW_SHA_MOD_COLS && SHA_MOD_COLS.map(col => renderShaModCell(item.issue, col))}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期：采用前2期智取分解容错10 ∪ 博众分解容错10验证当期 */}
@@ -2091,6 +2167,16 @@ function FullDataTable({
                       </td>
                     );
                   })()}
+                  {/* 杀号模块列 - 预留行：下期杀号注数（尚未开奖，无对错） */}
+                  {SHOW_SHA_MOD_COLS && SHA_MOD_COLS.map(col => {
+                    const rec = shaModCache.get(appNextIssue);
+                    const nums = rec ? rec[col.rec] : undefined;
+                    return (
+                      <td key={col.key + 'Next'} style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {nums ? <ClickableCount count={nums.length} hit={null} numbers={nums} color="#1b5e20" /> : '-'}
+                      </td>
+                    );
+                  })}
                   {/* 智取分解 / 博众分解 - 预留行：下期分解条件录入框（点按钮后锁定，密码解锁再编辑） */}
                   {DECOMP_COLS.map(c => renderDecompCell(c.kind, appNextIssue || nextIssue, c.title))}
                   {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
