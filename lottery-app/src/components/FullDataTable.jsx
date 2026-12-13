@@ -669,9 +669,9 @@ function FullDataTable({
   zonghe100Only = false,
   forceShowAll = false,
 }) {
-  // 复刻页（forceShowAll）：默认隐藏的列全部强制显示
-  const SHOW_HJS_COLS = forceShowAll || SHOW_HJS_COLS_BASE;
-  const SHOW_SLBC_COLS = forceShowAll || SHOW_SLBC_COLS_BASE;
+  // 复刻页（forceShowAll）：默认隐藏的列全部强制显示，横竖加减与生连必除外（用户要求复刻页隐藏）
+  const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE;
+  const SHOW_SLBC_COLS = SHOW_SLBC_COLS_BASE;
   const SHOW_ADDSUB_PRO_COL = forceShowAll || SHOW_ADDSUB_PRO_COL_BASE;
   const SHOW_KILL150_COL = forceShowAll || SHOW_KILL150_COL_BASE;
   const SHOW_KAIJIANG_SHAHAO_COL = forceShowAll || SHOW_KAIJIANG_SHAHAO_COL_BASE;
