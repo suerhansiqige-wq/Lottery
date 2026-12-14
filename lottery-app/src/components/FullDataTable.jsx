@@ -297,7 +297,7 @@ const SHOW_JJRONGCUO_COL_BASE = false;
 const SHOW_DUANZU_SHAHAO_COL_BASE = false;
 
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
-const SHOW_ZONGHE_COL_BASE = true;
+const SHOW_ZONGHE_COL = true;
 
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
 const SHOW_DUANZU_SHA12_COL_BASE = false;
@@ -324,7 +324,7 @@ const SHA_MOD_COLS = [
 ];
 
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
-const SHOW_ZHIXUAN_GAOBEI_COL_BASE = true;
+const SHOW_ZHIXUAN_GAOBEI_COL = true;
 
 // 合并杀号列开关：容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=杀对，✗=误杀
 const SHOW_MERGE_KILL_COL = true;
@@ -683,16 +683,14 @@ function FullDataTable({
   const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE;
   const SHOW_SLBC_COLS = SHOW_SLBC_COLS_BASE;
   const SHOW_FENJIE_CHA_COLS = SHOW_FENJIE_CHA_COLS_BASE;
-  const SHOW_ADDSUB_PRO_COL = SHOW_ADDSUB_PRO_COL_BASE;
-  const SHOW_KILL150_COL = SHOW_KILL150_COL_BASE;
-  const SHOW_KAIJIANG_SHAHAO_COL = SHOW_KAIJIANG_SHAHAO_COL_BASE;
-  const SHOW_RC10_COL = SHOW_RC10_COL_BASE;
-  const SHOW_RC_COL = SHOW_RC_COL_BASE;
-  const SHOW_JJRONGCUO_COL = SHOW_JJRONGCUO_COL_BASE;
-  const SHOW_DUANZU_SHAHAO_COL = SHOW_DUANZU_SHAHAO_COL_BASE;
+  const SHOW_ADDSUB_PRO_COL = forceShowAll || SHOW_ADDSUB_PRO_COL_BASE;
+  const SHOW_KILL150_COL = forceShowAll || SHOW_KILL150_COL_BASE;
+  const SHOW_KAIJIANG_SHAHAO_COL = forceShowAll || SHOW_KAIJIANG_SHAHAO_COL_BASE;
+  const SHOW_RC10_COL = forceShowAll || SHOW_RC10_COL_BASE;
+  const SHOW_RC_COL = forceShowAll || SHOW_RC_COL_BASE;
+  const SHOW_JJRONGCUO_COL = forceShowAll || SHOW_JJRONGCUO_COL_BASE;
+  const SHOW_DUANZU_SHAHAO_COL = forceShowAll || SHOW_DUANZU_SHAHAO_COL_BASE;
   const SHOW_DUANZU_SHA12_COL = forceShowAll || SHOW_DUANZU_SHA12_COL_BASE;
-  const SHOW_ZONGHE_COL = SHOW_ZONGHE_COL_BASE && !forceShowAll;
-  const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   // 杀号模块列视图过滤：断组1-2列仅首页显示（用户要求复刻页删除），两差集交集列双视图显示
   const SHA_MOD_COLS_VIEW = SHA_MOD_COLS.filter(col => !(forceShowAll && col.homeOnly));
 
