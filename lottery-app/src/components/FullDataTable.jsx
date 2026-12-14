@@ -302,7 +302,7 @@ const SHOW_ZONGHE_COL = true;
 // 次筛列开关：初筛池 - 断1-2 - 杀6-5 - 杀8-7，仅复刻页显示
 const SHOW_CISHAI_COL_BASE = false;
 
-// 三筛列开关：次筛组六 ∩ 智取博众容错9交，再加次筛中的单边容错0、组三、豹子原样并入，仅复刻页显示
+// 三筛列开关：次筛组六 ∩ 智取博众容错9交，加次筛单边容错0、组三、豹子原样并入，再滤除容错0交，仅复刻页显示
 const SHOW_SANSHAI_COL_BASE = false;
 
 // 四筛列开关：三筛池滤除智取博众容错1交号码，仅复刻页显示
@@ -851,7 +851,7 @@ function FullDataTable({
     return base.filter(n => !kill.has(n));
   };
 
-  // 智取博众单边容错0并集与同档容错9交（与复刻页「智取博众同档容错交集0-9」模块同池：720注组六池，容错0=无容错、容错9=累计），按期号预计算
+  // 智取博众单边容错0并集、容错0交、同档容错1交与容错9交（与复刻页「智取博众同档容错交集0-9」模块同池：720注组六池，容错0=无容错、容错9=累计），按期号预计算
   const rcJiaoIndex = useMemo(() => {
     const zu6Pool = [];
     for (let a = 0; a < 10; a++) {
@@ -888,19 +888,26 @@ function FullDataTable({
         const bz1Set = new Set(bz.n1);
         j1 = new Set(zq.n1.filter(n => bz1Set.has(n)));
       }
-      map.set(iss, { j0, j9, j1 });
+      let j0j = null;
+      if (zq && bz && zq.n0 && bz.n0) {
+        const bz0Set = new Set(bz.n0);
+        j0j = new Set(zq.n0.filter(n => bz0Set.has(n)));
+      }
+      map.set(iss, { j0, j9, j1, j0j });
     }
     return map;
   }, [decompTexts, bozhongTexts]);
 
-  // 计算任意期号的三筛列候选池：（当期次筛池组六形态号码 与 智取博众容错9交 的交集）加 次筛池中的单边容错0、组三、豹子号码原样并入
+  // 计算任意期号的三筛列候选池：（当期次筛池组六形态号码 与 智取博众容错9交 的交集）加 次筛池中的单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码
   const computeSanShaiNumbers = (issue) => {
     if (!issue) return [];
     const base = computeCiShaiNumbers(issue);
     const jiao = rcJiaoIndex.get(issue);
     const j0 = jiao ? jiao.j0 : null;
     const j9 = jiao ? jiao.j9 : null;
+    const j0j = jiao ? jiao.j0j : null;
     return base.filter(n => {
+      if (j0j && j0j.has(n)) return false;
       const a = n[0];
       const b = n[1];
       const c = n[2];
@@ -1715,7 +1722,7 @@ function FullDataTable({
     );
   };
 
-  // 三筛列：次筛组六与智取博众容错9交的交集，再加次筛中的单边容错0、组三、豹子号码原样并入，验证开奖号是否在池内
+  // 三筛列：次筛组六与智取博众容错9交的交集，加次筛单边容错0、组三、豹子原样并入，再滤除智取容错0与博众容错0的交集号码，验证开奖号是否在池内
   const renderSanShaiCell = (issue) => {
     const filtered = computeSanShaiNumbers(issue);
 
@@ -1994,7 +2001,7 @@ function FullDataTable({
                   <th key={col.key} title={col.title}>{forceShowAll && col.thShort ? col.thShort : col.th}</th>
                 ))}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
-                {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交的交集，再加次筛中的智取、博众单边容错0、组三、豹子号码原样并入；✓=在池内，✗=不在池内">三筛</th>}
+                {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交的交集，加次筛中的智取、博众单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
@@ -2114,7 +2121,7 @@ function FullDataTable({
                   {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => renderShaModCell(item.issue, col))}
                   {/* 次筛：初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，✓=在池内，✗=不在池内 */}
                   {SHOW_CISHAI_COL && renderCiShaiCell(item.issue)}
-                  {/* 三筛：次筛组六与容错9交的交集加次筛单边容错0、组三、豹子，✓=在池内，✗=不在池内 */}
+                  {/* 三筛：次筛组六与容错9交的交集加次筛单边容错0、组三、豹子再滤除容错0交，✓=在池内，✗=不在池内 */}
                   {SHOW_SANSHAI_COL && renderSanShaiCell(item.issue)}
                   {/* 四筛：三筛池滤除容错1交号码，✓=在池内，✗=不在池内 */}
                   {SHOW_SISHAI_COL && renderSiShaiCell(item.issue)}
