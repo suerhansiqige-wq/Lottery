@@ -7,6 +7,7 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoDuanZu12Module, ShaHaoChaJiModule } from './components/DecompRongCuo09Module.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
@@ -702,10 +703,13 @@ function App({ forceView } = {}) {
   const strategyOnly = viewParam === 'strategy';
   const zongheOnly = viewParam === 'zonghe100';
   const researchOnly = viewParam === 'yanjiu';
+  // 复刻页（?view=tablepage）：布局/内容/逻辑与福彩3D复刻页一致，数据用排列三自己的
+  const tablePageOnly = viewParam === 'tablepage';
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly}
+      forceShowAll={tablePageOnly}
       embedded={embedded}
       data={enrichedData}
       fullData={baseData}
@@ -923,6 +927,78 @@ function App({ forceView } = {}) {
       </select>
     </div>
   );
+  if (tablePageOnly) {
+    return (
+      <div className="app">
+        {controlsNode}
+        {headerNode}
+        <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
+          <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
+            {tableNode}
+          </main>
+        </div>
+        <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'stretch' }}>
+          <DecompRongCuo09Module
+            title="智取分解容错0-9"
+            accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
+            issue={nextIssue}
+            text={decompTexts[nextIssue]}
+          />
+          <DecompRongCuo09Module
+            title="博众分解容错0-9"
+            accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
+            issue={nextIssue}
+            text={bozhongTexts[nextIssue]}
+          />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <RongCuoJiaoJi09Module
+            title="智取博众同档容错交集0-9"
+            accent={{ bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' }}
+            issue={nextIssue}
+            zqText={decompTexts[nextIssue]}
+            bzText={bozhongTexts[nextIssue]}
+          />
+        </div>
+        <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ShaHaoDuanZu12Module
+              title="杀号-断组1-2"
+              logic="智取断组容错1 加 容错2 号码合并去重"
+              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+              zqDuanText={duanZuZQTexts[nextIssue]}
+              fullData={baseData}
+              duanZuTexts={duanZuZQTexts}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ShaHaoChaJiModule
+              title="杀号-容错6减容错5差集交集"
+              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+              zqText={decompTexts[nextIssue]}
+              bzText={bozhongTexts[nextIssue]}
+              fullData={baseData}
+              decompTexts={decompTexts}
+              bozhongTexts={bozhongTexts}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ShaHaoChaJiModule
+              title="杀号-容错8减容错7差集交集"
+              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
+              zqText={decompTexts[nextIssue]}
+              bzText={bozhongTexts[nextIssue]}
+              high={8}
+              low={7}
+              fullData={baseData}
+              decompTexts={decompTexts}
+              bozhongTexts={bozhongTexts}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={strategyOnly ? undefined : 'app'} style={strategyOnly ? { padding: 8, minHeight: '100vh', background: '#f5f7fa' } : undefined}>
