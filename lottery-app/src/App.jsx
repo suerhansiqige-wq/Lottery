@@ -947,6 +947,10 @@ function App() {
           {!(IS_STATIC_HOST && window.top !== window.self) && (
             <a href={IS_STATIC_HOST ? '../pl3/' : 'http://localhost:5174'} target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>排列三</a>
           )}
+          {/* 复刻页入口：新标签打开 ?view=tablepage；复刻页自身不显示 */}
+          {!tablePageOnly && (
+            <a href="?view=tablepage" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>复刻页</a>
+          )}
           <span style={{ fontSize: 15, color: '#fff', fontWeight: 600 }}>共 {baseData.length} 期数据</span>
           <button
             onClick={fetchLatest}
