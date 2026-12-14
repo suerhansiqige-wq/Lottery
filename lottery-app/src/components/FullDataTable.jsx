@@ -1833,16 +1833,17 @@ function FullDataTable({
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
-                {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
                 ))}
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
-                {SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
+                {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断1-2</th>}
+                {!forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => (
                   <th key={col.key} title={col.title}>{forceShowAll && col.thShort ? col.thShort : col.th}</th>
                 ))}
+                {forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
@@ -1947,17 +1948,18 @@ function FullDataTable({
                   {/* 断组杀号：断容0-11所有号码合并去重后的总注数 */}
                   {SHOW_DUANZU_SHAHAO_COL && renderDuanZuShahaoCell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
-                  {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
-                  {SHOW_DUANZU_SHA12_COL && renderDuanZuSha12Cell(item.issue)}
-                  {/* 分解差集杀号：断组杀号1-2右侧嵌入 6−5/7−6/8−7/9−8 四列 */}
+                  {/* 分解差集杀号：嵌入 6−5/7−6/8−7/9−8 四列 */}
                   {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => renderFenJieChaCell(item.issue, col))}
                   {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 直选高倍：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
+                  {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
+                  {SHOW_DUANZU_SHA12_COL && renderDuanZuSha12Cell(item.issue)}
                   {/* 合并杀号：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
-                  {SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
+                  {!forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 杀号模块列：复刻页五个杀号模块同口径列形式，✓=杀对，✗=误杀 */}
                   {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => renderShaModCell(item.issue, col))}
+                  {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期：采用前2期智取分解容错10 ∪ 博众分解容错10验证当期 */}
@@ -2101,15 +2103,6 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 断组杀号1-2 - 预留行：下期智取断组容错1到2的被杀号码（尚未开奖，无对错） */}
-                  {SHOW_DUANZU_SHA12_COL && (() => {
-                    const killNumbers = getDuanZuSha12Numbers(appNextIssue);
-                    return (
-                      <td key="duanzusha12Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
-                        {<ClickableCount count={killNumbers.length} hit={null} numbers={killNumbers} color="#1b5e20" />}
-                      </td>
-                    );
-                  })()}
                   {/* 分解差集杀号 - 预留行：下期四列杀号（尚未开奖，无对错） */}
                   {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => {
                     const killNumbers = getFenJieChaNumbers(appNextIssue, col.high, col.low);
@@ -2137,8 +2130,17 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 合并杀号 - 预留行：下期杀号注数（尚未开奖，无对错） */}
-                  {SHOW_MERGE_KILL_COL && (() => {
+                  {/* 断组杀号1-2 - 预留行：下期智取断组容错1到2的被杀号码（尚未开奖，无对错） */}
+                  {SHOW_DUANZU_SHA12_COL && (() => {
+                    const killNumbers = getDuanZuSha12Numbers(appNextIssue);
+                    return (
+                      <td key="duanzusha12Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={killNumbers.length} hit={null} numbers={killNumbers} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
+                  {/* 合并杀号 - 预留行：下期杀号注数（尚未开奖，无对错）；首页在杀号模块列左侧 */}
+                  {!forceShowAll && SHOW_MERGE_KILL_COL && (() => {
                     const kill = computeMergeKillNumbers(poolData, poolData.length, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
                     return (
                       <td key="mergekillNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
@@ -2156,6 +2158,15 @@ function FullDataTable({
                       </td>
                     );
                   })}
+                  {/* 合并杀号 - 预留行：复刻页在杀8-7右侧 */}
+                  {forceShowAll && SHOW_MERGE_KILL_COL && (() => {
+                    const kill = computeMergeKillNumbers(poolData, poolData.length, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+                    return (
+                      <td key="mergekillNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {kill.length > 0 ? <ClickableCount count={kill.length} hit={null} numbers={kill} color="#1b5e20" /> : '-'}
+                      </td>
+                    );
+                  })()}
                   {/* 智取分解 / 博众分解 - 预留行：下期分解条件录入框（点按钮后锁定，密码解锁再编辑） */}
                   {DECOMP_COLS.map(c => renderDecompCell(c.kind, appNextIssue || nextIssue, c.title))}
                   {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
