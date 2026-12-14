@@ -318,7 +318,7 @@ const SHOW_SHA_MOD_COLS = true;
 
 // 杀号模块列配置：口径与复刻页表下同名模块完全一致；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)
 const SHA_MOD_COLS = [
-  { key: 'shamoddz', rec: 'dz', th: '杀号-断组1-2', title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamoddz', rec: 'dz', th: '杀号-断组1-2', homeOnly: true, title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
   { key: 'shamod65', rec: 'cha65', th: '杀号-容错6减容错5差集交集', title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
   { key: 'shamod87', rec: 'cha87', th: '杀号-容错8减容错7差集交集', title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
 ];
@@ -691,6 +691,8 @@ function FullDataTable({
   const SHOW_JJRONGCUO_COL = forceShowAll || SHOW_JJRONGCUO_COL_BASE;
   const SHOW_DUANZU_SHAHAO_COL = forceShowAll || SHOW_DUANZU_SHAHAO_COL_BASE;
   const SHOW_DUANZU_SHA12_COL = forceShowAll || SHOW_DUANZU_SHA12_COL_BASE;
+  // 杀号模块列视图过滤：断组1-2列仅首页显示（用户要求复刻页删除），两差集交集列双视图显示
+  const SHA_MOD_COLS_VIEW = SHA_MOD_COLS.filter(col => !(forceShowAll && col.homeOnly));
 
   const displayData = useMemo(() => data.slice(-showCount), [data, showCount])
   // 首行显示项在完整数据中的上一期（下移一行列在首行也要显示上期值，而非自身）
@@ -1838,7 +1840,7 @@ function FullDataTable({
                 {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
                 {SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
-                {SHOW_SHA_MOD_COLS && SHA_MOD_COLS.map(col => (
+                {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => (
                   <th key={col.key} title={col.title}>{col.th}</th>
                 ))}
                 {/* 智取分解 / 博众分解 两列 */}
@@ -1955,7 +1957,7 @@ function FullDataTable({
                   {/* 合并杀号：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
                   {SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 杀号模块列：复刻页五个杀号模块同口径列形式，✓=杀对，✗=误杀 */}
-                  {SHOW_SHA_MOD_COLS && SHA_MOD_COLS.map(col => renderShaModCell(item.issue, col))}
+                  {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => renderShaModCell(item.issue, col))}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期：采用前2期智取分解容错10 ∪ 博众分解容错10验证当期 */}
@@ -2145,7 +2147,7 @@ function FullDataTable({
                     );
                   })()}
                   {/* 杀号模块列 - 预留行：下期杀号注数（尚未开奖，无对错） */}
-                  {SHOW_SHA_MOD_COLS && SHA_MOD_COLS.map(col => {
+                  {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => {
                     const rec = shaModCache.get(appNextIssue);
                     const nums = rec ? rec[col.rec] : undefined;
                     return (
