@@ -330,3 +330,28 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
     </div>
   );
 }
+
+/**
+ * 复刻页初筛·次筛·三筛·四筛组号逻辑说明模块：主表四个筛列的组号口径简单描述，置于两个差集交集杀号模块下方
+ */
+export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛 组号逻辑', accent = { bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' } }) {
+  const rows = [
+    { label: '初筛', text: '1000注滤除杀150注列 + 开奖号杀号列 + 容错10列 + 容错列' },
+    { label: '次筛', text: '当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池' },
+    { label: '三筛', text: '次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码' },
+    { label: '四筛', text: '三筛池滤除智取博众同档容错1交号码后的剩余池' },
+  ];
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+      <div style={{ padding: '6px 10px', background: accent.head, color: '#fff', fontSize: 15, fontWeight: 800 }}>{title}</div>
+      <div style={{ padding: 8, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4 }}>
+        {rows.map(r => (
+          <div key={r.label} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <span style={{ fontSize: 13, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{r.label}</span>
+            <span style={{ fontSize: 12, color: '#333', lineHeight: '18px' }}>{r.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

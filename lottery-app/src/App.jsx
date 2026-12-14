@@ -9,7 +9,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoChaJiModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
@@ -1160,6 +1160,9 @@ function App() {
               bozhongTexts={bozhongTexts}
             />
           </div>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <ShaiLogicModule />
         </div>
       </div>
     );

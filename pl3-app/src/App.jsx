@@ -7,7 +7,7 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoChaJiModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
@@ -989,6 +989,9 @@ function App({ forceView } = {}) {
               bozhongTexts={bozhongTexts}
             />
           </div>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <ShaiLogicModule />
         </div>
       </div>
     );
