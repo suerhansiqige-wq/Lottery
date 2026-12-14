@@ -1831,13 +1831,14 @@ function FullDataTable({
                 {SHOW_JJRONGCUO_COL && <th title="交集号码 - 容错列 - 容错10列 + 双方无容错（交集容错）；✓=在池内，✗=不在池内">交集容错</th>}
                 {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8311期87.50%连错3双错50均128.1注">杀150注</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
                 ))}
-                {SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
+                {!forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断1-2</th>}
                 {!forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
@@ -1943,6 +1944,7 @@ function FullDataTable({
                   {/* 开奖号杀号：上期奖号+和值各位+跨度数字池组选转直选 */}
                   {renderKjShaHaoCell(item.issue)}
                   {/* 容错10：智取分解容错10 ∪ 博众分解容错10 */}
+                  {forceShowAll && SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {SHOW_RC10_COL && renderRongCuo10Cell(item.issue)}
                   {/* 容错：对称差集 */}
                   {SHOW_RC_COL && renderRongCuoCell(item.issue)}
@@ -1951,7 +1953,7 @@ function FullDataTable({
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 分解差集杀号：嵌入 6−5/7−6/8−7/9−8 四列 */}
                   {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => renderFenJieChaCell(item.issue, col))}
-                  {SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
+                  {!forceShowAll && SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 直选高倍：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码 */}
                   {SHOW_ZHIXUAN_GAOBEI_COL && renderZhiXuanGaoBeiCell(item.issue, issueIndexMap.get(item.issue))}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
@@ -2038,6 +2040,15 @@ function FullDataTable({
                       <ClickableCount count={tailKjShaHaoNumbers.length} hit={null} numbers={tailKjShaHaoNumbers} color="#1b5e20" />
                     </td>
                   )}
+                  {/* 综合 - 预留行：复刻页在容错10左侧 */}
+                  {forceShowAll && SHOW_ZONGHE_COL && (() => {
+                    const filtered = computeZongHeNumbers(nextIssue);
+                    return (
+                      <td key="zhNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
                   {/* 容错10 - 预留行：下期容错10注数（尚未开奖，无对错） */}
                   {SHOW_RC10_COL && (() => {
                     const decompGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
@@ -2113,8 +2124,8 @@ function FullDataTable({
                       </td>
                     );
                   })}
-                  {/* 综合 - 预留行：下期综合注数（尚未开奖，无对错） */}
-                  {SHOW_ZONGHE_COL && (() => {
+                  {/* 综合 - 预留行：下期综合注数（尚未开奖，无对错）；首页在断组杀号右侧 */}
+                  {!forceShowAll && SHOW_ZONGHE_COL && (() => {
                     const filtered = computeZongHeNumbers(nextIssue);
                     return (
                       <td key="zhNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
