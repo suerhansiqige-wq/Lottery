@@ -686,8 +686,8 @@ function FullDataTable({
   const SHOW_ADDSUB_PRO_COL = SHOW_ADDSUB_PRO_COL_BASE;
   const SHOW_KILL150_COL = forceShowAll || SHOW_KILL150_COL_BASE;
   const SHOW_KAIJIANG_SHAHAO_COL = forceShowAll || SHOW_KAIJIANG_SHAHAO_COL_BASE;
-  const SHOW_RC10_COL = forceShowAll || SHOW_RC10_COL_BASE;
-  const SHOW_RC_COL = forceShowAll || SHOW_RC_COL_BASE;
+  const SHOW_RC10_COL = SHOW_RC10_COL_BASE;
+  const SHOW_RC_COL = SHOW_RC_COL_BASE;
   const SHOW_JJRONGCUO_COL = SHOW_JJRONGCUO_COL_BASE;
   const SHOW_DUANZU_SHAHAO_COL = forceShowAll || SHOW_DUANZU_SHAHAO_COL_BASE;
   const SHOW_DUANZU_SHA12_COL = forceShowAll || SHOW_DUANZU_SHA12_COL_BASE;
@@ -1831,7 +1831,7 @@ function FullDataTable({
                 {SHOW_JJRONGCUO_COL && <th title="交集号码 - 容错列 - 容错10列 + 双方无容错（交集容错）；✓=在池内，✗=不在池内">交集容错</th>}
                 {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8311期87.50%连错3双错50均128.1注">杀150注</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
