@@ -7,7 +7,7 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoDuanZu12Module, ShaHaoChaJiModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoChaJiModule } from './components/DecompRongCuo09Module.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
@@ -965,16 +965,6 @@ function App({ forceView } = {}) {
           />
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <ShaHaoDuanZu12Module
-              title="杀号-断组1-2"
-              logic="智取断组容错1 加 容错2 号码合并去重"
-              accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
-              zqDuanText={duanZuZQTexts[nextIssue]}
-              fullData={baseData}
-              duanZuTexts={duanZuZQTexts}
-            />
-          </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <ShaHaoChaJiModule
               title="杀号-容错6减容错5差集交集"

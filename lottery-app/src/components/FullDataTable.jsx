@@ -299,7 +299,7 @@ const SHOW_DUANZU_SHAHAO_COL_BASE = false;
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
 const SHOW_ZONGHE_COL = true;
 
-// 次筛列开关：初筛池 - 断1-2 - 杀6-5 - 杀8-7，仅复刻页显示
+// 次筛列开关：初筛池 - 杀6-5 - 杀8-7，仅复刻页显示
 const SHOW_CISHAI_COL_BASE = false;
 
 // 三筛列开关：次筛组六 ∩ 智取博众容错9交，加次筛单边容错0、组三、豹子原样并入，再滤除容错0交，仅复刻页显示
@@ -839,12 +839,11 @@ function FullDataTable({
     return out;
   };
 
-  // 计算任意期号的次筛列候选池：当期初筛池 - 断1-2 - 杀6-5 - 杀8-7
+  // 计算任意期号的次筛列候选池：当期初筛池 - 杀6-5 - 杀8-7
   const computeCiShaiNumbers = (issue) => {
     if (!issue) return [];
     const base = computeZongHeNumbers(issue);
     const kill = new Set([
-      ...getDuanZuSha12Numbers(issue),
       ...getFenJieChaNumbers(issue, 6, 5),
       ...getFenJieChaNumbers(issue, 8, 7),
     ]);
@@ -1703,7 +1702,7 @@ function FullDataTable({
     );
   };
 
-  // 次筛列：当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，验证开奖号是否在池内
+  // 次筛列：当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池，验证开奖号是否在池内
   const renderCiShaiCell = (issue) => {
     const filtered = computeCiShaiNumbers(issue);
 
@@ -2000,7 +1999,7 @@ function FullDataTable({
                 {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => (
                   <th key={col.key} title={col.title}>{forceShowAll && col.thShort ? col.thShort : col.th}</th>
                 ))}
-                {SHOW_CISHAI_COL && <th title="当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
+                {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交的交集，加次筛中的智取、博众单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
@@ -2119,7 +2118,7 @@ function FullDataTable({
                   {!forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 杀号模块列：复刻页五个杀号模块同口径列形式，✓=杀对，✗=误杀 */}
                   {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => renderShaModCell(item.issue, col))}
-                  {/* 次筛：初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，✓=在池内，✗=不在池内 */}
+                  {/* 次筛：初筛池滤除杀6-5、杀8-7两列号码后的剩余池，✓=在池内，✗=不在池内 */}
                   {SHOW_CISHAI_COL && renderCiShaiCell(item.issue)}
                   {/* 三筛：次筛组六与容错9交的交集加次筛单边容错0、组三、豹子再滤除容错0交，✓=在池内，✗=不在池内 */}
                   {SHOW_SANSHAI_COL && renderSanShaiCell(item.issue)}
