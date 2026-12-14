@@ -877,13 +877,16 @@ function FullDataTable({
     return map;
   }, [decompTexts, bozhongTexts]);
 
-  // 计算任意期号的组豹9交验证列候选池：当期初筛池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码（与复刻页同档容错交集0-9模块容错9交同口径）
+  // 计算任意期号的组豹9交验证列候选池：当期初筛池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码（与复刻页同档容错交集0-9模块容错9交同口径），再加四筛池中的容错0号码（智取或博众单边容错0）
   const computeZuBao9JiaoNumbers = (issue) => {
     if (!issue) return [];
     const base = computeZongHeNumbers(issue);
     const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
     const jiao = rcJiaoIndex.get(issue);
     if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
+    if (jiao && jiao.j0) {
+      for (const n of computeSiShaiNumbers(issue)) if (jiao.j0.has(n)) pool.add(n);
+    }
     return [...pool].sort();
   };
 
@@ -1629,7 +1632,7 @@ function FullDataTable({
     );
   };
 
-  // 组豹9交验证列：初筛中的组三与豹子号码加智取博众容错9交集号码，验证开奖号是否在池内
+  // 组豹9交验证列：初筛中的组三与豹子号码加智取博众容错9交集号码再加四筛容错0号码，验证开奖号是否在池内
   const renderZuBao9JiaoCell = (issue) => {
     const filtered = computeZuBao9JiaoNumbers(issue);
 
@@ -1902,7 +1905,7 @@ function FullDataTable({
                 <th style={{ borderBottom: '3px solid #a8d8ea' }}>个</th>
                 <th>和值</th>
                 <th>跨度</th>
-                {SHOW_ZUBAO9JIAO_COL && <th title="初筛中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码；✓=在池内，✗=不在池内">组豹9交</th>}
+                {SHOW_ZUBAO9JIAO_COL && <th title="初筛中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加四筛池中的容错0号码；✓=在池内，✗=不在池内">组豹9交</th>}
                 {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
@@ -2030,7 +2033,7 @@ function FullDataTable({
                   {/* 容错：对称差集 */}
                   {SHOW_RC_COL && renderRongCuoCell(item.issue)}
                   {/* 初筛（复刻页）：1000注滤除杀150注+开奖号杀号+容错10+容错，✓=在池内，✗=不在池内 */}
-                  {/* 组豹9交：初筛中的组三与豹子号码加智取博众容错9交集号码，✓=在池内，✗=不在池内 */}
+                  {/* 组豹9交：初筛中的组三与豹子号码加智取博众容错9交集号码再加四筛容错0号码，✓=在池内，✗=不在池内 */}
                   {SHOW_ZUBAO9JIAO_COL && renderZuBao9JiaoCell(item.issue)}
                   {forceShowAll && SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 次筛：初筛池滤除杀6-5、杀8-7两列号码，✓=在池内，✗=不在池内 */}
@@ -2174,7 +2177,7 @@ function FullDataTable({
                     );
                   })()}
                   {/* 初筛（复刻页）- 预留行：下期综合池注数（尚未开奖，无对错） */}
-                  {/* 组豹9交 - 预留行：下期初筛组三豹子加容错9交注数（尚未开奖，无对错） */}
+                  {/* 组豹9交 - 预留行：下期初筛组三豹子加容错9交加四筛容错0注数（尚未开奖，无对错） */}
                   {SHOW_ZUBAO9JIAO_COL && (() => {
                     const filtered = computeZuBao9JiaoNumbers(appNextIssue);
                     return (
