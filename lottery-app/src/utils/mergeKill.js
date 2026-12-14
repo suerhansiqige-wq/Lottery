@@ -3,7 +3,7 @@ import { parseDuanZuGroups, computeDuanZuRongCuo } from './duanZuRongCuo.js';
 import { getAddSubNumbersPro } from './addSubPool.js';
 import { buildKill150Index, killMaskToNumbers } from './kill150.js';
 
-// 每期直选高倍模块号码池：4列交集剔3列（容错10、容错对称差、断组杀号），再滤断组杀号1-2与分解杀四列，取组六后剔容错1交集与无容错；与分解容错面板候选池同口径
+// 每期直选高倍模块号码池：4列交集剔2列（容错10、容错对称差），再滤断组杀号1-2与分解杀四列，取组六后剔容错1交集与无容错；与分解容错面板候选池同口径
 const BAOZI_NUMS = ['000', '111', '222', '333', '444', '555', '666', '777', '888', '999'];
 const isZu3Form = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
 
@@ -65,17 +65,8 @@ export function gaobeiPoolForIssue(poolData, index, issue, decompTexts, bozhongT
   const zhuJunS = new Set(zhuJun), zongheS = new Set(zonghe);
   const four = jiaojiHaoMa.filter(n => addSub.has(n) && zhuJunS.has(n) && zongheS.has(n));
   const zqDZ = parseDuanZuGroups(duanZuZQTexts[issue] || '');
-  const bzDZ = parseDuanZuGroups(duanZuBZTexts[issue] || '');
   const zqDZR = zqDZ.length > 0 ? computeDuanZuRongCuo(zqDZ, null) : null;
-  const bzDZR = bzDZ.length > 0 ? computeDuanZuRongCuo(bzDZ, null) : null;
-  const duanZuSha = new Set();
-  for (let e = 0; e <= 11; e++) {
-    const a = zqDZR && zqDZR.buckets && zqDZR.buckets[e] ? zqDZR.buckets[e] : [];
-    const b = bzDZR && bzDZR.buckets && bzDZR.buckets[e] ? bzDZR.buckets[e] : [];
-    const aS = new Set(a);
-    b.filter(n => aS.has(n)).forEach(n => duanZuSha.add(n));
-  }
-  const base = four.filter(n => !rc10.has(n) && !rcSym.has(n) && !duanZuSha.has(n));
+  const base = four.filter(n => !rc10.has(n) && !rcSym.has(n));
   const baseZu6 = base.filter(n => !isZu3Form(n));
   const zqC = computeRongCuo(zqG, baseZu6);
   const bzC = computeRongCuo(bzG, baseZu6);

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
+import { parseDuanZuGroups, computeDuanZuRongCuo } from '../utils/duanZuRongCuo.js';
 
 // 候选池：1000 注中三位互不相同的组六号码（组三与豹子不参与分解容错）
 const ZU6_ALL = (() => {
@@ -245,6 +246,77 @@ function renderStat100Bar(stat, accent) {
 }
 
 /**
+ * 复刻页杀号-断组1-2模块：杀号 = 智取断组容错1 与 容错2 号码合并去重（与主表断组杀号1-2列同口径），
+ * 取未开奖期（下期）断组条件，号码一排显示；模块内附近100期对错百分比行。
+ */
+export function ShaHaoDuanZu12Module({ title, logic, accent, zqDuanText, fullData, duanZuTexts }) {
+  const [copied, setCopied] = useState(false);
+
+  const numbers = useMemo(() => {
+    const groups = parseDuanZuGroups(zqDuanText || '');
+    if (groups.length === 0) return [];
+    const result = computeDuanZuRongCuo(groups, null);
+    const buckets = (result && result.buckets) || {};
+    return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])].sort();
+  }, [zqDuanText]);
+
+  const stat = useMemo(() => killStat100(fullData, (rec) => {
+    const groups = parseDuanZuGroups((duanZuTexts && duanZuTexts[rec.issue]) || '');
+    if (groups.length === 0) return null;
+    const res = computeDuanZuRongCuo(groups, null);
+    const buckets = (res && res.buckets) || {};
+    return [...new Set([...(buckets[1] || []), ...(buckets[2] || [])])];
+  }), [fullData, duanZuTexts]);
+
+  const handleCopy = async () => {
+    await copyText(numbers.join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{
+            fontSize: 12, fontWeight: 800, color: accent.head,
+            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+          }}>
+            {numbers.length} 注
+          </span>
+        </div>
+        {logic ? (
+          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
+        ) : null}
+      </div>
+      {renderStat100Bar(stat, accent)}
+      <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{
+          flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
+          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
+          background: '#fff', color: accent.head, whiteSpace: 'nowrap', overflowX: 'auto',
+        }}>
+          {numbers.join(' ') || '—'}
+        </div>
+        <button
+          onClick={handleCopy}
+          style={{
+            fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
+            cursor: 'pointer', border: 'none', borderRadius: 4,
+            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
+          }}
+        >
+          {copied ? '✓' : '复制'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * 复刻页杀号-容错差集交集模块：杀号 = （智取容错high 减 智取容错low）与（博众容错high 减 博众容错low）两差集的交集
  * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示；
  * 模块内附近100期对错百分比行。
@@ -337,7 +409,7 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
 export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛 组号逻辑', accent = { bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' } }) {
   const rows = [
     { label: '初筛', text: '1000注滤除杀150注列 + 开奖号杀号列 + 容错10列 + 容错列' },
-    { label: '次筛', text: '当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池' },
+    { label: '次筛', text: '当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池' },
     { label: '三筛', text: '次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码' },
     { label: '四筛', text: '三筛池滤除智取博众同档容错1交号码后的剩余池' },
   ];

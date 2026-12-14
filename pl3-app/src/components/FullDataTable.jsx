@@ -293,9 +293,6 @@ const SHOW_RC_COL = false;
 // 交集容错列开关：交集号码 - 容错列 - 容错10列 + 双方无容错；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
 const SHOW_JJRONGCUO_COL = false;
 
-// 断组杀号列开关：断容0-11所有号码合并去重后的总注数；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示；复刻页（forceShowAll）强制显示
-const SHOW_DUANZU_SHAHAO_COL_BASE = false;
-
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列；复刻页表头改称"初筛"
 const SHOW_ZONGHE_COL = true;
 
@@ -322,7 +319,7 @@ const FENJIE_CHA_COLS = [
   { key: 'fj98', high: 9, low: 8, th: '分解杀9-8' },
 ];
 
-// 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；首页专属，复刻页隐藏
+// 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；首页专属，复刻页隐藏
 const SHOW_ZHIXUAN_GAOBEI_COL_BASE = true;
 
 // 合并杀号列开关：容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=杀对，✗=误杀
@@ -676,12 +673,11 @@ function FullDataTable({
   // 首页我的号码交集模块：交集号码与综合列预留行池回调
   onReservedPoolsChange,
   zonghe100Only = false,
-  // 复刻页（?view=tablepage）强制显示断组杀号、初筛、次筛、三筛、四筛列，隐藏直选高倍列与右侧面板
+  // 复刻页（?view=tablepage）强制显示初筛、次筛、三筛、四筛列，隐藏直选高倍列与右侧面板
   forceShowAll = false,
 }) {
 
   // 复刻页视图开关：与福彩3D复刻页同构
-  const SHOW_DUANZU_SHAHAO_COL = forceShowAll || SHOW_DUANZU_SHAHAO_COL_BASE;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
   const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
@@ -1099,7 +1095,7 @@ function FullDataTable({
     return [...new Set([...jiaojiNumbers, ...decompWuRongCuo, ...bozhongWuRongCuo, ...baoZi])].sort();
   };
 
-  // 计算直选高倍列基础池：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号（列展示时再滤除断组杀号1-2与分解杀四列当期号码）
+  // 计算直选高倍列基础池：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错（列展示时再滤除断组杀号1-2与分解杀四列当期号码）
   const computeZhiXuanGaoBeiNumbers = (issue, index) => {
     if (!issue) return [];
 
@@ -1193,29 +1189,14 @@ function FullDataTable({
     const rongCuoNumbers = rcUnion.filter(n => !rcIntersectionSet.has(n));
     const rongCuoSet = new Set(rongCuoNumbers);
 
-    // 剔除断组杀号列
-    const zqDuanZuGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[issue]) || '');
-    const bzDuanZuGroups = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[issue]) || '');
-    const zqDuanZuResult = zqDuanZuGroups.length > 0 ? computeDuanZuRongCuo(zqDuanZuGroups, null) : null;
-    const bzDuanZuResult = bzDuanZuGroups.length > 0 ? computeDuanZuRongCuo(bzDuanZuGroups, null) : null;
-    const duanZuShahaoNumbers = new Set();
-    for (let i = 0; i <= 11; i++) {
-      const zqRong = zqDuanZuResult && zqDuanZuResult.buckets && zqDuanZuResult.buckets[i] ? zqDuanZuResult.buckets[i] : [];
-      const bzRong = bzDuanZuResult && bzDuanZuResult.buckets && bzDuanZuResult.buckets[i] ? bzDuanZuResult.buckets[i] : [];
-      const zqSet = new Set(zqRong);
-      const intersection = bzRong.filter(n => zqSet.has(n));
-      intersection.forEach(n => duanZuShahaoNumbers.add(n));
-    }
-
-    // 最终结果：4列交集 - 容错10 - 容错 - 断组杀号
+    // 最终结果：4列交集 - 容错10 - 容错
     return fourWayIntersection
       .filter(n => !rc10Set.has(n))
       .filter(n => !rongCuoSet.has(n))
-      .filter(n => !duanZuShahaoNumbers.has(n))
       .sort();
   };
 
-  // 下期直选高倍列候选池（基础池：4列交集剔3列）
+  // 下期直选高倍列候选池（基础池：4列交集剔2列）
   const tailZhiXuanGaoBeiBase = useMemo(() => computeZhiXuanGaoBeiNumbers(appNextIssue, poolData.length), [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
 
   // 直选高倍组六号码（排除组三，用于分解容错模块）
@@ -1595,35 +1576,6 @@ function FullDataTable({
     );
   };
 
-  // 断组杀号列：断容0-11每列交集号码合并去重后的总注数
-  const renderDuanZuShahaoCell = (issue) => {
-    if (!SHOW_DUANZU_SHAHAO_COL) return null;
-    const zqGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[issue]) || '');
-    const bzGroups = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[issue]) || '');
-    const zqResult = zqGroups.length > 0 ? computeDuanZuRongCuo(zqGroups, null) : null;
-    const bzResult = bzGroups.length > 0 ? computeDuanZuRongCuo(bzGroups, null) : null;
-    const allNumbers = new Set();
-    for (let i = 0; i <= 11; i++) {
-      const zqRong = zqResult && zqResult.buckets && zqResult.buckets[i] ? zqResult.buckets[i] : [];
-      const bzRong = bzResult && bzResult.buckets && bzResult.buckets[i] ? bzResult.buckets[i] : [];
-      const zqSet = new Set(zqRong);
-      const intersection = bzRong.filter(n => zqSet.has(n));
-      intersection.forEach(n => allNumbers.add(n));
-    }
-    const allNumbersArray = [...allNumbers].sort();
-    if (allNumbersArray.length === 0) {
-      return <td key="duanzushahao" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
-    }
-    const item = displayData.find(d => d.issue === issue);
-    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
-    const hit = drawNum && allNumbersArray.includes(drawNum);
-    return (
-      <td key="duanzushahao" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
-        {<ClickableCount count={allNumbersArray.length} hit={hit} numbers={allNumbersArray} />}
-      </td>
-    );
-  };
-
   // 综合列：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
   const renderZongHeCell = (issue) => {
     const filtered = computeZongHeNumbers(issue);
@@ -1934,14 +1886,13 @@ function FullDataTable({
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
-                {SHOW_DUANZU_SHAHAO_COL && <th title="断容0-11所有号码合并去重后的总注数；✓=在池内，✗=不在池内">断组杀号</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
                 ))}
                 {!forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
-                {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
+                {SHOW_ZHIXUAN_GAOBEI_COL && <th title="增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码；✓=在池内，✗=不在池内">直选高倍</th>}
                 {!forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
@@ -2052,9 +2003,7 @@ function FullDataTable({
                   {SHOW_SANSHAI_COL && renderSanShaiCell(item.issue)}
                   {/* 四筛：三筛池滤除容错1交，✓=在池内，✗=不在池内 */}
                   {SHOW_SISHAI_COL && renderSiShaiCell(item.issue)}
-                  {/* 断组杀号：断容0-11所有号码合并去重后的总注数 */}
-                  {SHOW_DUANZU_SHAHAO_COL && renderDuanZuShahaoCell(item.issue)}
-                  {/* 合并杀号（复刻页，紧跟断组杀号）：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
+                  {/* 合并杀号（复刻页，紧跟四筛）：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
                   {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
@@ -2224,28 +2173,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 断组杀号 - 预留行：下期断容0-11每列交集号码合并去重后的总注数 */}
-                  {SHOW_DUANZU_SHAHAO_COL && (() => {
-                    const zqGroups = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[appNextIssue]) || '');
-                    const zqResult = zqGroups.length > 0 ? computeDuanZuRongCuo(zqGroups, null) : null;
-                    const bzGroups = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[appNextIssue]) || '');
-                    const bzResult = bzGroups.length > 0 ? computeDuanZuRongCuo(bzGroups, null) : null;
-                    const allNumbers = new Set();
-                    for (let i = 0; i <= 11; i++) {
-                      const zqRong = zqResult && zqResult.buckets && zqResult.buckets[i] ? zqResult.buckets[i] : [];
-                      const bzRong = bzResult && bzResult.buckets && bzResult.buckets[i] ? bzResult.buckets[i] : [];
-                      const zqSet = new Set(zqRong);
-                      const intersection = bzRong.filter(n => zqSet.has(n));
-                      intersection.forEach(n => allNumbers.add(n));
-                    }
-                    const allNumbersArray = [...allNumbers].sort();
-                    return (
-                      <td key="duanzushahaoNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
-                        {<ClickableCount count={allNumbersArray.length} hit={null} numbers={allNumbersArray} color="#1b5e20" />}
-                      </td>
-                    );
-                  })()}
-                  {/* 合并杀号（复刻页，紧跟断组杀号）- 预留行：下期杀号注数（尚未开奖，无对错） */}
+                  {/* 合并杀号（复刻页，紧跟四筛）- 预留行：下期杀号注数（尚未开奖，无对错） */}
                   {forceShowAll && SHOW_MERGE_KILL_COL && (() => {
                     const kill = computeMergeKillNumbers(poolData, poolData.length, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
                     return (
@@ -2290,7 +2218,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 合并杀号 - 预留行：下期杀号注数（尚未开奖，无对错）；复刻页由断组杀号后的合并杀号预留行代替 */}
+                  {/* 合并杀号 - 预留行：下期杀号注数（尚未开奖，无对错）；复刻页由四筛后的合并杀号预留行代替 */}
                   {!forceShowAll && SHOW_MERGE_KILL_COL && (() => {
                     const kill = computeMergeKillNumbers(poolData, poolData.length, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
                     return (
