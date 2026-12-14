@@ -322,8 +322,8 @@ const SHOW_SHA_MOD_COLS = true;
 // 杀号模块列配置：口径与复刻页表下同名模块完全一致；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)
 const SHA_MOD_COLS = [
   { key: 'shamoddz', rec: 'dz', th: '杀号-断组1-2', homeOnly: true, title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
-  { key: 'shamod65', rec: 'cha65', th: '杀号-容错6减容错5差集交集', thShort: '杀6-5', title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
-  { key: 'shamod87', rec: 'cha87', th: '杀号-容错8减容错7差集交集', thShort: '杀8-7', title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod65', rec: 'cha65', th: '杀号-容错6减容错5差集交集', thShort: '杀6-5', replicaHidden: true, title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod87', rec: 'cha87', th: '杀号-容错8减容错7差集交集', thShort: '杀8-7', replicaHidden: true, title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
 ];
 
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错+断组杀号，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
@@ -693,11 +693,11 @@ function FullDataTable({
   const SHOW_RC_COL = SHOW_RC_COL_BASE;
   const SHOW_JJRONGCUO_COL = SHOW_JJRONGCUO_COL_BASE;
   const SHOW_DUANZU_SHAHAO_COL = forceShowAll || SHOW_DUANZU_SHAHAO_COL_BASE;
-  const SHOW_DUANZU_SHA12_COL = forceShowAll || SHOW_DUANZU_SHA12_COL_BASE;
+  const SHOW_DUANZU_SHA12_COL = SHOW_DUANZU_SHA12_COL_BASE;
   const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   // 杀号模块列视图过滤：断组1-2列仅首页显示（用户要求复刻页删除），两差集交集列双视图显示
-  const SHA_MOD_COLS_VIEW = SHA_MOD_COLS.filter(col => !(forceShowAll && col.homeOnly));
+  const SHA_MOD_COLS_VIEW = SHA_MOD_COLS.filter(col => !(forceShowAll && (col.homeOnly || col.replicaHidden)));
 
   const displayData = useMemo(() => data.slice(-showCount), [data, showCount])
   // 首行显示项在完整数据中的上一期（下移一行列在首行也要显示上期值，而非自身）
