@@ -299,9 +299,6 @@ const SHOW_ZONGHE_COL = true;
 // 次筛列开关：初筛池 - 断1-2 - 杀6-5 - 杀8-7，仅复刻页显示
 const SHOW_CISHAI_COL_BASE = false;
 
-// 组豹9交验证列开关：初筛中的组三与豹子号码 加 智取博众分解容错9交集号码，仅复刻页显示
-const SHOW_ZUBAO9JIAO_COL_BASE = false;
-
 // 三筛列开关：次筛组六 ∩ 智取博众容错9交，加次筛单边容错0、组三、豹子原样并入，再滤除容错0交，仅复刻页显示
 const SHOW_SANSHAI_COL_BASE = false;
 
@@ -700,7 +697,6 @@ function FullDataTable({
   const SHOW_JJRONGCUO_COL = SHOW_JJRONGCUO_COL_BASE;
   const SHOW_DUANZU_SHA12_COL = SHOW_DUANZU_SHA12_COL_BASE;
   const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
-  const SHOW_ZUBAO9JIAO_COL = forceShowAll || SHOW_ZUBAO9JIAO_COL_BASE;
   const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
@@ -839,10 +835,8 @@ function FullDataTable({
     return out;
   };
 
-  // 计算任意期号的次筛列候选池：当期初筛池 - 断1-2 - 杀6-5 - 杀8-7
-  const computeCiShaiNumbers = (issue) => {
-    if (!issue) return [];
-    const base = computeZongHeNumbers(issue);
+  // 次筛过滤：基础池滤除断1-2、杀6-5、杀8-7三列号码，作用于任意基础池
+  const ciShaiFromBase = (base, issue) => {
     const kill = new Set([
       ...getDuanZuSha12Numbers(issue),
       ...getFenJieChaNumbers(issue, 6, 5),
@@ -898,23 +892,8 @@ function FullDataTable({
     return map;
   }, [decompTexts, bozhongTexts]);
 
-  // 计算任意期号的组豹9交验证列候选池：当期初筛池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码（与复刻页同档容错交集0-9模块容错9交同口径），再加四筛池中的容错0号码（智取或博众单边容错0）
-  const computeZuBao9JiaoNumbers = (issue) => {
-    if (!issue) return [];
-    const base = computeZongHeNumbers(issue);
-    const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
-    const jiao = rcJiaoIndex.get(issue);
-    if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
-    if (jiao && jiao.j0) {
-      for (const n of computeSiShaiNumbers(issue)) if (jiao.j0.has(n)) pool.add(n);
-    }
-    return [...pool].sort();
-  };
-
-  // 计算任意期号的三筛列候选池：（当期次筛池组六形态号码 与 智取博众容错9交 的交集）加 次筛池中的单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码
-  const computeSanShaiNumbers = (issue) => {
-    if (!issue) return [];
-    const base = computeCiShaiNumbers(issue);
+  // 三筛过滤：基础池中组六形态号码只保留智取博众容错9交或单边容错0，组三与豹子号码原样保留，再滤除智取容错0与博众容错0的交集号码，作用于任意基础池
+  const sanShaiFromBase = (base, issue) => {
     const jiao = rcJiaoIndex.get(issue);
     const j0 = jiao ? jiao.j0 : null;
     const j9 = jiao ? jiao.j9 : null;
@@ -927,6 +906,42 @@ function FullDataTable({
       if (a !== b && b !== c && a !== c) return (j9 ? j9.has(n) : false) || (j0 ? j0.has(n) : false);
       return true;
     });
+  };
+
+  // 旧链四筛（固定口径）：综合池依次滤断1-2杀6-5杀8-7、三筛规则、容错1交，仅为复刻页初筛池提取容错0号码服务，不随新初筛链变化
+  const computeSiShaiOldChainNumbers = (issue) => {
+    if (!issue) return [];
+    const ci = ciShaiFromBase(computeZongHeNumbers(issue), issue);
+    const san = sanShaiFromBase(ci, issue);
+    const jiao = rcJiaoIndex.get(issue);
+    const j1 = jiao ? jiao.j1 : null;
+    if (!j1) return san;
+    return san.filter(n => !j1.has(n));
+  };
+
+  // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
+  const computeChuShaiFuKeNumbers = (issue) => {
+    if (!issue) return [];
+    const base = computeZongHeNumbers(issue);
+    const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
+    const jiao = rcJiaoIndex.get(issue);
+    if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
+    if (jiao && jiao.j0) {
+      for (const n of computeSiShaiOldChainNumbers(issue)) if (jiao.j0.has(n)) pool.add(n);
+    }
+    return [...pool].sort();
+  };
+
+  // 计算任意期号的次筛列候选池：当期初筛池 - 断1-2 - 杀6-5 - 杀8-7
+  const computeCiShaiNumbers = (issue) => {
+    if (!issue) return [];
+    return ciShaiFromBase(computeChuShaiFuKeNumbers(issue), issue);
+  };
+
+  // 计算任意期号的三筛列候选池：（当期次筛池组六形态号码 与 智取博众容错9交 的交集）加 次筛池中的单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码
+  const computeSanShaiNumbers = (issue) => {
+    if (!issue) return [];
+    return sanShaiFromBase(computeCiShaiNumbers(issue), issue);
   };
 
   // 计算任意期号的四筛列候选池：当期三筛池滤除智取博众容错1交号码（该期无分解条件时无可滤除）
@@ -1691,12 +1706,12 @@ function FullDataTable({
     );
   };
 
-  // 组豹9交验证列：初筛中的组三与豹子号码加智取博众容错9交集号码再加四筛容错0号码，验证开奖号是否在池内
-  const renderZuBao9JiaoCell = (issue) => {
-    const filtered = computeZuBao9JiaoNumbers(issue);
+  // 复刻页初筛列：综合池组三豹子加智取博众容错9交集号码再加旧链四筛容错0号码，验证开奖号是否在池内
+  const renderChuShaiFuKeCell = (issue) => {
+    const filtered = computeChuShaiFuKeNumbers(issue);
 
     if (filtered.length === 0) {
-      return <td key="zubao9jiao" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+      return <td key="chushaiFuKe" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
     }
 
     const item = displayData.find(d => d.issue === issue);
@@ -1704,7 +1719,7 @@ function FullDataTable({
     const hit = drawNum && filtered.includes(drawNum);
 
     return (
-      <td key="zubao9jiao" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+      <td key="chushaiFuKe" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
         {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
       </td>
     );
@@ -1975,8 +1990,7 @@ function FullDataTable({
                 {SHOW_JJRONGCUO_COL && <th title="交集号码 - 容错列 - 容错10列 + 双方无容错（交集容错）；✓=在池内，✗=不在池内">交集容错</th>}
                 {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8311期87.50%连错3双错50均128.1注">杀150注</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
-                {SHOW_ZUBAO9JIAO_COL && <th title="初筛中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加四筛池中的容错0号码；✓=在池内，✗=不在池内">组豹9交</th>}
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">初筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
@@ -2091,9 +2105,7 @@ function FullDataTable({
                   {/* 开奖号杀号：上期奖号+和值各位+跨度数字池组选转直选 */}
                   {renderKjShaHaoCell(item.issue)}
                   {/* 容错10：智取分解容错10 ∪ 博众分解容错10 */}
-                  {/* 组豹9交：初筛中的组三与豹子号码加智取博众容错9交集号码再加四筛容错0号码，✓=在池内，✗=不在池内 */}
-                  {SHOW_ZUBAO9JIAO_COL && renderZuBao9JiaoCell(item.issue)}
-                  {forceShowAll && SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
+                  {forceShowAll && SHOW_ZONGHE_COL && renderChuShaiFuKeCell(item.issue)}
                   {SHOW_RC10_COL && renderRongCuo10Cell(item.issue)}
                   {/* 容错：对称差集 */}
                   {SHOW_RC_COL && renderRongCuoCell(item.issue)}
@@ -2193,18 +2205,9 @@ function FullDataTable({
                       <ClickableCount count={tailKjShaHaoNumbers.length} hit={null} numbers={tailKjShaHaoNumbers} color="#1b5e20" />
                     </td>
                   )}
-                  {/* 综合 - 预留行：复刻页在容错10左侧 */}
-                  {/* 组豹9交 - 预留行：下期初筛组三豹子加容错9交加四筛容错0注数（尚未开奖，无对错） */}
-                  {SHOW_ZUBAO9JIAO_COL && (() => {
-                    const filtered = computeZuBao9JiaoNumbers(appNextIssue);
-                    return (
-                      <td key="zubao9jiaoNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
-                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
-                      </td>
-                    );
-                  })()}
+                  {/* 初筛 - 预留行：复刻页在容错10左侧，下期综合池组三豹子加容错9交加旧链四筛容错0注数（尚未开奖，无对错） */}
                   {forceShowAll && SHOW_ZONGHE_COL && (() => {
-                    const filtered = computeZongHeNumbers(nextIssue);
+                    const filtered = computeChuShaiFuKeNumbers(appNextIssue);
                     return (
                       <td key="zhNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
