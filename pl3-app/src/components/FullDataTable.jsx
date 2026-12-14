@@ -299,6 +299,9 @@ const SHOW_ZONGHE_COL = true;
 // 次筛列开关：初筛池滤除杀6-5、杀8-7后的剩余池，仅复刻页（forceShowAll）显示
 const SHOW_CISHAI_COL_BASE = false;
 
+// 组豹9交验证列开关：初筛中的组三与豹子号码 加 智取博众分解容错9交集号码，仅复刻页显示
+const SHOW_ZUBAO9JIAO_COL_BASE = false;
+
 // 三筛列开关：次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码，仅复刻页显示
 const SHOW_SANSHAI_COL_BASE = false;
 
@@ -680,6 +683,7 @@ function FullDataTable({
   // 复刻页视图开关：与福彩3D复刻页同构
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
+  const SHOW_ZUBAO9JIAO_COL = forceShowAll || SHOW_ZUBAO9JIAO_COL_BASE;
   const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
 
@@ -872,6 +876,16 @@ function FullDataTable({
     }
     return map;
   }, [decompTexts, bozhongTexts]);
+
+  // 计算任意期号的组豹9交验证列候选池：当期初筛池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码（与复刻页同档容错交集0-9模块容错9交同口径）
+  const computeZuBao9JiaoNumbers = (issue) => {
+    if (!issue) return [];
+    const base = computeZongHeNumbers(issue);
+    const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
+    const jiao = rcJiaoIndex.get(issue);
+    if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
+    return [...pool].sort();
+  };
 
   // 计算任意期号的三筛列候选池：（当期次筛池组六形态号码 与 智取博众容错9交 的交集）加 次筛池中的单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码
   const computeSanShaiNumbers = (issue) => {
@@ -1615,6 +1629,25 @@ function FullDataTable({
     );
   };
 
+  // 组豹9交验证列：初筛中的组三与豹子号码加智取博众容错9交集号码，验证开奖号是否在池内
+  const renderZuBao9JiaoCell = (issue) => {
+    const filtered = computeZuBao9JiaoNumbers(issue);
+
+    if (filtered.length === 0) {
+      return <td key="zubao9jiao" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum && filtered.includes(drawNum);
+
+    return (
+      <td key="zubao9jiao" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
+      </td>
+    );
+  };
+
   // 三筛列：次筛组六与智取博众容错9交的交集，加次筛单边容错0、组三、豹子原样并入，再滤除智取容错0与博众容错0的交集号码，验证开奖号是否在池内
   const renderSanShaiCell = (issue) => {
     const filtered = computeSanShaiNumbers(issue);
@@ -1869,6 +1902,7 @@ function FullDataTable({
                 <th style={{ borderBottom: '3px solid #a8d8ea' }}>个</th>
                 <th>和值</th>
                 <th>跨度</th>
+                {SHOW_ZUBAO9JIAO_COL && <th title="初筛中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码；✓=在池内，✗=不在池内">组豹9交</th>}
                 {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
@@ -1996,6 +2030,8 @@ function FullDataTable({
                   {/* 容错：对称差集 */}
                   {SHOW_RC_COL && renderRongCuoCell(item.issue)}
                   {/* 初筛（复刻页）：1000注滤除杀150注+开奖号杀号+容错10+容错，✓=在池内，✗=不在池内 */}
+                  {/* 组豹9交：初筛中的组三与豹子号码加智取博众容错9交集号码，✓=在池内，✗=不在池内 */}
+                  {SHOW_ZUBAO9JIAO_COL && renderZuBao9JiaoCell(item.issue)}
                   {forceShowAll && SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 次筛：初筛池滤除杀6-5、杀8-7两列号码，✓=在池内，✗=不在池内 */}
                   {SHOW_CISHAI_COL && renderCiShaiCell(item.issue)}
@@ -2138,6 +2174,15 @@ function FullDataTable({
                     );
                   })()}
                   {/* 初筛（复刻页）- 预留行：下期综合池注数（尚未开奖，无对错） */}
+                  {/* 组豹9交 - 预留行：下期初筛组三豹子加容错9交注数（尚未开奖，无对错） */}
+                  {SHOW_ZUBAO9JIAO_COL && (() => {
+                    const filtered = computeZuBao9JiaoNumbers(appNextIssue);
+                    return (
+                      <td key="zubao9jiaoNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
                   {forceShowAll && SHOW_ZONGHE_COL && (() => {
                     const filtered = computeZongHeNumbers(appNextIssue);
                     return (
