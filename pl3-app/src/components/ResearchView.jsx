@@ -205,7 +205,7 @@ function DiffKillVerify({ fullData, decompTexts, bozhongTexts, accent, high, low
   const box = { flex: 1, minWidth: 150, border: '1px solid #e3e7ec', borderRadius: 8, padding: '8px 12px', background: '#fff' };
 
   return (
-    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
+    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 0, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
       <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错{high}减容错{low}差集交集杀号验证</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
         规则：组六与组三形态号码均参与分解。当期智取分解容错{high}号码减去智取分解容错{low}号码得差集A，博众分解容错{high}号码减去博众分解容错{low}号码得差集B，A与B的交集即当期杀号。
@@ -288,7 +288,7 @@ function MergeKillVerify({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, d
   const box = { flex: 1, minWidth: 150, border: '1px solid #e3e7ec', borderRadius: 8, padding: '8px 12px', background: '#fff' };
 
   return (
-    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 14, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
+    <div style={{ border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff', padding: 12, marginBottom: 0, boxShadow: '0 4px 14px rgba(0, 0, 0, .08)' }}>
       <div style={{ fontSize: 16, fontWeight: 900, color: accent, marginBottom: 4 }}>容错1合并滤智取2博众2交集杀号验证（近100期）</div>
       <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>
         规则：号码池取当期直选高倍模块号码（4列交集剔2列后取组六再剔容错1交集），容错1与容错2均在该池内分解计算。当期智取容错1号码与博众容错1号码合并去重，再滤除当期智取容错2与博众容错2的交集号码，剩余即当期杀号。
@@ -371,12 +371,15 @@ export default function ResearchView({ fullData, decompTexts, bozhongTexts, duan
         容错数值按正式页面已录入的期计算，未录入的期不计入统计
       </div>
       <SummaryTable rows={rows} accent={accent} />
+      {/* 六个杀号验证模块：2排3列网格布局 */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, alignItems: 'start' }}>
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={6} low={5} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={9} low={5} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={7} low={6} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={8} low={7} />
       <DiffKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} accent={accent} high={9} low={8} />
       <MergeKillVerify fullData={fullData} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} accent={accent} />
+      </div>
       <div style={{ fontSize: 14, fontWeight: 800, color: '#333', marginBottom: 6 }}>各期开奖号容错数值</div>
       <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 190px)', border: '1px solid #e3e7ec', borderRadius: 10, background: '#fff' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
