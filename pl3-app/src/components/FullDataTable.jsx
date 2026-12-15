@@ -311,14 +311,14 @@ const SHOW_SANSHAI_COL_BASE = false;
 // 四筛列开关：三筛池滤除智取博众同档容错1交号码，仅复刻页显示
 const SHOW_SISHAI_COL_BASE = false;
 
-// 遗漏列门槛：排列三开奖以来全历史中开出前遗漏已达3000期及以上的号码入池
-const YILOU_3000 = 3000;
+// 遗漏列门槛：排列三开奖以来全历史中开出前遗漏已达2300期及以上的号码入池
+const YILOU_2300 = 2300;
 
 // 000至999全部号码（预生成，供遗漏列逐期扫描）
 const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0'));
 
 // 遗漏列开关：四筛右侧，仅复刻页显示
-const SHOW_YILOU3000_COL_BASE = false;
+const SHOW_YILOU2300_COL_BASE = false;
 
 // 五筛列开关：四筛池滤除遗漏列与合并杀号列号码的交集号，合并杀号右侧，仅复刻页显示
 const SHOW_WUSHAI_COL_BASE = false;
@@ -700,7 +700,7 @@ function FullDataTable({
   const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
   const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
-  const SHOW_YILOU3000_COL = forceShowAll || SHOW_YILOU3000_COL_BASE;
+  const SHOW_YILOU2300_COL = forceShowAll || SHOW_YILOU2300_COL_BASE;
   const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
 
   const displayData = useMemo(() => data.slice(-showCount), [data, showCount])
@@ -810,9 +810,9 @@ function FullDataTable({
     return val;
   };
 
-  // 遗漏列：以排列三开奖以来全部历史数据逐期推进，每期统计开奖前遗漏已达3000期及以上的号码；
+  // 遗漏列：以排列三开奖以来全部历史数据逐期推进，每期统计开奖前遗漏已达2300期及以上的号码；
   // 号码开出即从下期统计中去除，遗漏期随最新开奖期自动加减
-  const omission3000Index = useMemo(() => {
+  const omission2300Index = useMemo(() => {
     const base = fullData && fullData.length ? fullData : data;
     if (!base.length) return { pool: [], byIssue: new Map() };
     const lastSeen = new Map();
@@ -822,7 +822,7 @@ function FullDataTable({
       const pool = [];
       for (const key of NUMS_1000) {
         const seen = lastSeen.get(key);
-        if (seen === undefined ? i >= YILOU_3000 : i - seen >= YILOU_3000) pool.push(key);
+        if (seen === undefined ? i >= YILOU_2300 : i - seen >= YILOU_2300) pool.push(key);
       }
       byIssue.set(rec.issue, pool);
       lastSeen.set(`${rec.d1}${rec.d2}${rec.d3}`, i);
@@ -832,7 +832,7 @@ function FullDataTable({
     const len = base.length;
     for (const key of NUMS_1000) {
       const seen = lastSeen.get(key);
-      if (seen === undefined ? len >= YILOU_3000 : len - seen >= YILOU_3000) nextPool.push(key);
+      if (seen === undefined ? len >= YILOU_2300 : len - seen >= YILOU_2300) nextPool.push(key);
     }
     return { pool: nextPool, byIssue };
   }, [fullData, data]);
@@ -1001,12 +1001,12 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的五筛列候选池：当期四筛池滤除遗漏池（开奖前遗漏达3000期及以上）与合并杀号池的交集号码
+  // 计算任意期号的五筛列候选池：当期四筛池滤除遗漏池（开奖前遗漏达2300期及以上）与合并杀号池的交集号码
   const computeWuShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.wushai, issue, () => {
       const base = computeSiShaiNumbers(issue);
-      const yilou = issue === appNextIssue ? omission3000Index.pool : omission3000Index.byIssue.get(issue);
+      const yilou = issue === appNextIssue ? omission2300Index.pool : omission2300Index.byIssue.get(issue);
       if (!yilou || yilou.length === 0) return base;
       const index = issueIndexMap.get(issue);
       const kill = computeMergeKillNumbers(poolData, index !== undefined ? index : poolData.length, issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
@@ -1789,12 +1789,12 @@ function FullDataTable({
     );
   };
 
-  // 遗漏列：当期开奖前遗漏已达3000期及以上的号码注数，验证开奖号是否在池内（在池=冷号开出）
+  // 遗漏列：当期开奖前遗漏已达2300期及以上的号码注数，验证开奖号是否在池内（在池=冷号开出）
   const renderYiLouCell = (issue) => {
-    const filtered = omission3000Index.byIssue.get(issue);
+    const filtered = omission2300Index.byIssue.get(issue);
 
     if (!filtered || filtered.length === 0) {
-      return <td key="yilou3000" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+      return <td key="yilou2300" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
     }
 
     const item = displayData.find(d => d.issue === issue);
@@ -1802,7 +1802,7 @@ function FullDataTable({
     const hit = drawNum ? filtered.includes(drawNum) : null;
 
     return (
-      <td key="yilou3000" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+      <td key="yilou2300" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
         {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
       </td>
     );
@@ -2064,7 +2064,7 @@ function FullDataTable({
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
-                {SHOW_YILOU3000_COL && <th title="排列三开奖以来全部历史数据中，当期开奖前遗漏已达3000期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
+                {SHOW_YILOU2300_COL && <th title="排列三开奖以来全部历史数据中，当期开奖前遗漏已达2300期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
                 {/* 横加减/竖加减4列（Excel G~R 每3列合并为1格） */}
                 {SHOW_HJS_COLS && HJS_COLS.map((c, i) => (
                   <th key={'hjsTh' + i} title={c.title}>{c.th}</th>
@@ -2196,8 +2196,8 @@ function FullDataTable({
                   {SHOW_SANSHAI_COL && renderSanShaiCell(item.issue)}
                   {/* 四筛：三筛池滤除容错1交，✓=在池内，✗=不在池内 */}
                   {SHOW_SISHAI_COL && renderSiShaiCell(item.issue)}
-                  {/* 遗漏：开奖前遗漏达3000期及以上号码注数，✓=冷号开出在池内，✗=不在池内 */}
-                  {SHOW_YILOU3000_COL && renderYiLouCell(item.issue)}
+                  {/* 遗漏：开奖前遗漏达2300期及以上号码注数，✓=冷号开出在池内，✗=不在池内 */}
+                  {SHOW_YILOU2300_COL && renderYiLouCell(item.issue)}
                   {/* 合并杀号（复刻页，紧跟四筛）：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
                   {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
@@ -2370,11 +2370,11 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 遗漏 - 预留行：下期遗漏达3000期及以上号码注数（尚未开奖，无对错） */}
-                  {SHOW_YILOU3000_COL && (() => {
-                    const filtered = omission3000Index.pool;
+                  {/* 遗漏 - 预留行：下期遗漏达2300期及以上号码注数（尚未开奖，无对错） */}
+                  {SHOW_YILOU2300_COL && (() => {
+                    const filtered = omission2300Index.pool;
                     return (
-                      <td key="yilou3000Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                      <td key="yilou2300Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
                       </td>
                     );
