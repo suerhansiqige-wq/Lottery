@@ -302,6 +302,9 @@ const SHOW_CISHAI_COL_BASE = false;
 // 复刻页期数筛选按钮组取值：选中项显示为"近N期"，全部保持原文
 const SHOW_COUNT_OPTIONS = [10, 20, 30, 50, 70, 100, 150, 200, 250, 300, 365, 400, 500, 1000, 2000, 'all'];
 
+// 全部豹子号：四筛列候选池无条件并入
+const BAOZI_ALL = ['000', '111', '222', '333', '444', '555', '666', '777', '888', '999'];
+
 // 三筛列开关：次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码，仅复刻页显示
 const SHOW_SANSHAI_COL_BASE = false;
 
@@ -781,10 +784,23 @@ function FullDataTable({
   }, [poolData]);
   const tailKjShaHaoNumbers = useMemo(() => computeKjShaHaoNumbers(poolData, poolData.length), [poolData]);
 
+  // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
+  const chainCache = useMemo(() => ({
+    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(),
+  }), [data, fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
+  const cached = (map, issue, fn) => {
+    const hit = map.get(issue);
+    if (hit) return hit;
+    const val = fn();
+    map.set(issue, val);
+    return val;
+  };
+
   // 计算任意期号的综合列候选池：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
   const computeZongHeNumbers = (issue) => {
     if (!issue) return [];
-    const killRec = kill150Index.get(issue);
+    return cached(chainCache.zonghe, issue, () => {
+      const killRec = kill150Index.get(issue);
     const killNums = killRec ? killMaskToNumbers(killRec.kill) : (issue === appNextIssue ? tailKill150Numbers : []);
     const kjRec = kjShaHaoIndex.get(issue);
     const kjNums = kjRec ? kjRec.numbers : (issue === appNextIssue ? tailKjShaHaoNumbers : []);
@@ -810,12 +826,13 @@ function FullDataTable({
     const interSet = new Set(decompAll.filter(n => bozhongAllSet.has(n)));
     const rcSet = new Set([...decompAll, ...bozhongAll].filter(n => !interSet.has(n)));
     const drop = new Set([...killNums, ...kjNums, ...rc10Set, ...rcSet]);
-    const out = [];
-    for (let n = 0; n < 1000; n++) {
-      const t = String(n).padStart(3, '0');
-      if (!drop.has(t)) out.push(t);
-    }
-    return out;
+      const out = [];
+      for (let n = 0; n < 1000; n++) {
+        const t = String(n).padStart(3, '0');
+        if (!drop.has(t)) out.push(t);
+      }
+      return out;
+    });
   };
 
   // 次筛过滤：基础池滤除杀6-5、杀8-7两列号码，作用于任意基础池
@@ -893,47 +910,53 @@ function FullDataTable({
   // 旧链四筛（固定口径）：综合池依次滤杀6-5杀8-7、三筛规则、容错1交，仅为复刻页初筛池提取容错0号码服务，不随新初筛链变化
   const computeSiShaiOldChainNumbers = (issue) => {
     if (!issue) return [];
-    const ci = ciShaiFromBase(computeZongHeNumbers(issue), issue);
-    const san = sanShaiFromBase(ci, issue);
-    const jiao = rcJiaoIndex.get(issue);
-    const j1 = jiao ? jiao.j1 : null;
-    if (!j1) return san;
-    return san.filter(n => !j1.has(n));
+    return cached(chainCache.oldsi, issue, () => {
+      const ci = ciShaiFromBase(computeZongHeNumbers(issue), issue);
+      const san = sanShaiFromBase(ci, issue);
+      const jiao = rcJiaoIndex.get(issue);
+      const j1 = jiao ? jiao.j1 : null;
+      if (!j1) return san;
+      return san.filter(n => !j1.has(n));
+    });
   };
 
   // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
-    const base = computeZongHeNumbers(issue);
-    const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
-    const jiao = rcJiaoIndex.get(issue);
-    if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
-    if (jiao && jiao.j0) {
-      for (const n of computeSiShaiOldChainNumbers(issue)) if (jiao.j0.has(n)) pool.add(n);
-    }
-    return [...pool].sort();
+    return cached(chainCache.chushai, issue, () => {
+      const base = computeZongHeNumbers(issue);
+      const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
+      const jiao = rcJiaoIndex.get(issue);
+      if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
+      if (jiao && jiao.j0) {
+        for (const n of computeSiShaiOldChainNumbers(issue)) if (jiao.j0.has(n)) pool.add(n);
+      }
+      return [...pool].sort();
+    });
   };
 
   // 计算任意期号的次筛列候选池：当期初筛池 - 杀6-5 - 杀8-7
   const computeCiShaiNumbers = (issue) => {
     if (!issue) return [];
-    return ciShaiFromBase(computeChuShaiFuKeNumbers(issue), issue);
+    return cached(chainCache.cishai, issue, () => ciShaiFromBase(computeChuShaiFuKeNumbers(issue), issue));
   };
 
   // 计算任意期号的三筛列候选池：（当期次筛池组六形态号码 与 智取博众容错9交 的交集）加 次筛池中的单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码
   const computeSanShaiNumbers = (issue) => {
     if (!issue) return [];
-    return sanShaiFromBase(computeCiShaiNumbers(issue), issue);
+    return cached(chainCache.sanshai, issue, () => sanShaiFromBase(computeCiShaiNumbers(issue), issue));
   };
 
-  // 计算任意期号的四筛列候选池：当期三筛池滤除智取博众容错1交号码（该期无分解条件时无可滤除）
+  // 计算任意期号的四筛列候选池：当期三筛池滤除智取博众容错1交号码（该期无分解条件时无可滤除），再并入全部豹子号
   const computeSiShaiNumbers = (issue) => {
     if (!issue) return [];
-    const base = computeSanShaiNumbers(issue);
-    const jiao = rcJiaoIndex.get(issue);
-    const j1 = jiao ? jiao.j1 : null;
-    if (!j1) return base;
-    return base.filter(n => !j1.has(n));
+    return cached(chainCache.sishai, issue, () => {
+      const base = computeSanShaiNumbers(issue);
+      const jiao = rcJiaoIndex.get(issue);
+      const j1 = jiao ? jiao.j1 : null;
+      const rest = j1 ? base.filter(n => !j1.has(n)) : base;
+      return [...new Set([...rest, ...BAOZI_ALL])].sort();
+    });
   };
 
   // 解析用户输入的断组分组（支持多组，每行一组）
@@ -1688,7 +1711,7 @@ function FullDataTable({
     );
   };
 
-  // 四筛列：三筛池滤除智取博众容错1交号码后的剩余池，验证开奖号是否在池内
+  // 四筛列：三筛池滤除智取博众容错1交号码后的剩余池再并入全部豹子号，验证开奖号是否在池内
   const renderSiShaiCell = (issue) => {
     const filtered = computeSiShaiNumbers(issue);
 
@@ -1943,7 +1966,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
-                {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池；✓=在池内，✗=不在池内">四筛</th>}
+                {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
                 {/* 横加减/竖加减4列（Excel G~R 每3列合并为1格） */}
                 {SHOW_HJS_COLS && HJS_COLS.map((c, i) => (
                   <th key={'hjsTh' + i} title={c.title}>{c.th}</th>
