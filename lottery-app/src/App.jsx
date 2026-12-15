@@ -852,14 +852,13 @@ function App() {
   const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
   const zongheBoth = new URLSearchParams(window.location.search).get('view') === 'zonghe100both';
   const researchOnly = new URLSearchParams(window.location.search).get('view') === 'yanjiu';
-  // 复刻页：只渲染图中部分（页头+主表含直选高倍/合并杀号/分解/断组列+右侧直选高倍与保本投注模块），不带下方面板
+  // 复刻页：只渲染图中部分（页头+主表含直选高倍/合并杀号/分解/断组列），不带右侧直选高倍与保本投注模块及下方面板；开奖直播在页头导航栏居中
   const tablePageOnly = new URLSearchParams(window.location.search).get('view') === 'tablepage';
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
       zonghe100Only={zongheOnly || zongheBoth}
       forceShowAll={tablePageOnly}
-      embedded={embedded}
       data={enrichedData}
       fullData={baseData}
       showCount={showCount}
@@ -942,6 +941,23 @@ function App() {
   const headerNode = (
       <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : undefined }}>
         <h1>福彩3D分析系统</h1>
+        {/* 开奖直播：由主表右侧面板旧蓝条挪至导航栏居中，立体渐变浮雕 */}
+        <a
+          href="https://sports.sina.com.cn/lottery/video/fcopen/index.shtml"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            position: 'absolute', left: '50%', transform: 'translateX(-50%)',
+            padding: '7px 34px', fontSize: 16, fontWeight: 800, letterSpacing: 2,
+            color: '#fff', textDecoration: 'none',
+            background: 'linear-gradient(180deg, #64b5f6 0%, #1e88e5 45%, #1565c0 100%)',
+            border: '1px solid #0d47a1', borderRadius: 10,
+            boxShadow: '0 4px 10px rgba(13,71,161,0.5), inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.28)',
+            textShadow: '0 2px 3px rgba(0,0,0,0.45)',
+          }}
+        >
+          开奖直播
+        </a>
         <div data-app-header-actions style={{ position: 'absolute', right: 32, display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* 跨应用跳转：本地 dev 走端口地址；静态托管嵌入外壳时隐藏（外壳自带切换），顶层直开已自动回根首页 */}
           {!(IS_STATIC_HOST && window.top !== window.self) && (
