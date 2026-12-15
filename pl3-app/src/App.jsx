@@ -782,7 +782,7 @@ function App({ forceView } = {}) {
         <h1>排列三分析系统</h1>
         {/* 开奖直播：由主表右侧面板旧蓝条挪至导航栏居中，立体渐变浮雕 */}
         <a
-          href="https://sports.sina.com.cn/lottery/video/fcopen/index.shtml"
+          href="https://lotto.sina.cn/video/tcopen/index.d.html?type=tc"
           target="_blank"
           rel="noopener noreferrer"
           style={{
