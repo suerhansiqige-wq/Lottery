@@ -29,6 +29,27 @@ async function copyText(text) {
   }
 }
 
+// 首页美感配方（纯样式）：页头白叠加渐变+内阴影立体感，外壳与卡片浅彩渐变+柔和投影，不改布局与内容逻辑
+const headBg = (head) => `linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,0.10) 100%), ${head}`;
+const HEAD_BOX_SHADOW = 'inset 0 1px 0 rgba(255,255,255,0.40), inset 0 -2px 0 rgba(0,0,0,0.16)';
+const HEAD_TEXT_SHADOW = '0 1px 2px rgba(0,0,0,0.35)';
+const shellStyle = (border, bg) => ({
+  borderRadius: 10,
+  background: `linear-gradient(180deg, #ffffff 0%, ${bg} 100%)`,
+  boxShadow: `0 4px 12px ${border}3a, inset 0 1px 0 rgba(255,255,255,0.85)`,
+});
+const cardStyle = (border) => ({
+  borderRadius: 6,
+  background: `linear-gradient(180deg, #ffffff 0%, ${border}14 100%)`,
+  boxShadow: `0 2px 6px ${border}33, inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 0 ${border}26`,
+});
+const copyBtnStyle = (done) => ({
+  border: `1px solid ${done ? '#2e7d32' : '#9fb0c0'}`,
+  background: done ? 'linear-gradient(180deg, #66bb6a 0%, #43a047 100%)' : 'linear-gradient(180deg, #ffffff 0%, #d8dfe7 100%)',
+  color: done ? '#fff' : '#445',
+  boxShadow: done ? '0 2px 5px rgba(46,125,50,0.35), inset 0 1px 0 rgba(255,255,255,0.35)' : '0 2px 5px rgba(0,0,0,0.18), inset 0 1px 0 #fff, inset 0 -2px 4px rgba(0,0,0,0.10)',
+});
+
 /**
  * 复刻页分解容错0-9模块：候选池固定为 720 注组六（组三与豹子不参与），
  * 容错0 = 无容错（错0组），容错1~9 为累计口径（错1至错k），与首页分解面板同口径。
@@ -56,16 +77,17 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
   };
 
   return (
-    <div style={{ flex: 1, minWidth: 0, border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ flex: 1, minWidth: 0, border: `2px solid ${accent.border}`, overflow: 'hidden', display: 'flex', flexDirection: 'column', ...shellStyle(accent.border, accent.bg) }}>
       <div style={{
-        padding: '6px 10px', background: accent.head, color: '#fff',
+        padding: '6px 10px', background: headBg(accent.head), boxShadow: HEAD_BOX_SHADOW, color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{ fontSize: 15, fontWeight: 800, textShadow: HEAD_TEXT_SHADOW }}>{title}</span>
           <span style={{
             fontSize: 12, fontWeight: 800, color: accent.head,
             background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.9)',
           }}>
             {result && result.valid ? result.total : 0} 注池
           </span>
@@ -78,7 +100,7 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
         {!result || !result.valid ? (
           <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>该期无分解条件</div>
         ) : rows.map(row => (
-          <div key={row.level} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
+          <div key={row.level} style={{ border: `1px solid ${accent.border}`, overflow: 'hidden', ...cardStyle(accent.border) }}>
             <div
               onClick={() => setOpenLevel(openLevel === row.level ? null : row.level)}
               style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
@@ -89,7 +111,9 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
                 title="点击复制该档号码"
                 style={{
                   fontSize: 12, fontWeight: 800, color: copiedLevel === row.level ? '#fff' : '#1b5e20',
-                  background: copiedLevel === row.level ? '#43a047' : '#e8f5e9',
+                  background: copiedLevel === row.level ? 'linear-gradient(180deg, #66bb6a 0%, #43a047 100%)' : 'linear-gradient(180deg, #ffffff 0%, #dcefdc 100%)',
+                  border: `1px solid ${copiedLevel === row.level ? '#2e7d32' : '#b7d3b9'}`,
+                  boxShadow: copiedLevel === row.level ? '0 1px 3px rgba(46,125,50,0.35), inset 0 1px 0 rgba(255,255,255,0.35)' : '0 1px 3px rgba(0,0,0,0.15), inset 0 1px 0 #fff',
                   borderRadius: 8, padding: '0 8px', cursor: 'pointer', whiteSpace: 'nowrap',
                 }}
               >
@@ -99,9 +123,8 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
                 onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
                 style={{
                   marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
-                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
-                  background: copiedLevel === row.level ? '#43a047' : '#e0e0e0',
-                  color: copiedLevel === row.level ? '#fff' : '#333',
+                  cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap',
+                  ...copyBtnStyle(copiedLevel === row.level),
                 }}
               >
                 {copiedLevel === row.level ? '✓' : '复制'}
@@ -110,7 +133,7 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
             {openLevel === row.level && (
               <div style={{
                 fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
-                padding: 4, borderTop: `1px solid ${accent.border}`,
+                padding: 4, borderTop: `1px solid ${accent.border}66`, background: '#fcfcfc',
                 color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
               }}>
                 {row.numbers.join(' ') || '—'}
@@ -153,12 +176,12 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
   };
 
   return (
-    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ border: `2px solid ${accent.border}`, overflow: 'hidden', display: 'flex', flexDirection: 'column', ...shellStyle(accent.border, accent.bg) }}>
       <div style={{
-        padding: '6px 10px', background: accent.head, color: '#fff',
+        padding: '6px 10px', background: headBg(accent.head), boxShadow: HEAD_BOX_SHADOW, color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
-        <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+        <span style={{ fontSize: 15, fontWeight: 800, textShadow: HEAD_TEXT_SHADOW }}>{title}</span>
         <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
           {issue ? `${issue} 期` : '—'}
         </span>
@@ -167,7 +190,7 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
         {!rows.length ? (
           <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>该期无分解条件</div>
         ) : rows.map(row => (
-          <div key={row.level} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
+          <div key={row.level} style={{ border: `1px solid ${accent.border}`, overflow: 'hidden', ...cardStyle(accent.border) }}>
             <div
               onClick={() => setOpenLevel(openLevel === row.level ? null : row.level)}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
@@ -178,7 +201,9 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
                 title="点击复制该档交集号码"
                 style={{
                   fontSize: 12, fontWeight: 800, color: copiedLevel === row.level ? '#fff' : '#1b5e20',
-                  background: copiedLevel === row.level ? '#43a047' : '#e8f5e9',
+                  background: copiedLevel === row.level ? 'linear-gradient(180deg, #66bb6a 0%, #43a047 100%)' : 'linear-gradient(180deg, #ffffff 0%, #dcefdc 100%)',
+                  border: `1px solid ${copiedLevel === row.level ? '#2e7d32' : '#b7d3b9'}`,
+                  boxShadow: copiedLevel === row.level ? '0 1px 3px rgba(46,125,50,0.35), inset 0 1px 0 rgba(255,255,255,0.35)' : '0 1px 3px rgba(0,0,0,0.15), inset 0 1px 0 #fff',
                   borderRadius: 8, padding: '0 8px', cursor: 'pointer', whiteSpace: 'nowrap',
                 }}
               >
@@ -188,9 +213,8 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
                 onClick={(e) => { e.stopPropagation(); handleCopy(row.level, row.numbers); }}
                 style={{
                   marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
-                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
-                  background: copiedLevel === row.level ? '#43a047' : '#e0e0e0',
-                  color: copiedLevel === row.level ? '#fff' : '#333',
+                  cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap',
+                  ...copyBtnStyle(copiedLevel === row.level),
                 }}
               >
                 {copiedLevel === row.level ? '✓' : '复制'}
@@ -199,7 +223,7 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) 
             {openLevel === row.level && (
               <div style={{
                 fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
-                padding: 4, borderTop: `1px solid ${accent.border}`,
+                padding: 4, borderTop: `1px solid ${accent.border}66`, background: '#fcfcfc',
                 color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
               }}>
                 {row.numbers.join(' ') || '—'}
@@ -235,7 +259,7 @@ function renderStat100Bar(stat, accent) {
   if (!stat) return null;
   return (
     <div style={{
-      padding: '3px 10px', background: '#fff', borderTop: `1px solid ${accent.border}`,
+      padding: '3px 10px', background: `linear-gradient(180deg, #ffffff 0%, ${accent.bg} 100%)`, borderTop: `1px solid ${accent.border}`,
       display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12, fontWeight: 800, color: accent.head,
     }}>
       <span>近100期（{stat.from} 至 {stat.to} 期）可验证 {stat.total}期</span>
@@ -274,30 +298,32 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, zqDuanText, fullDat
   };
 
   return (
-    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+    <div style={{ border: `2px solid ${accent.border}`, overflow: 'hidden', ...shellStyle(accent.border, accent.bg) }}>
       <div style={{
-        padding: '6px 10px', background: accent.head, color: '#fff',
+        padding: '6px 10px', background: headBg(accent.head), boxShadow: HEAD_BOX_SHADOW, color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{ fontSize: 15, fontWeight: 800, textShadow: HEAD_TEXT_SHADOW }}>{title}</span>
           <span style={{
             fontSize: 12, fontWeight: 800, color: accent.head,
             background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.9)',
           }}>
             {numbers.length} 注
           </span>
         </div>
         {logic ? (
-          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95 }}>{logic}</span>
+          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95, textShadow: HEAD_TEXT_SHADOW }}>{logic}</span>
         ) : null}
       </div>
       {renderStat100Bar(stat, accent)}
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
-          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
+          padding: 4, border: `1px solid ${accent.border}88`, borderRadius: 4,
           background: '#fff', color: accent.head, whiteSpace: 'nowrap', overflowX: 'auto',
+          boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.08)',
         }}>
           {numbers.join(' ') || '—'}
         </div>
@@ -305,8 +331,8 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, zqDuanText, fullDat
           onClick={handleCopy}
           style={{
             fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
-            cursor: 'pointer', border: 'none', borderRadius: 4,
-            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
+            cursor: 'pointer', borderRadius: 4,
+            ...copyBtnStyle(copied),
           }}
         >
           {copied ? '✓' : '复制'}
@@ -364,16 +390,17 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
   };
 
   return (
-    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
+    <div style={{ border: `2px solid ${accent.border}`, overflow: 'hidden', ...shellStyle(accent.border, accent.bg) }}>
       <div style={{
-        padding: '6px 10px', background: accent.head, color: '#fff',
+        padding: '6px 10px', background: headBg(accent.head), boxShadow: HEAD_BOX_SHADOW, color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+          <span style={{ fontSize: 15, fontWeight: 800, textShadow: HEAD_TEXT_SHADOW }}>{title}</span>
           <span style={{
             fontSize: 12, fontWeight: 800, color: accent.head,
             background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.9)',
           }}>
             {numbers.length} 注
           </span>
@@ -383,8 +410,9 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
       <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
-          padding: 4, border: `1px solid ${accent.border}`, borderRadius: 3,
+          padding: 4, border: `1px solid ${accent.border}88`, borderRadius: 4,
           background: '#fff', color: accent.head, whiteSpace: 'nowrap', overflowX: 'auto',
+          boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.08)',
         }}>
           {numbers.join(' ') || '—'}
         </div>
@@ -392,8 +420,8 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
           onClick={handleCopy}
           style={{
             fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
-            cursor: 'pointer', border: 'none', borderRadius: 4,
-            background: copied ? '#43a047' : '#e0e0e0', color: copied ? '#fff' : '#333',
+            cursor: 'pointer', borderRadius: 4,
+            ...copyBtnStyle(copied),
           }}
         >
           {copied ? '✓' : '复制'}
@@ -414,18 +442,18 @@ export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛·五�
     { label: '四筛', text: '三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号（000至999）' },
   ];
   return (
-    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
-      <div style={{ padding: '6px 10px', background: accent.head, color: '#fff', fontSize: 15, fontWeight: 800 }}>{title}</div>
+    <div style={{ border: `2px solid ${accent.border}`, overflow: 'hidden', ...shellStyle(accent.border, accent.bg) }}>
+      <div style={{ padding: '6px 10px', background: headBg(accent.head), boxShadow: HEAD_BOX_SHADOW, color: '#fff', fontSize: 15, fontWeight: 800, textShadow: HEAD_TEXT_SHADOW }}>{title}</div>
       <div style={{ padding: 8, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4 }}>
         {rows.map(r => (
-          <div key={r.label} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <div key={r.label} style={{ border: `1px solid ${accent.border}`, padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start', ...cardStyle(accent.border) }}>
             <span style={{ fontSize: 16, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{r.label}</span>
             <span style={{ fontSize: 16, color: '#333', lineHeight: '26px' }}>{r.text}</span>
           </div>
         ))}
       </div>
       <div style={{ padding: '0 8px 8px' }}>
-        <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+        <div style={{ border: `1px solid ${accent.border}`, padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start', ...cardStyle(accent.border) }}>
           <span style={{ fontSize: 16, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>五筛</span>
           <span style={{ fontSize: 16, color: '#333', lineHeight: '26px' }}>四筛号码池滤除遗漏列（开奖前遗漏达2300期及以上）与合并杀号列号码的交集号后的剩余池；交集为空时与四筛相同</span>
         </div>
