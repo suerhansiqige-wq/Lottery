@@ -941,12 +941,13 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
+  // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.chushai, issue, () => {
       const base = computeZongHeNumbers(issue);
       const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
+      BAOZI_ALL.forEach(n => pool.add(n));
       const jiao = rcJiaoIndex.get(issue);
       if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
       if (jiao && jiao.j0) {
@@ -2033,7 +2034,7 @@ function FullDataTable({
                 {SHOW_JJRONGCUO_COL && <th title="交集号码 - 容错列 - 容错10列 + 双方无容错（交集容错）；✓=在池内，✗=不在池内">交集容错</th>}
                 {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8311期87.50%连错3双错50均128.1注">杀150注</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）；✓=在池内，✗=不在池内">初筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (

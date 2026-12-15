@@ -920,12 +920,13 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
+  // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.chushai, issue, () => {
       const base = computeZongHeNumbers(issue);
       const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
+      BAOZI_ALL.forEach(n => pool.add(n));
       const jiao = rcJiaoIndex.get(issue);
       if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
       if (jiao && jiao.j0) {
@@ -1963,7 +1964,7 @@ function FullDataTable({
                 <th style={{ borderBottom: '3px solid #a8d8ea' }}>个</th>
                 <th>和值</th>
                 <th>跨度</th>
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三与豹子号码，加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
