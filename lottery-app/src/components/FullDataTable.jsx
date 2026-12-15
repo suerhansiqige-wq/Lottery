@@ -320,6 +320,9 @@ const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '
 // 遗漏列开关：四筛右侧，仅复刻页显示
 const SHOW_YILOU3000_COL_BASE = false;
 
+// 五筛列开关：四筛池滤除遗漏列与合并杀号列号码的交集号，合并杀号右侧，仅复刻页显示
+const SHOW_WUSHAI_COL_BASE = false;
+
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
 const SHOW_DUANZU_SHA12_COL_BASE = false;
 
@@ -715,6 +718,7 @@ function FullDataTable({
   const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
   const SHOW_YILOU3000_COL = forceShowAll || SHOW_YILOU3000_COL_BASE;
+  const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   // 杀号模块列视图过滤：断组1-2列仅首页显示（用户要求复刻页删除），两差集交集列双视图显示
   const SHA_MOD_COLS_VIEW = SHA_MOD_COLS.filter(col => !(forceShowAll && (col.homeOnly || col.replicaHidden)));
@@ -816,7 +820,7 @@ function FullDataTable({
 
   // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
   const chainCache = useMemo(() => ({
-    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(),
+    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(),
   }), [data, fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
   const cached = (map, issue, fn) => {
     const hit = map.get(issue);
@@ -1015,6 +1019,23 @@ function FullDataTable({
       const j1 = jiao ? jiao.j1 : null;
       const rest = j1 ? base.filter(n => !j1.has(n)) : base;
       return [...new Set([...rest, ...BAOZI_ALL])].sort();
+    });
+  };
+
+  // 计算任意期号的五筛列候选池：当期四筛池滤除遗漏池（开奖前遗漏达3000期及以上）与合并杀号池的交集号码
+  const computeWuShaiNumbers = (issue) => {
+    if (!issue) return [];
+    return cached(chainCache.wushai, issue, () => {
+      const base = computeSiShaiNumbers(issue);
+      const yilou = issue === appNextIssue ? omission3000Index.pool : omission3000Index.byIssue.get(issue);
+      if (!yilou || yilou.length === 0) return base;
+      const index = issueIndexMap.get(issue);
+      const kill = computeMergeKillNumbers(poolData, index !== undefined ? index : poolData.length, issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+      if (kill.length === 0) return base;
+      const killSet = new Set(kill);
+      const remove = new Set(yilou.filter(n => killSet.has(n)));
+      if (remove.size === 0) return base;
+      return base.filter(n => !remove.has(n));
     });
   };
 
@@ -1846,6 +1867,25 @@ function FullDataTable({
     );
   };
 
+  // 五筛列：四筛池滤除遗漏列与合并杀号列号码的交集号后的池，验证开奖号是否在池内
+  const renderWuShaiCell = (issue) => {
+    const filtered = computeWuShaiNumbers(issue);
+
+    if (filtered.length === 0) {
+      return <td key="wushai" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? filtered.includes(drawNum) : null;
+
+    return (
+      <td key="wushai" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
+      </td>
+    );
+  };
+
   // 直选高倍列：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码
   const renderZhiXuanGaoBeiCell = (issue, index) => {
     if (!SHOW_ZHIXUAN_GAOBEI_COL) return null;
@@ -2108,6 +2148,7 @@ function FullDataTable({
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_YILOU3000_COL && <th title="3D开奖以来全部历史数据中，当期开奖前遗漏已达3000期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
+                {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
@@ -2231,6 +2272,8 @@ function FullDataTable({
                   {/* 遗漏：开奖前遗漏达3000期及以上号码注数，✓=冷号开出在池内，✗=不在池内 */}
                   {SHOW_YILOU3000_COL && renderYiLouCell(item.issue)}
                   {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
+                  {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
+                  {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期：采用前2期智取分解容错10 ∪ 博众分解容错10验证当期 */}
@@ -2459,6 +2502,15 @@ function FullDataTable({
                     return (
                       <td key="mergekillNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {kill.length > 0 ? <ClickableCount count={kill.length} hit={null} numbers={kill} color="#1b5e20" /> : '-'}
+                      </td>
+                    );
+                  })()}
+                  {/* 五筛 - 预留行：下期五筛注数（尚未开奖，无对错） */}
+                  {SHOW_WUSHAI_COL && (() => {
+                    const filtered = computeWuShaiNumbers(appNextIssue);
+                    return (
+                      <td key="wushaiNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
                       </td>
                     );
                   })()}
