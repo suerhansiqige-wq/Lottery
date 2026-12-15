@@ -323,6 +323,12 @@ const SHOW_YILOU2300_COL_BASE = false;
 // 五筛列开关：四筛池滤除遗漏列与合并杀号列号码的交集号，合并杀号右侧，仅复刻页显示
 const SHOW_WUSHAI_COL_BASE = false;
 
+// 交9滤6列开关：五筛右侧；容错9交分别滤除智取容错6与博众容错6后两差集并集再滤除两者交集；仅复刻页显示
+const SHOW_JIAO9LU6_COL_BASE = false;
+
+// 高9-6列开关：交9滤6右侧；容错9交分别滤除智取容错6与博众容错6后两差集的交集；仅复刻页显示
+const SHOW_GAO96_COL_BASE = false;
+
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
 const SHOW_DUANZU_SHA12_COL = false;
 
@@ -701,6 +707,8 @@ function FullDataTable({
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
   const SHOW_YILOU2300_COL = forceShowAll || SHOW_YILOU2300_COL_BASE;
   const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
+  const SHOW_JIAO9LU6_COL = forceShowAll || SHOW_JIAO9LU6_COL_BASE;
+  const SHOW_GAO96_COL = forceShowAll || SHOW_GAO96_COL_BASE;
 
   const displayData = useMemo(() => data.slice(-showCount), [data, showCount])
   // 首行显示项在完整数据中的上一期（下移一行列在首行也要显示上期值，而非自身）
@@ -799,7 +807,7 @@ function FullDataTable({
 
   // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
   const chainCache = useMemo(() => ({
-    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(),
+    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), j9l6parts: new Map(), jiao9lu6: new Map(), gao96: new Map(),
   }), [data, fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
   const cached = (map, issue, fn) => {
     const hit = map.get(issue);
@@ -903,6 +911,7 @@ function FullDataTable({
         n0: res.none ? res.none.numbers : null,
         n1: res.levels && res.levels[0] ? res.levels[0].numbers : null,
         n9: res.levels && res.levels[8] ? res.levels[8].numbers : null,
+        n6: res.levels && res.levels[5] ? res.levels[5].numbers : null,
       };
     };
     const map = new Map();
@@ -926,7 +935,9 @@ function FullDataTable({
         const bz0Set = new Set(bz.n0);
         j0j = new Set(zq.n0.filter(n => bz0Set.has(n)));
       }
-      map.set(iss, { j0, j9, j1, j0j });
+      const z6 = zq && zq.n6 ? new Set(zq.n6) : null;
+      const b6 = bz && bz.n6 ? new Set(bz.n6) : null;
+      map.set(iss, { j0, j9, j1, j0j, z6, b6 });
     }
     return map;
   }, [decompTexts, bozhongTexts]);
@@ -1013,6 +1024,41 @@ function FullDataTable({
       const remove = new Set(yilou.filter(n => killSet.has(n)));
       if (remove.size === 0) return base;
       return base.filter(n => !remove.has(n));
+    });
+  };
+
+  // 交9滤6与高9-6列中间量：第一步=当期容错9交滤除智取容错6，第二步=当期容错9交滤除博众容错6，第三步=第一步与第二步交集
+  const jiao9Lu6Parts = (issue) => {
+    if (!issue) return null;
+    return cached(chainCache.j9l6parts, issue, () => {
+      const jiao = rcJiaoIndex.get(issue);
+      if (!jiao || !jiao.j9) return null;
+      const a = [...jiao.j9];
+      const s1 = jiao.z6 ? a.filter(n => !jiao.z6.has(n)) : a;
+      const s2 = jiao.b6 ? a.filter(n => !jiao.b6.has(n)) : a;
+      const s2Set = new Set(s2);
+      const s3 = s1.filter(n => s2Set.has(n)).sort();
+      return { s1, s2, s3 };
+    });
+  };
+
+  // 计算任意期号的高9-6列候选池：第一步与第二步滤除后号码的交集
+  const computeGao96Numbers = (issue) => {
+    if (!issue) return [];
+    return cached(chainCache.gao96, issue, () => {
+      const parts = jiao9Lu6Parts(issue);
+      return parts ? parts.s3 : [];
+    });
+  };
+
+  // 计算任意期号的交9滤6列候选池：第一步加第二步号码并集滤除第三步号码后的剩余号码
+  const computeJiao9Lu6Numbers = (issue) => {
+    if (!issue) return [];
+    return cached(chainCache.jiao9lu6, issue, () => {
+      const parts = jiao9Lu6Parts(issue);
+      if (!parts) return [];
+      const s3Set = new Set(parts.s3);
+      return [...new Set([...parts.s1, ...parts.s2])].filter(n => !s3Set.has(n)).sort();
     });
   };
 
@@ -1837,6 +1883,44 @@ function FullDataTable({
     );
   };
 
+  // 交9滤6列：容错9交分别滤除智取容错6与博众容错6后取并集再滤除两者交集，验证开奖号是否在池内
+  const renderJiao9Lu6Cell = (issue) => {
+    const filtered = computeJiao9Lu6Numbers(issue);
+
+    if (filtered.length === 0) {
+      return <td key="jiao9lu6" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? filtered.includes(drawNum) : null;
+
+    return (
+      <td key="jiao9lu6" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
+      </td>
+    );
+  };
+
+  // 高9-6列：容错9交分别滤除智取容错6与博众容错6后两差集的交集，验证开奖号是否在池内
+  const renderGao96Cell = (issue) => {
+    const filtered = computeGao96Numbers(issue);
+
+    if (filtered.length === 0) {
+      return <td key="gao96" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
+    }
+
+    const item = displayData.find(d => d.issue === issue);
+    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
+    const hit = drawNum ? filtered.includes(drawNum) : null;
+
+    return (
+      <td key="gao96" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
+      </td>
+    );
+  };
+
   // 直选高倍列：基础池滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期被杀号码后的所剩号码
   const renderZhiXuanGaoBeiCell = (issue, index) => {
     if (!SHOW_ZHIXUAN_GAOBEI_COL) return null;
@@ -2090,6 +2174,8 @@ function FullDataTable({
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
+                {SHOW_JIAO9LU6_COL && <th title="容错9交分别滤除智取容错6与博众容错6后取并集再滤除两者交集；✓=在池内，✗=不在池内">交9滤6</th>}
+                {SHOW_GAO96_COL && <th title="容错9交分别滤除智取容错6与博众容错6后两差集的交集；✓=在池内，✗=不在池内">高9-6</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
@@ -2212,6 +2298,10 @@ function FullDataTable({
                   {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue, true)}
                   {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
+                  {/* 交9滤6：容错9交滤除智取/博众容错6后并集再滤除两者交集，✓=在池内，✗=不在池内 */}
+                  {SHOW_JIAO9LU6_COL && renderJiao9Lu6Cell(item.issue)}
+                  {/* 高9-6：容错9交滤除智取/博众容错6后两差集的交集，✓=在池内，✗=不在池内 */}
+                  {SHOW_GAO96_COL && renderGao96Cell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
                   {SHOW_DUANZU_SHA12_COL && renderDuanZuSha12Cell(item.issue)}
@@ -2404,6 +2494,24 @@ function FullDataTable({
                     return (
                       <td key="wushaiNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
+                  {/* 交9滤6 - 预留行：下期交9滤6注数（尚未开奖，无对错） */}
+                  {SHOW_JIAO9LU6_COL && (() => {
+                    const filtered = computeJiao9Lu6Numbers(appNextIssue);
+                    return (
+                      <td key="jiao9lu6Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {filtered.length > 0 ? <ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" /> : '-'}
+                      </td>
+                    );
+                  })()}
+                  {/* 高9-6 - 预留行：下期高9-6注数（尚未开奖，无对错） */}
+                  {SHOW_GAO96_COL && (() => {
+                    const filtered = computeGao96Numbers(appNextIssue);
+                    return (
+                      <td key="gao96Next" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {filtered.length > 0 ? <ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" /> : '-'}
                       </td>
                     );
                   })()}
