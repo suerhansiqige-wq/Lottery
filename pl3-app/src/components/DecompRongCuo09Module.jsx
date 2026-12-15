@@ -347,15 +347,15 @@ export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛·五�
       <div style={{ padding: 8, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4 }}>
         {rows.map(r => (
           <div key={r.label} style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <span style={{ fontSize: 13, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{r.label}</span>
-            <span style={{ fontSize: 12, color: '#333', lineHeight: '18px' }}>{r.text}</span>
+            <span style={{ fontSize: 16, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{r.label}</span>
+            <span style={{ fontSize: 16, color: '#333', lineHeight: '26px' }}>{r.text}</span>
           </div>
         ))}
       </div>
       <div style={{ padding: '0 8px 8px' }}>
         <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>五筛</span>
-          <span style={{ fontSize: 12, color: '#333', lineHeight: '18px' }}>四筛号码池滤除遗漏列（开奖前遗漏达2300期及以上）与合并杀号列号码的交集号后的剩余池；交集为空时与四筛相同</span>
+          <span style={{ fontSize: 16, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>五筛</span>
+          <span style={{ fontSize: 16, color: '#333', lineHeight: '26px' }}>四筛号码池滤除遗漏列（开奖前遗漏达2300期及以上）与合并杀号列号码的交集号后的剩余池；交集为空时与四筛相同</span>
         </div>
       </div>
     </div>
