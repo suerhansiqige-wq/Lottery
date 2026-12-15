@@ -3,7 +3,7 @@ import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount } from
 import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
-import { computeMergeKillNumbers } from '../utils/mergeKill.js'
+import { computeMergeKillNumbers, computeMergeKillFromCand } from '../utils/mergeKill.js'
 
 // 可点击注数组件：独立管理复制状态，避免点击时整个表格重渲染
 function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
@@ -1008,8 +1008,7 @@ function FullDataTable({
       const base = computeSiShaiNumbers(issue);
       const yilou = issue === appNextIssue ? omission2300Index.pool : omission2300Index.byIssue.get(issue);
       if (!yilou || yilou.length === 0) return base;
-      const index = issueIndexMap.get(issue);
-      const kill = computeMergeKillNumbers(poolData, index !== undefined ? index : poolData.length, issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+      const kill = computeMergeKillFromCand(issue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(issue));
       if (kill.length === 0) return base;
       const killSet = new Set(kill);
       const remove = new Set(yilou.filter(n => killSet.has(n)));
@@ -1434,9 +1433,9 @@ function FullDataTable({
   };
 
   // 合并杀号：容错1智取+博众合并去重，滤除智取2与博众2交集号码，✓=杀对，✗=误杀
-  const renderMergeKillCell = (issue) => {
+  const renderMergeKillCell = (issue, fuKe) => {
     if (!SHOW_MERGE_KILL_COL) return null;
-    const rec = mergeKillIndex.get(issue);
+    const rec = (fuKe ? mergeKillFuKeIndex : mergeKillIndex).get(issue);
     if (!rec) {
       return <td key="mergekill" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
     }
@@ -1593,6 +1592,18 @@ function FullDataTable({
     if (!a || !b) return [];
     return [...a].filter(n => b.has(n)).sort();
   };
+
+  // 复刻页合并杀号列：候选池改用初筛列当期号码，在初筛池上重算双方容错桶取杀号；✓=杀对，✗=误杀
+  const mergeKillFuKeIndex = useMemo(() => {
+    const map = new Map();
+    for (const item of displayData) {
+      const kill = computeMergeKillFromCand(item.issue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(item.issue));
+      if (kill.length === 0) continue;
+      const draw = '' + item.d1 + item.d2 + item.d3;
+      map.set(item.issue, { size: kill.length, numbers: kill, hit: !kill.includes(draw) });
+    }
+    return map;
+  }, [displayData, decompTexts, bozhongTexts, kill150Index, chainCache]);
 
   // 分解差集杀号缓存：每期×每列只算一次，避免逐格重复重算
   const fenJieChaCache = useMemo(() => {
@@ -2078,7 +2089,7 @@ function FullDataTable({
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
-                {forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
+                {forceShowAll && SHOW_MERGE_KILL_COL && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
@@ -2199,7 +2210,7 @@ function FullDataTable({
                   {/* 遗漏：开奖前遗漏达2300期及以上号码注数，✓=冷号开出在池内，✗=不在池内 */}
                   {SHOW_YILOU2300_COL && renderYiLouCell(item.issue)}
                   {/* 合并杀号（复刻页，紧跟四筛）：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
-                  {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
+                  {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue, true)}
                   {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
@@ -2379,9 +2390,9 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 合并杀号（复刻页，紧跟四筛）- 预留行：下期杀号注数（尚未开奖，无对错） */}
+                  {/* 合并杀号（复刻页，紧跟四筛）- 预留行：下期杀号注数（尚未开奖，无对错）；候选池=初筛列下期号码 */}
                   {forceShowAll && SHOW_MERGE_KILL_COL && (() => {
-                    const kill = computeMergeKillNumbers(poolData, poolData.length, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+                    const kill = computeMergeKillFromCand(appNextIssue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(appNextIssue));
                     return (
                       <td key="mergekillNextFuKe" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {kill.length > 0 ? <ClickableCount count={kill.length} hit={null} numbers={kill} color="#1b5e20" /> : '-'}

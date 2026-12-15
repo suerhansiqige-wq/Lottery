@@ -332,9 +332,9 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
 }
 
 /**
- * 复刻页初筛·次筛·三筛·四筛组号逻辑说明模块：主表四个筛列的组号口径简单描述，置于两个差集交集杀号模块下方
+ * 复刻页初筛·次筛·三筛·四筛·五筛组号逻辑说明模块：主表五个筛列的组号口径简单描述，置于两个差集交集杀号模块下方
  */
-export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛 组号逻辑', accent = { bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' } }) {
+export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛·五筛 组号逻辑', accent = { bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' } }) {
   const rows = [
     { label: '初筛', text: '综合池（1000注滤除杀150注列 + 开奖号杀号列 + 容错10列 + 容错列）中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池（综合池依次经原次筛、三筛、四筛，固定不变）中的容错0号码（智取或博众单边容错0）' },
     { label: '次筛', text: '当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池' },
@@ -351,6 +351,12 @@ export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛 组号
             <span style={{ fontSize: 12, color: '#333', lineHeight: '18px' }}>{r.text}</span>
           </div>
         ))}
+      </div>
+      <div style={{ padding: '0 8px 8px' }}>
+        <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <span style={{ fontSize: 13, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>五筛</span>
+          <span style={{ fontSize: 12, color: '#333', lineHeight: '18px' }}>四筛号码池滤除遗漏列（开奖前遗漏达2300期及以上）与合并杀号列号码的交集号后的剩余池；交集为空时与四筛相同</span>
+        </div>
       </div>
     </div>
   );

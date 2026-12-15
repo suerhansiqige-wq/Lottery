@@ -83,6 +83,14 @@ function mergeKillFromPool(pool) {
   return [...new Set([...z1, ...b1])].filter(n => !j2.has(n)).sort();
 }
 
+// 复刻页合并杀号：候选池改用初筛列当期号码，在初筛池上重算双方容错桶取杀号
+export function computeMergeKillFromCand(issue, decompTexts, bozhongTexts, cand) {
+  const zqG = parseDecompGroups(decompTexts[issue] || '');
+  const bzG = parseDecompGroups(bozhongTexts[issue] || '');
+  if (zqG.length === 0 || bzG.length === 0 || !cand || cand.length === 0) return [];
+  return mergeKillFromPool({ cand, zqG, bzG });
+}
+
 export function computeMergeKillNumbers(poolData, index, issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index) {
   const pool = gaobeiPoolForIssue(poolData, index, issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
   if (!pool) return [];
