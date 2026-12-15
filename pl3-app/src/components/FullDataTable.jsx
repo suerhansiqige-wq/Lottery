@@ -299,6 +299,9 @@ const SHOW_ZONGHE_COL = true;
 // 次筛列开关：初筛池滤除杀6-5、杀8-7后的剩余池，仅复刻页（forceShowAll）显示
 const SHOW_CISHAI_COL_BASE = false;
 
+// 复刻页期数筛选按钮组取值：选中项显示为"近N期"，全部保持原文
+const SHOW_COUNT_OPTIONS = [10, 20, 30, 50, 70, 100, 150, 200, 250, 300, 365, 400, 500, 1000, 2000, 'all'];
+
 // 三筛列开关：次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码，仅复刻页显示
 const SHOW_SANSHAI_COL_BASE = false;
 
@@ -1896,17 +1899,34 @@ function FullDataTable({
     <div>
       <div className="card">
         <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
-          <select data-show-count value={showCount} onChange={e => setShowCount(+e.target.value)}
-            style={{ background: 'var(--bg-table)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
-            <option value={10}>最近10期</option>
-            <option value={20}>最近20期</option>
-            <option value={30}>最近30期</option>
-            <option value={50}>最近50期</option>
-            <option value={100}>最近100期</option>
-            <option value={500}>最近500期</option>
-            <option value={1000}>最近1000期</option>
-            <option value={data.length}>全部</option>
-          </select>
+          {forceShowAll ? (
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>筛选期号：</span>
+              {SHOW_COUNT_OPTIONS.map(opt => {
+                const isAll = opt === 'all';
+                const val = isAll ? data.length : opt;
+                const active = showCount === val;
+                return (
+                  <button key={isAll ? 'all' : opt} type="button" onClick={() => setShowCount(val)}
+                    style={{ padding: '5px 14px', fontSize: 14, cursor: 'pointer', borderRadius: 4, border: '1px solid ' + (active ? '#2196f3' : '#ccc'), background: active ? '#2196f3' : '#fff', color: active ? '#fff' : '#333' }}>
+                    {isAll ? '全部' : (active ? '近' + opt + '期' : opt)}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <select data-show-count value={showCount} onChange={e => setShowCount(+e.target.value)}
+              style={{ background: 'var(--bg-table)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
+              <option value={10}>最近10期</option>
+              <option value={20}>最近20期</option>
+              <option value={30}>最近30期</option>
+              <option value={50}>最近50期</option>
+              <option value={100}>最近100期</option>
+              <option value={500}>最近500期</option>
+              <option value={1000}>最近1000期</option>
+              <option value={data.length}>全部</option>
+            </select>
+          )}
         </div>
         <style>{`input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; } input[type=number] { -moz-appearance: textfield; } textarea::-webkit-scrollbar { width: 0; height: 0; } textarea { scrollbar-width: none; -ms-overflow-style: none; } .data-table tbody tr:hover td { background: #e3f2fd !important; }`}</style>
         <div style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
