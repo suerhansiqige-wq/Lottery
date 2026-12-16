@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createShaChain } from '../utils/shaChain.js';
+import { getGistToken } from '../utils/gistSync.js';
 import { ClickableCount } from './FullDataTable.jsx';
 
 // 高倍运算表独立页：号码基础池=复刻页五筛列同口径筛链（注数点击复制与复刻页一致，含下期预留行）；和值尾至任意差八列为用户可编辑输入框
@@ -12,7 +13,7 @@ const inputStyle = { fontSize: 13, textAlign: 'center', padding: '1px 2px', bord
 
 const isZuSan = (d1, d2, d3) => (d1 === d2 || d2 === d3 || d1 === d3) && !(d1 === d2 && d2 === d3);
 
-export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, docTitle, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
+export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, docTitle, onGistSync, gistSyncStatus, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
   const [showCount, setShowCount] = useState(10);
   useEffect(() => {
     if (!docTitle) return undefined;
@@ -60,6 +61,10 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
           </select>
         </label>
         <a href="./" style={{ fontSize: 13, color: '#1565c0' }}>返回首页</a>
+        {onGistSync && (
+          <button type="button" onClick={onGistSync} title={getGistToken() ? '点击同步数据' : '设置 GitHub Token 以启用跨设备同步'} style={{ marginLeft: 'auto', padding: '6px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 6, background: accent || '#c0392b', color: '#fff' }}>☁ Gist同步</button>
+        )}
+        {gistSyncStatus && <span style={{ fontSize: 13, fontWeight: 600, color: accent || '#c0392b' }}>{gistSyncStatus}</span>}
       </div>
       <table style={{ borderCollapse: 'collapse', background: '#fff', fontSize: 13 }}>
         <thead>

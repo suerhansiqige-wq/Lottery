@@ -734,6 +734,67 @@ function App({ forceView } = {}) {
   const researchOnly = viewParam === 'yanjiu';
   // 复刻页（?view=tablepage）：布局/内容/逻辑与福彩3D复刻页一致，数据用排列三自己的
   const tablePageOnly = viewParam === 'tablepage';
+  // Gist同步：验证Token后合并云端与本地分解/断组/垃圾复式并上传；无Token打开设置对话框（首页与高倍页按钮共用）
+  const handleGistSyncClick = async () => {
+    const token = getGistToken();
+    console.log('[Gist 按钮] 点击同步，Token:', token ? '✓' : '✗');
+    if (token) {
+      setGistTesting(true);
+      setGistSyncStatus('正在同步...');
+      const test = await testGistToken(token);
+      console.log('[Gist 按钮] Token 验证:', test.ok ? '✓' : '✗', test.error || '');
+      if (!test.ok) {
+        setGistSyncStatus(' Token 无效');
+        setGistTesting(false);
+        setTimeout(() => setGistSyncStatus(''), 3000);
+        return;
+      }
+      const data = await loadFromGist();
+      console.log('[Gist 按钮] 云端数据:', data ? '✓' : '✗');
+      let mergedD = { ...decompTexts };
+      let mergedB = { ...bozhongTexts };
+      let mergedL = { ...lajiTexts };
+      let mergedDZQ = { ...duanZuZQTexts };
+      let mergedDZB = { ...duanZuBZTexts };
+      if (data) {
+        if (data.decompTexts && Object.keys(data.decompTexts).length > 0) {
+          mergedD = { ...mergedD, ...data.decompTexts };
+          console.log('[Gist 按钮] 合并智取分解:', Object.keys(data.decompTexts).length, '期');
+          setDecompTextsState(prev => { const m = { ...prev, ...data.decompTexts }; safeSetItem('pl3_decompTexts', JSON.stringify(m)); return m; });
+        }
+        if (data.bozhongTexts && Object.keys(data.bozhongTexts).length > 0) {
+          mergedB = { ...mergedB, ...data.bozhongTexts };
+          console.log('[Gist 按钮] 合并博众分解:', Object.keys(data.bozhongTexts).length, '期');
+          setBozhongTextsState(prev => { const m = { ...prev, ...data.bozhongTexts }; safeSetItem('pl3_bozhongTexts', JSON.stringify(m)); return m; });
+        }
+        if (data.lajiTexts && Object.keys(data.lajiTexts).length > 0) {
+          mergedL = { ...mergedL, ...data.lajiTexts };
+          console.log('[Gist 按钮] 合并垃圾复式:', Object.keys(data.lajiTexts).length, '期');
+          setLajiTextsState(prev => { const m = { ...prev, ...data.lajiTexts }; safeSetItem('pl3_lajiTexts', JSON.stringify(m)); return m; });
+        }
+        if (data.duanZuZQTexts && Object.keys(data.duanZuZQTexts).length > 0) {
+          mergedDZQ = { ...mergedDZQ, ...data.duanZuZQTexts };
+          console.log('[Gist 按钮] 合并智取断组:', Object.keys(data.duanZuZQTexts).length, '期');
+          setDuanZuZQTextsState(prev => { const m = { ...prev, ...data.duanZuZQTexts }; safeSetItem('pl3_duanZuZQTexts', JSON.stringify(m)); return m; });
+        }
+        if (data.duanZuBZTexts && Object.keys(data.duanZuBZTexts).length > 0) {
+          mergedDZB = { ...mergedDZB, ...data.duanZuBZTexts };
+          console.log('[Gist 按钮] 合并博众断组:', Object.keys(data.duanZuBZTexts).length, '期');
+          setDuanZuBZTextsState(prev => { const m = { ...prev, ...data.duanZuBZTexts }; safeSetItem('pl3_duanZuBZTexts', JSON.stringify(m)); return m; });
+        }
+      }
+      console.log('[Gist 按钮] 准备上传到云端，智取:', Object.keys(mergedD).length, '期，博众:', Object.keys(mergedB).length, '期，垃圾复式:', Object.keys(mergedL).length, '期，智取断组:', Object.keys(mergedDZQ).length, '期，博众断组:', Object.keys(mergedDZB).length, '期');
+      const ok = await saveToGist({ decompTexts: mergedD, bozhongTexts: mergedB, lajiTexts: mergedL, duanZuZQTexts: mergedDZQ, duanZuBZTexts: mergedDZB });
+      console.log('[Gist 按钮] 上传结果:', ok ? '✓ 成功' : '✗ 失败');
+      setGistSyncStatus(ok ? '✅ 同步完成' : '❌ 同步失败');
+      setGistTesting(false);
+      setTimeout(() => setGistSyncStatus(''), 3000);
+    } else {
+      setGistTokenInput('');
+      setGistDialog(true);
+    }
+  };
+
   // 高倍运算表独立页：?view=gaobei
   const gaobeiOnly = viewParam === 'gaobei';
   // 研究页/复刻页标签标题：书签取名自页面标题，设置后书签名与标签一致
@@ -810,7 +871,7 @@ function App({ forceView } = {}) {
     );
   }
   if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#1565c0" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} docTitle="排三高倍过滤" decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
+    return <GaoBeiPage fullData={baseData} accent="#1565c0" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} docTitle="排三高倍过滤" onGistSync={() => { if (!getGistToken()) { setGistSyncStatus('❌ 先到首页设置Gist Token'); setTimeout(() => setGistSyncStatus(''), 3000); return; } handleGistSyncClick(); }} gistSyncStatus={gistSyncStatus} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
   }
   if (zongheOnly) {
     return (
@@ -886,65 +947,7 @@ function App({ forceView } = {}) {
           </button>
           <button
             id="appGistSync"
-            onClick={async () => {
-              const token = getGistToken();
-              console.log('[Gist 按钮] 点击同步，Token:', token ? '✓' : '✗');
-              if (token) {
-                setGistTesting(true);
-                setGistSyncStatus('正在同步...');
-                const test = await testGistToken(token);
-                console.log('[Gist 按钮] Token 验证:', test.ok ? '✓' : '✗', test.error || '');
-                if (!test.ok) {
-                  setGistSyncStatus(' Token 无效');
-                  setGistTesting(false);
-                  setTimeout(() => setGistSyncStatus(''), 3000);
-                  return;
-                }
-                const data = await loadFromGist();
-                console.log('[Gist 按钮] 云端数据:', data ? '✓' : '✗');
-                let mergedD = { ...decompTexts };
-                let mergedB = { ...bozhongTexts };
-                let mergedL = { ...lajiTexts };
-                let mergedDZQ = { ...duanZuZQTexts };
-                let mergedDZB = { ...duanZuBZTexts };
-                if (data) {
-                  if (data.decompTexts && Object.keys(data.decompTexts).length > 0) {
-                    mergedD = { ...mergedD, ...data.decompTexts };
-                    console.log('[Gist 按钮] 合并智取分解:', Object.keys(data.decompTexts).length, '期');
-                    setDecompTextsState(prev => { const m = { ...prev, ...data.decompTexts }; safeSetItem('pl3_decompTexts', JSON.stringify(m)); return m; });
-                  }
-                  if (data.bozhongTexts && Object.keys(data.bozhongTexts).length > 0) {
-                    mergedB = { ...mergedB, ...data.bozhongTexts };
-                    console.log('[Gist 按钮] 合并博众分解:', Object.keys(data.bozhongTexts).length, '期');
-                    setBozhongTextsState(prev => { const m = { ...prev, ...data.bozhongTexts }; safeSetItem('pl3_bozhongTexts', JSON.stringify(m)); return m; });
-                  }
-                  if (data.lajiTexts && Object.keys(data.lajiTexts).length > 0) {
-                    mergedL = { ...mergedL, ...data.lajiTexts };
-                    console.log('[Gist 按钮] 合并垃圾复式:', Object.keys(data.lajiTexts).length, '期');
-                    setLajiTextsState(prev => { const m = { ...prev, ...data.lajiTexts }; safeSetItem('pl3_lajiTexts', JSON.stringify(m)); return m; });
-                  }
-                  if (data.duanZuZQTexts && Object.keys(data.duanZuZQTexts).length > 0) {
-                    mergedDZQ = { ...mergedDZQ, ...data.duanZuZQTexts };
-                    console.log('[Gist 按钮] 合并智取断组:', Object.keys(data.duanZuZQTexts).length, '期');
-                    setDuanZuZQTextsState(prev => { const m = { ...prev, ...data.duanZuZQTexts }; safeSetItem('pl3_duanZuZQTexts', JSON.stringify(m)); return m; });
-                  }
-                  if (data.duanZuBZTexts && Object.keys(data.duanZuBZTexts).length > 0) {
-                    mergedDZB = { ...mergedDZB, ...data.duanZuBZTexts };
-                    console.log('[Gist 按钮] 合并博众断组:', Object.keys(data.duanZuBZTexts).length, '期');
-                    setDuanZuBZTextsState(prev => { const m = { ...prev, ...data.duanZuBZTexts }; safeSetItem('pl3_duanZuBZTexts', JSON.stringify(m)); return m; });
-                  }
-                }
-                console.log('[Gist 按钮] 准备上传到云端，智取:', Object.keys(mergedD).length, '期，博众:', Object.keys(mergedB).length, '期，垃圾复式:', Object.keys(mergedL).length, '期，智取断组:', Object.keys(mergedDZQ).length, '期，博众断组:', Object.keys(mergedDZB).length, '期');
-                const ok = await saveToGist({ decompTexts: mergedD, bozhongTexts: mergedB, lajiTexts: mergedL, duanZuZQTexts: mergedDZQ, duanZuBZTexts: mergedDZB });
-                console.log('[Gist 按钮] 上传结果:', ok ? '✓ 成功' : '✗ 失败');
-                setGistSyncStatus(ok ? '✅ 同步完成' : '❌ 同步失败');
-                setGistTesting(false);
-                setTimeout(() => setGistSyncStatus(''), 3000);
-              } else {
-                setGistTokenInput('');
-                setGistDialog(true);
-              }
-            }}
+            onClick={handleGistSyncClick}
             style={{ padding: '4px 10px', fontSize: 14, fontWeight: 600, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4, background: 'transparent', color: '#fff' }}
             title={getGistToken() ? '点击同步数据' : '设置 GitHub Token 以启用跨设备同步'}
           >
