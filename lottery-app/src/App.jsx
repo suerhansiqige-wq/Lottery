@@ -276,6 +276,26 @@ function App() {
     });
   }, []);
 
+  // 高倍运算表用户输入：键为「期号|列名」，localStorage 键 3d_gaobeiEdits（仅存非空项），配置 Gist 时同步保存 gaobeiEdits.json
+  const [gaobeiEdits, setGaobeiEditsState] = useState(() => loadOverrides('3d_gaobeiEdits'));
+  const setGaobeiEdit = useCallback((key, val) => {
+    if (!key) return;
+    setGaobeiEditsState(prev => {
+      const has = !!(val && val.trim());
+      if (has && prev[key] === val) return prev;
+      if (!has && !(key in prev)) return prev;
+      const next = { ...prev };
+      if (has) next[key] = val; else delete next[key];
+      safeSetItem('3d_gaobeiEdits', JSON.stringify(next));
+      if (getGistToken()) {
+        saveToGist({ gaobeiEdits: next }).then(ok => {
+          if (ok) { setGistSyncStatus('✅ 已同步到云端'); setTimeout(() => setGistSyncStatus(''), 2000); }
+        });
+      }
+      return next;
+    });
+  }, []);
+
   // 自选号码：按「最新未开奖期」存储用户手填号码，localStorage 键 3d_selfPick（仅存非空期）
   // 这是右侧「直选大底」框，同时也是分解容错与直选高倍/保本投注的号码源
   const [selfPickTexts, setSelfPickTextsState] = useState(() => loadOverrides('3d_selfPick'));
@@ -629,6 +649,14 @@ function App() {
           return next;
         });
       }
+      if (data.gaobeiEdits && Object.keys(data.gaobeiEdits).length > 0) {
+        setGaobeiEditsState(prev => {
+          const merged = { ...prev, ...data.gaobeiEdits };
+          safeSetItem('3d_gaobeiEdits', JSON.stringify(merged));
+          console.log('[Gist] ✓ 高倍输入数据已合并');
+          return merged;
+        });
+      }
     }).catch(err => {
       console.error('[Gist] 同步出错:', err);
     });
@@ -923,7 +951,7 @@ function App() {
     );
   }
   if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#c0392b" nextIssue={nextIssue} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
+    return <GaoBeiPage fullData={baseData} accent="#c0392b" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
   }
   if (zongheBoth) {
     return (

@@ -8,13 +8,12 @@ const EDIT_COLS = COLS.slice(3);
 const COUNT_OPTIONS = [10, 30, 50, 100, 500, 1000];
 
 const tdBase = { border: '1px solid #cfd8dc', padding: '2px 6px', textAlign: 'center', whiteSpace: 'nowrap', fontSize: 13 };
-const inputStyle = { width: 56, fontSize: 13, textAlign: 'center', padding: '1px 2px', border: '1px solid #cfd8dc', borderRadius: 2 };
+const inputStyle = { fontSize: 13, textAlign: 'center', padding: '1px 2px', border: '1px solid #cfd8dc', borderRadius: 2 };
 
 const isZuSan = (d1, d2, d3) => (d1 === d2 || d2 === d3 || d1 === d3) && !(d1 === d2 && d2 === d3);
 
-export default function GaoBeiPage({ fullData, accent, nextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
+export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
   const [showCount, setShowCount] = useState(10);
-  const [edits, setEdits] = useState({});
   const total = (fullData || []).length;
   const rows = useMemo(() => (fullData || []).slice(-showCount), [fullData, showCount]);
   const chain = useMemo(
@@ -22,7 +21,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, decompTexts, b
     [fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, nextIssue]
   );
 
-  const setEdit = (key, val) => setEdits(prev => ({ ...prev, [key]: val }));
+  const setEditSafe = (key, val) => { if (setEdit) setEdit(key, val); };
 
   const renderPoolTd = (issue, draw) => {
     const pool = chain.computeWuShaiNumbers(issue);
@@ -35,9 +34,10 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, decompTexts, b
   };
   const renderEditTds = (issue) => EDIT_COLS.map(c => {
     const key = issue + '|' + c;
+    const val = (edits && edits[key]) || '';
     return (
       <td key={c} style={tdBase}>
-        <input style={inputStyle} value={edits[key] || ''} onChange={e => setEdit(key, e.target.value)} />
+        <input style={{ ...inputStyle, width: `${Math.max(3, val.length + 1)}ch` }} value={val} onChange={e => setEditSafe(key, e.target.value)} />
       </td>
     );
   });
