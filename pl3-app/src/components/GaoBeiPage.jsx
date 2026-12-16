@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createShaChain } from '../utils/shaChain.js';
 import { ClickableCount } from './FullDataTable.jsx';
 
@@ -12,8 +12,14 @@ const inputStyle = { fontSize: 13, textAlign: 'center', padding: '1px 2px', bord
 
 const isZuSan = (d1, d2, d3) => (d1 === d2 || d2 === d3 || d1 === d3) && !(d1 === d2 && d2 === d3);
 
-export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
+export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, docTitle, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
   const [showCount, setShowCount] = useState(10);
+  useEffect(() => {
+    if (!docTitle) return undefined;
+    const prev = document.title;
+    document.title = docTitle;
+    return () => { document.title = prev; };
+  }, [docTitle]);
   const total = (fullData || []).length;
   const rows = useMemo(() => (fullData || []).slice(-showCount), [fullData, showCount]);
   const chain = useMemo(

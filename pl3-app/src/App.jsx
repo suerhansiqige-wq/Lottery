@@ -736,6 +736,14 @@ function App({ forceView } = {}) {
   const tablePageOnly = viewParam === 'tablepage';
   // 高倍运算表独立页：?view=gaobei
   const gaobeiOnly = viewParam === 'gaobei';
+  // 研究页/复刻页标签标题：书签取名自页面标题，设置后书签名与标签一致
+  const viewDocTitle = researchOnly ? '排三研究' : (tablePageOnly ? '排三复刻' : '');
+  useEffect(() => {
+    if (!viewDocTitle) return undefined;
+    const prev = document.title;
+    document.title = viewDocTitle;
+    return () => { document.title = prev; };
+  }, [viewDocTitle]);
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
@@ -802,7 +810,7 @@ function App({ forceView } = {}) {
     );
   }
   if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#1565c0" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
+    return <GaoBeiPage fullData={baseData} accent="#1565c0" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} docTitle="排三高倍过滤" decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
   }
   if (zongheOnly) {
     return (

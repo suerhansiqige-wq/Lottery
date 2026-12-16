@@ -885,6 +885,14 @@ function App() {
   const tablePageOnly = new URLSearchParams(window.location.search).get('view') === 'tablepage';
   // 高倍运算表独立页：?view=gaobei
   const gaobeiOnly = new URLSearchParams(window.location.search).get('view') === 'gaobei';
+  // 研究页/复刻页标签标题：书签取名自页面标题，设置后书签名与标签一致
+  const viewDocTitle = researchOnly ? '福彩3D研究' : (tablePageOnly ? '福彩3D复刻' : '');
+  useEffect(() => {
+    if (!viewDocTitle) return undefined;
+    const prev = document.title;
+    document.title = viewDocTitle;
+    return () => { document.title = prev; };
+  }, [viewDocTitle]);
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
@@ -951,7 +959,7 @@ function App() {
     );
   }
   if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#c0392b" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
+    return <GaoBeiPage fullData={baseData} accent="#c0392b" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} docTitle="福彩3D高倍过滤" decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
   }
   if (zongheBoth) {
     return (
