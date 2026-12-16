@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { createShaChain } from '../utils/shaChain.js';
+import { ClickableCount } from './FullDataTable.jsx';
 
-// 高倍运算表独立页：号码基础池=复刻页五筛列同口径筛链；和值尾至任意差八列为用户可编辑输入框
+// 高倍运算表独立页：号码基础池=复刻页五筛列同口径筛链（注数点击复制与复刻页一致，含下期预留行）；和值尾至任意差八列为用户可编辑输入框
 const COLS = ['期号', '开奖号', '号码基础池', '和值尾', '跨度', '百位', '十位', '个位', '任意合', '任意跨', '任意差'];
 const EDIT_COLS = COLS.slice(3);
 const COUNT_OPTIONS = [10, 30, 50, 100, 500, 1000];
@@ -9,21 +10,37 @@ const COUNT_OPTIONS = [10, 30, 50, 100, 500, 1000];
 const tdBase = { border: '1px solid #cfd8dc', padding: '2px 6px', textAlign: 'center', whiteSpace: 'nowrap', fontSize: 13 };
 const inputStyle = { width: 56, fontSize: 13, textAlign: 'center', padding: '1px 2px', border: '1px solid #cfd8dc', borderRadius: 2 };
 
-export default function GaoBeiPage({ fullData, accent, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
-  const [showCount, setShowCount] = useState(100);
+const isZuSan = (d1, d2, d3) => (d1 === d2 || d2 === d3 || d1 === d3) && !(d1 === d2 && d2 === d3);
+
+export default function GaoBeiPage({ fullData, accent, nextIssue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
+  const [showCount, setShowCount] = useState(10);
   const [edits, setEdits] = useState({});
   const total = (fullData || []).length;
   const rows = useMemo(() => (fullData || []).slice(-showCount), [fullData, showCount]);
   const chain = useMemo(
-    () => createShaChain({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }),
-    [fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]
+    () => createShaChain({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, appNextIssue: nextIssue }),
+    [fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, nextIssue]
   );
 
-  const copyPool = (numbers) => {
-    const text = numbers.join(' ');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
-  };
   const setEdit = (key, val) => setEdits(prev => ({ ...prev, [key]: val }));
+
+  const renderPoolTd = (issue, draw) => {
+    const pool = chain.computeWuShaiNumbers(issue);
+    const hit = draw ? pool.includes(draw) : null;
+    return (
+      <td style={{ ...tdBase, background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
+        <ClickableCount count={pool.length} hit={hit} numbers={pool} />
+      </td>
+    );
+  };
+  const renderEditTds = (issue) => EDIT_COLS.map(c => {
+    const key = issue + '|' + c;
+    return (
+      <td key={c} style={tdBase}>
+        <input style={inputStyle} value={edits[key] || ''} onChange={e => setEdit(key, e.target.value)} />
+      </td>
+    );
+  });
 
   return (
     <div className="app" style={{ padding: '0 20px 24px' }}>
@@ -48,29 +65,24 @@ export default function GaoBeiPage({ fullData, accent, decompTexts, bozhongTexts
         </thead>
         <tbody>
           {rows.map(item => {
-            const pool = chain.computeWuShaiNumbers(item.issue);
+            const draw = '' + item.d1 + item.d2 + item.d3;
             return (
               <tr key={item.issue}>
                 <td style={{ ...tdBase, fontWeight: 700 }}>{item.issue}</td>
-                <td style={{ ...tdBase, fontWeight: 700 }}>{'' + item.d1 + item.d2 + item.d3}</td>
-                <td
-                  style={{ ...tdBase, cursor: 'pointer', color: pool.length ? '#1565c0' : '#999' }}
-                  title="点击复制号码基础池全部号码"
-                  onClick={() => copyPool(pool)}
-                >
-                  {pool.length}
-                </td>
-                {EDIT_COLS.map(c => {
-                  const key = item.issue + '|' + c;
-                  return (
-                    <td key={c} style={tdBase}>
-                      <input style={inputStyle} value={edits[key] || ''} onChange={e => setEdit(key, e.target.value)} />
-                    </td>
-                  );
-                })}
+                <td style={{ ...tdBase, fontWeight: 700, color: isZuSan(item.d1, item.d2, item.d3) ? '#c62828' : undefined }}>{draw}</td>
+                {renderPoolTd(item.issue, draw)}
+                {renderEditTds(item.issue)}
               </tr>
             );
           })}
+          {nextIssue && (
+            <tr key={nextIssue}>
+              <td style={{ ...tdBase, fontWeight: 700 }}>{nextIssue}</td>
+              <td style={{ ...tdBase, fontWeight: 700, color: '#999' }}>-</td>
+              {renderPoolTd(nextIssue, null)}
+              {renderEditTds(nextIssue)}
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

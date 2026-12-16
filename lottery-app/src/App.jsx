@@ -923,7 +923,7 @@ function App() {
     );
   }
   if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#c0392b" decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
+    return <GaoBeiPage fullData={baseData} accent="#c0392b" nextIssue={nextIssue} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
   }
   if (zongheBoth) {
     return (

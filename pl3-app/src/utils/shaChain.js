@@ -7,7 +7,7 @@ const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '
 const YILOU_2300 = 2300;
 
 // 高倍运算表号码基础池：与复刻页五筛列同口径的完整筛链；函数体与 FullDataTable 内同名逻辑保持一致，仅缓存改为链实例内部 Map
-export function createShaChain({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
+export function createShaChain({ fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, appNextIssue }) {
   const poolData = fullData || [];
   const cache = { zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map() };
   const cached = (map, issue, fn) => {
@@ -149,9 +149,9 @@ export function createShaChain({ fullData, decompTexts, bozhongTexts, duanZuZQTe
     if (!issue) return [];
     return cached(cache.zonghe, issue, () => {
       const killRec = kill150Index.get(issue);
-      const killNums = killRec ? killMaskToNumbers(killRec.kill) : [];
+      const killNums = killRec ? killMaskToNumbers(killRec.kill) : (issue === appNextIssue ? tailKill150Numbers : []);
       const kjRec = kjShaHaoIndex.get(issue);
-      const kjNums = kjRec ? kjRec.numbers : [];
+      const kjNums = kjRec ? kjRec.numbers : (issue === appNextIssue ? tailKjShaHaoNumbers : []);
       const decompGroups = parseDecompGroups((decompTexts && decompTexts[issue]) || '');
       const decompResult = decompGroups.length > 0 ? computeRongCuo(decompGroups, null) : null;
       const bozhongGroups = parseDecompGroups((bozhongTexts && bozhongTexts[issue]) || '');
@@ -266,7 +266,7 @@ export function createShaChain({ fullData, decompTexts, bozhongTexts, duanZuZQTe
     if (!issue) return [];
     return cached(cache.wushai, issue, () => {
       const base = computeSiShaiNumbers(issue);
-      const yilou = omission2300Index.byIssue.get(issue);
+      const yilou = issue === appNextIssue ? omission2300Index.pool : omission2300Index.byIssue.get(issue);
       if (!yilou || yilou.length === 0) return base;
       const kill = computeMergeKillFromCand(issue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(issue));
       if (kill.length === 0) return base;

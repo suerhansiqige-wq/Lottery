@@ -6,7 +6,7 @@ import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../util
 import { computeMergeKillNumbers, computeMergeKillFromCand } from '../utils/mergeKill.js'
 
 // 可点击注数组件：独立管理复制状态，避免点击时整个表格重渲染
-function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
+export function ClickableCount({ count, hit, numbers, color, fontSize = 13 }) {
   const [copied, setCopied] = useState(false);
 
   const handleClick = useCallback(async () => {
