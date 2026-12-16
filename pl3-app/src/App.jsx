@@ -212,6 +212,8 @@ function App({ forceView } = {}) {
 
   // 高倍运算表用户输入：键为「期号|列名」，localStorage 键 pl3_gaobeiEdits（仅存非空项），配置 Gist 时同步保存 gaobeiEdits.json
   const [gaobeiEdits, setGaobeiEditsState] = useState(() => loadOverrides('pl3_gaobeiEdits'));
+  // 防抖上传：逐键 PATCH 同一 Gist 易 409 冲突丢最后一次值，停键1.2秒后批量上传
+  const gaobeiGistTimer = useRef(null);
   const setGaobeiEdit = useCallback((key, val) => {
     if (!key) return;
     setGaobeiEditsState(prev => {
@@ -222,9 +224,12 @@ function App({ forceView } = {}) {
       if (has) next[key] = val; else delete next[key];
       safeSetItem('pl3_gaobeiEdits', JSON.stringify(next));
       if (getGistToken()) {
-        saveToGist({ gaobeiEdits: next }).then(ok => {
-          if (ok) { setGistSyncStatus('✅ 已同步到云端'); setTimeout(() => setGistSyncStatus(''), 2000); }
-        });
+        clearTimeout(gaobeiGistTimer.current);
+        gaobeiGistTimer.current = setTimeout(() => {
+          saveToGist({ gaobeiEdits: next }).then(ok => {
+            if (ok) { setGistSyncStatus('✅ 已同步到云端'); setTimeout(() => setGistSyncStatus(''), 2000); }
+          });
+        }, 1200);
       }
       return next;
     });
@@ -507,7 +512,8 @@ function App({ forceView } = {}) {
       }
       if (data.gaobeiEdits && Object.keys(data.gaobeiEdits).length > 0) {
         setGaobeiEditsState(prev => {
-          const merged = { ...prev, ...data.gaobeiEdits };
+          // 本机已填值优先：云端可能是限流失败的旧值，远程优先会回滚本机新输入
+          const merged = { ...data.gaobeiEdits, ...prev };
           safeSetItem('pl3_gaobeiEdits', JSON.stringify(merged));
           console.log('[Gist] ✓ 高倍输入数据已合并');
           return merged;
@@ -756,6 +762,7 @@ function App({ forceView } = {}) {
       let mergedL = { ...lajiTexts };
       let mergedDZQ = { ...duanZuZQTexts };
       let mergedDZB = { ...duanZuBZTexts };
+      let mergedG = { ...gaobeiEdits };
       if (data) {
         if (data.decompTexts && Object.keys(data.decompTexts).length > 0) {
           mergedD = { ...mergedD, ...data.decompTexts };
@@ -782,9 +789,14 @@ function App({ forceView } = {}) {
           console.log('[Gist 按钮] 合并博众断组:', Object.keys(data.duanZuBZTexts).length, '期');
           setDuanZuBZTextsState(prev => { const m = { ...prev, ...data.duanZuBZTexts }; safeSetItem('pl3_duanZuBZTexts', JSON.stringify(m)); return m; });
         }
+        if (data.gaobeiEdits && Object.keys(data.gaobeiEdits).length > 0) {
+          mergedG = { ...data.gaobeiEdits, ...mergedG };
+          console.log('[Gist 按钮] 合并高倍输入:', Object.keys(data.gaobeiEdits).length, '项');
+          setGaobeiEditsState(prev => { const m = { ...data.gaobeiEdits, ...prev }; safeSetItem('pl3_gaobeiEdits', JSON.stringify(m)); return m; });
+        }
       }
-      console.log('[Gist 按钮] 准备上传到云端，智取:', Object.keys(mergedD).length, '期，博众:', Object.keys(mergedB).length, '期，垃圾复式:', Object.keys(mergedL).length, '期，智取断组:', Object.keys(mergedDZQ).length, '期，博众断组:', Object.keys(mergedDZB).length, '期');
-      const ok = await saveToGist({ decompTexts: mergedD, bozhongTexts: mergedB, lajiTexts: mergedL, duanZuZQTexts: mergedDZQ, duanZuBZTexts: mergedDZB });
+      console.log('[Gist 按钮] 准备上传到云端，智取:', Object.keys(mergedD).length, '期，博众:', Object.keys(mergedB).length, '期，垃圾复式:', Object.keys(mergedL).length, '期，智取断组:', Object.keys(mergedDZQ).length, '期，博众断组:', Object.keys(mergedDZB).length, '期，高倍输入:', Object.keys(mergedG).length, '项');
+      const ok = await saveToGist({ decompTexts: mergedD, bozhongTexts: mergedB, lajiTexts: mergedL, duanZuZQTexts: mergedDZQ, duanZuBZTexts: mergedDZB, gaobeiEdits: mergedG });
       console.log('[Gist 按钮] 上传结果:', ok ? '✓ 成功' : '✗ 失败');
       setGistSyncStatus(ok ? '✅ 同步完成' : '❌ 同步失败');
       setGistTesting(false);
