@@ -10,6 +10,7 @@ import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './compon
 import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
+import GaoBeiPage from './components/GaoBeiPage.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 
 // ============================================================
@@ -705,6 +706,8 @@ function App({ forceView } = {}) {
   const researchOnly = viewParam === 'yanjiu';
   // 复刻页（?view=tablepage）：布局/内容/逻辑与福彩3D复刻页一致，数据用排列三自己的
   const tablePageOnly = viewParam === 'tablepage';
+  // 高倍运算表独立页：?view=gaobei
+  const gaobeiOnly = viewParam === 'gaobei';
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
@@ -770,6 +773,9 @@ function App({ forceView } = {}) {
       />
     );
   }
+  if (gaobeiOnly) {
+    return <GaoBeiPage fullData={baseData} accent="#1565c0" />;
+  }
   if (zongheOnly) {
     return (
       <div style={{ minHeight: '100vh', background: '#fff' }}>
@@ -805,6 +811,10 @@ function App({ forceView } = {}) {
           {/* 复刻页入口：新标签打开 ?view=tablepage；复刻页自身不显示 */}
           {!tablePageOnly && (
             <a href="?view=tablepage" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>复刻页</a>
+          )}
+          {/* 高倍运算表入口：新标签打开 ?view=gaobei */}
+          {!tablePageOnly && (
+            <a href="?view=gaobei" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>高倍</a>
           )}
           <span style={{ fontSize: 15, color: '#fff', fontWeight: 600 }}>共 {baseData.length} 期数据</span>
           <button

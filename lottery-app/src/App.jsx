@@ -11,6 +11,7 @@ import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './compon
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoDuanZu12Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
+import GaoBeiPage from './components/GaoBeiPage.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 // 排列三 App 仅综合双视图使用：懒加载拆出主包，首页策略视图不再背排列三整包
 const Pl3App = lazy(() => import('../../pl3-app/src/App.jsx'))
@@ -854,6 +855,8 @@ function App() {
   const researchOnly = new URLSearchParams(window.location.search).get('view') === 'yanjiu';
   // 复刻页：只渲染图中部分（页头+主表含直选高倍/合并杀号/分解/断组列），不带右侧直选高倍与保本投注模块及下方面板；开奖直播在页头导航栏居中
   const tablePageOnly = new URLSearchParams(window.location.search).get('view') === 'tablepage';
+  // 高倍运算表独立页：?view=gaobei
+  const gaobeiOnly = new URLSearchParams(window.location.search).get('view') === 'gaobei';
   const embedded = IS_STATIC_HOST && window.top !== window.self;
   const tableNode = (
     <FullDataTable
@@ -919,6 +922,9 @@ function App() {
       />
     );
   }
+  if (gaobeiOnly) {
+    return <GaoBeiPage fullData={baseData} accent="#c0392b" />;
+  }
   if (zongheBoth) {
     return (
       <div style={{ display: 'flex', height: '100vh', background: '#fff' }}>
@@ -966,6 +972,10 @@ function App() {
           {/* 复刻页入口：新标签打开 ?view=tablepage；复刻页自身不显示 */}
           {!tablePageOnly && (
             <a href="?view=tablepage" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>复刻页</a>
+          )}
+          {/* 高倍运算表入口：新标签打开 ?view=gaobei */}
+          {!tablePageOnly && (
+            <a href="?view=gaobei" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>高倍</a>
           )}
           <span style={{ fontSize: 15, color: '#fff', fontWeight: 600 }}>共 {baseData.length} 期数据</span>
           <button
