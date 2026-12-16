@@ -41,6 +41,9 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
       case '百位': return ds.has(String(d1));
       case '十位': return ds.has(String(d2));
       case '个位': return ds.has(String(d3));
+      case '任意合': return [(d1 + d2) % 10, (d1 + d3) % 10, (d2 + d3) % 10].every(x => ds.has(String(x)));
+      case '任意跨':
+      case '任意差': return [Math.abs(d1 - d2), Math.abs(d1 - d3), Math.abs(d2 - d3)].every(x => ds.has(String(x)));
       default: return null;
     }
   };
@@ -64,6 +67,26 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
       const v = (edits && edits[issue + '|' + col]) || '';
       const ds = [...new Set(v.split('').filter(c => c >= '0' && c <= '9'))];
       if (ds.length > 0) pool = pool.filter(n => ds.includes(n[idx]));
+    }
+    // 任意合筛选：输入框数字为保留的两两和尾（和超9取尾），三个和尾全部命中才保留
+    const rh = (edits && edits[issue + '|任意合']) || '';
+    const rhDigits = [...new Set(rh.split('').filter(c => c >= '0' && c <= '9'))];
+    if (rhDigits.length > 0) pool = pool.filter(n => {
+      const a = Number(n[0]);
+      const b = Number(n[1]);
+      const c = Number(n[2]);
+      return rhDigits.includes(String((a + b) % 10)) && rhDigits.includes(String((a + c) % 10)) && rhDigits.includes(String((b + c) % 10));
+    });
+    // 任意跨/任意差筛选：两列同口径（两两差绝对值），两组输入各筛一道，三个差全部命中才保留
+    for (const col of ['任意跨', '任意差']) {
+      const v = (edits && edits[issue + '|' + col]) || '';
+      const ds = [...new Set(v.split('').filter(c => c >= '0' && c <= '9'))];
+      if (ds.length > 0) pool = pool.filter(n => {
+        const a = Number(n[0]);
+        const b = Number(n[1]);
+        const c = Number(n[2]);
+        return ds.includes(String(Math.abs(a - b))) && ds.includes(String(Math.abs(a - c))) && ds.includes(String(Math.abs(b - c)));
+      });
     }
     const hit = draw ? pool.includes(draw) : null;
     return (
