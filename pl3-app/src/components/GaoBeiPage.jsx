@@ -43,7 +43,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
     const val = (edits && edits[key]) || '';
     return (
       <td key={c} style={tdBase}>
-        <input style={{ ...inputStyle, width: `${Math.max(3, val.length + 1)}ch` }} value={val} onChange={e => setEditSafe(key, e.target.value)} />
+        <input style={{ ...inputStyle, width: `calc(${Math.max(2, val.length)}ch + 6px)` }} value={val} onChange={e => setEditSafe(key, e.target.value)} />
       </td>
     );
   });
@@ -61,7 +61,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
         </label>
         <a href="./" style={{ fontSize: 13, color: '#1565c0' }}>返回首页</a>
       </div>
-      <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'collapse', background: '#fff', fontSize: 13 }}>
         <thead>
           <tr>
             {COLS.map(c => (
