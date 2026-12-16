@@ -31,7 +31,13 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
   const setEditSafe = (key, val) => { if (setEdit) setEdit(key, val); };
 
   const renderPoolTd = (issue, draw) => {
-    const pool = chain.computeWuShaiNumbers(issue);
+    const base = chain.computeWuShaiNumbers(issue);
+    // 和值尾筛选：输入框数字为允许的和值尾（和值除以10的余数），仅保留基础池中尾数匹配的号码
+    const hv = (edits && edits[issue + '|和值尾']) || '';
+    const digits = [...new Set(hv.split('').filter(c => c >= '0' && c <= '9'))];
+    const pool = digits.length > 0
+      ? base.filter(n => digits.includes(String((Number(n[0]) + Number(n[1]) + Number(n[2])) % 10)))
+      : base;
     const hit = draw ? pool.includes(draw) : null;
     return (
       <td style={{ ...tdBase, background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
