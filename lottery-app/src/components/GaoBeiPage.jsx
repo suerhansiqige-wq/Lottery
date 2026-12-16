@@ -30,6 +30,21 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
 
   const setEditSafe = (key, val) => { if (setEdit) setEdit(key, val); };
 
+  // 输入列对错初验（统一底色：对绿错红，与号码基础池格同色系）：填入数字为允许值集合，开奖号对应值在其中为对
+  const checkEditOk = (col, val, d1, d2, d3) => {
+    const ds = new Set(val.split('').filter(c => c >= '0' && c <= '9'));
+    if (ds.size === 0) return null;
+    const sorted = [d1, d2, d3].sort((a, b) => a - b);
+    switch (col) {
+      case '和值尾': return ds.has(String((d1 + d2 + d3) % 10));
+      case '跨度': return ds.has(String(sorted[2] - sorted[0]));
+      case '百位': return ds.has(String(d1));
+      case '十位': return ds.has(String(d2));
+      case '个位': return ds.has(String(d3));
+      default: return null;
+    }
+  };
+
   const renderPoolTd = (issue, draw) => {
     const base = chain.computeWuShaiNumbers(issue);
     // 和值尾筛选：输入框数字为允许的和值尾（和值除以10的余数），仅保留基础池中尾数匹配的号码
@@ -45,12 +60,14 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
       </td>
     );
   };
-  const renderEditTds = (issue) => EDIT_COLS.map(c => {
+  const renderEditTds = (issue, draw) => EDIT_COLS.map(c => {
     const key = issue + '|' + c;
     const val = (edits && edits[key]) || '';
+    const ok = draw && val ? checkEditOk(c, val, +draw[0], +draw[1], +draw[2]) : null;
+    const bg = ok === true ? '#e8f5e9' : (ok === false ? '#ffebee' : undefined);
     return (
-      <td key={c} style={tdBase}>
-        <input style={{ ...inputStyle, width: `calc(${Math.max(2, val.length)}ch + 6px)` }} value={val} onChange={e => setEditSafe(key, e.target.value)} />
+      <td key={c} style={bg ? { ...tdBase, background: bg } : tdBase}>
+        <input style={{ ...inputStyle, width: `calc(${Math.max(2, val.length)}ch + 6px)`, background: bg }} value={val} onChange={e => setEditSafe(key, e.target.value)} />
       </td>
     );
   });
@@ -88,7 +105,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
                 <td style={{ ...tdBase, fontWeight: 700 }}>{item.issue}</td>
                 <td style={{ ...tdBase, fontWeight: 700, color: isZuSan(item.d1, item.d2, item.d3) ? '#c62828' : undefined }}>{draw}</td>
                 {renderPoolTd(item.issue, draw)}
-                {renderEditTds(item.issue)}
+                {renderEditTds(item.issue, draw)}
               </tr>
             );
           })}
@@ -97,7 +114,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
               <td style={{ ...tdBase, fontWeight: 700 }}>{nextIssue}</td>
               <td style={{ ...tdBase, fontWeight: 700, color: '#999' }}>-</td>
               {renderPoolTd(nextIssue, null)}
-              {renderEditTds(nextIssue)}
+              {renderEditTds(nextIssue, null)}
             </tr>
           )}
         </tbody>
