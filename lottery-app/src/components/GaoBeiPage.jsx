@@ -66,7 +66,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
         )}
         {gistSyncStatus && <span style={{ fontSize: 13, fontWeight: 600, color: accent || '#c0392b' }}>{gistSyncStatus}</span>}
       </div>
-      <table style={{ borderCollapse: 'collapse', background: '#fff', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'collapse', alignSelf: 'flex-start', background: '#fff', fontSize: 13 }}>
         <thead>
           <tr>
             {COLS.map(c => (
