@@ -56,9 +56,15 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
     // 跨度筛选：输入框数字为保留的跨度（最大位减最小位），仅保留池内跨度匹配的号码
     const kd = (edits && edits[issue + '|跨度']) || '';
     const kdDigits = [...new Set(kd.split('').filter(c => c >= '0' && c <= '9'))];
-    const pool = kdDigits.length > 0
+    let pool = kdDigits.length > 0
       ? hvPool.filter(n => { const s = [Number(n[0]), Number(n[1]), Number(n[2])].sort((a, b) => a - b); return kdDigits.includes(String(s[2] - s[0])); })
       : hvPool;
+    // 百位/十位/个位筛选：输入框数字为该位保留的数字，仅保留池内该位匹配的号码
+    for (const [col, idx] of [['百位', 0], ['十位', 1], ['个位', 2]]) {
+      const v = (edits && edits[issue + '|' + col]) || '';
+      const ds = [...new Set(v.split('').filter(c => c >= '0' && c <= '9'))];
+      if (ds.length > 0) pool = pool.filter(n => ds.includes(n[idx]));
+    }
     const hit = draw ? pool.includes(draw) : null;
     return (
       <td style={{ ...tdBase, background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
