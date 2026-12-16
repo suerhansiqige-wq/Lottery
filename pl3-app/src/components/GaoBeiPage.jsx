@@ -50,9 +50,15 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
     // 和值尾筛选：输入框数字为允许的和值尾（和值除以10的余数），仅保留基础池中尾数匹配的号码
     const hv = (edits && edits[issue + '|和值尾']) || '';
     const digits = [...new Set(hv.split('').filter(c => c >= '0' && c <= '9'))];
-    const pool = digits.length > 0
+    const hvPool = digits.length > 0
       ? base.filter(n => digits.includes(String((Number(n[0]) + Number(n[1]) + Number(n[2])) % 10)))
       : base;
+    // 跨度筛选：输入框数字为保留的跨度（最大位减最小位），仅保留池内跨度匹配的号码
+    const kd = (edits && edits[issue + '|跨度']) || '';
+    const kdDigits = [...new Set(kd.split('').filter(c => c >= '0' && c <= '9'))];
+    const pool = kdDigits.length > 0
+      ? hvPool.filter(n => { const s = [Number(n[0]), Number(n[1]), Number(n[2])].sort((a, b) => a - b); return kdDigits.includes(String(s[2] - s[0])); })
+      : hvPool;
     const hit = draw ? pool.includes(draw) : null;
     return (
       <td style={{ ...tdBase, background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
