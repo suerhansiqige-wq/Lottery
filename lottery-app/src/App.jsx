@@ -923,7 +923,7 @@ function App() {
     );
   }
   if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#c0392b" />;
+    return <GaoBeiPage fullData={baseData} accent="#c0392b" decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
   }
   if (zongheBoth) {
     return (
