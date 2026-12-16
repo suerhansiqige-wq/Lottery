@@ -780,13 +780,24 @@ function FullDataTable({
   const tailAddSubNumbersPro = useMemo(() => getAddSubNumbersPro(poolData, poolData.length), [poolData]);
   // 杀150注：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回
   const kill150Index = useMemo(() => buildKill150Index(poolData), [poolData]);
+  // 跨窗口持久按期缓存：切换筛选期号只查表不重算；仅当对应数据/分解文本引用变化时按期重算（数字口径不变）
+  const persistStore = (store, sig, key, fn) => {
+    let e = store.current.get(key);
+    if (!e || e.sig !== sig) {
+      e = { sig, val: fn() };
+      store.current.set(key, e);
+    }
+    return e.val;
+  };
+  const mergeKillSig = useMemo(() => ({}), [poolData, issueIndexMap, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index]);
+  const mergeKillStore = useRef(new Map());
   // 合并杀号列：当期容错1智取+博众合并去重，滤除智取2与博众2交集号码；✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
   const mergeKillIndex = useMemo(() => {
     const map = new Map();
     for (const item of displayData) {
       const index = issueIndexMap.get(item.issue);
       if (index === undefined) continue;
-      const kill = computeMergeKillNumbers(poolData, index, item.issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index);
+      const kill = persistStore(mergeKillStore, mergeKillSig, item.issue, () => computeMergeKillNumbers(poolData, index, item.issue, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, kill150Index));
       if (kill.length === 0) continue;
       const draw = '' + item.d1 + item.d2 + item.d3;
       map.set(item.issue, { size: kill.length, numbers: kill, hit: !kill.includes(draw) });
@@ -828,7 +839,7 @@ function FullDataTable({
   // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
   const chainCache = useMemo(() => ({
     zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), j9l6parts: new Map(), jiao9lu6: new Map(), gao96: new Map(),
-  }), [data, fullData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
+  }), [fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
   const cached = (map, issue, fn) => {
     const hit = map.get(issue);
     if (hit) return hit;
@@ -836,6 +847,15 @@ function FullDataTable({
     map.set(issue, val);
     return val;
   };
+  // 跨窗口持久按期缓存（续）：其余列的 sig 与 store（mergeKill 部分已前移至 mergeKillIndex 之前）
+  const mergeKillFuKeSig = useMemo(() => ({}), [decompTexts, bozhongTexts, kill150Index, chainCache]);
+  const mergeKillFuKeStore = useRef(new Map());
+  const fenJieSig = useMemo(() => ({}), [decompTexts, bozhongTexts]);
+  const fenJieStore = useRef(new Map());
+  const gaoBeiSig = useMemo(() => ({}), [duanZuZQTexts, decompTexts, bozhongTexts, fenJieSig]);
+  const gaoBeiStore = useRef(new Map());
+  const shaModSig = useMemo(() => ({}), [decompTexts, bozhongTexts, duanZuZQTexts, fenJieSig]);
+  const shaModStore = useRef(new Map());
 
   // 遗漏列：以3D开奖以来全部历史数据逐期推进，每期统计开奖前遗漏已达2300期及以上的号码；
   // 号码开出即从下期统计中去除，遗漏期随最新开奖期自动加减
@@ -1663,7 +1683,7 @@ function FullDataTable({
   const mergeKillFuKeIndex = useMemo(() => {
     const map = new Map();
     for (const item of displayData) {
-      const kill = computeMergeKillFromCand(item.issue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(item.issue));
+      const kill = persistStore(mergeKillFuKeStore, mergeKillFuKeSig, item.issue, () => computeMergeKillFromCand(item.issue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(item.issue)));
       if (kill.length === 0) continue;
       const draw = '' + item.d1 + item.d2 + item.d3;
       map.set(item.issue, { size: kill.length, numbers: kill, hit: !kill.includes(draw) });
@@ -1677,7 +1697,7 @@ function FullDataTable({
     if (!SHOW_FENJIE_CHA_COLS) return map;
     for (const item of displayData) {
       for (const col of FENJIE_CHA_COLS) {
-        map.set(item.issue + '|' + col.key, getFenJieChaNumbers(item.issue, col.high, col.low));
+        map.set(item.issue + '|' + col.key, persistStore(fenJieStore, fenJieSig, item.issue + '|' + col.key, () => getFenJieChaNumbers(item.issue, col.high, col.low)));
       }
     }
     return map;
@@ -1686,14 +1706,14 @@ function FullDataTable({
 
   // 直选高倍列滤除集缓存：断组杀号1-2 ∪ 分解杀6-5/7-6/8-7/9-8 的各期被杀号码（含下期预留行）；五列隐藏后仍生效
   const gaoBeiExcludeCache = useMemo(() => {
-    const build = (issue) => {
+    const build = (issue) => persistStore(gaoBeiStore, gaoBeiSig, issue, () => {
       const union = new Set();
       for (const n of getDuanZuSha12Numbers(issue)) union.add(n);
       for (const col of FENJIE_CHA_COLS) {
         for (const n of getFenJieChaNumbers(issue, col.high, col.low)) union.add(n);
       }
       return union;
-    };
+    });
     const map = new Map();
     for (const item of displayData) map.set(item.issue, build(item.issue));
     map.set(appNextIssue, build(appNextIssue));
@@ -1715,8 +1735,8 @@ function FullDataTable({
   // 杀号模块列缓存：每期算一次（含下期预留行），避免逐格重算
   const shaModCache = useMemo(() => {
     const map = new Map();
-    for (const item of displayData) map.set(item.issue, computeShaModRec(item.issue));
-    map.set(appNextIssue, computeShaModRec(appNextIssue));
+    for (const item of displayData) map.set(item.issue, persistStore(shaModStore, shaModSig, item.issue, () => computeShaModRec(item.issue)));
+    map.set(appNextIssue, persistStore(shaModStore, shaModSig, appNextIssue, () => computeShaModRec(appNextIssue)));
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayData, appNextIssue, decompTexts, bozhongTexts, duanZuZQTexts]);

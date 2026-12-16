@@ -129,21 +129,20 @@ export function computeRongCuo(groups, candidates) {
 
   /** @type {Object<number, string[]>} */
   const buckets = {};
+  const zuLiuOf = new Map();
   for (const num of cand) {
     const digits = num.split('').map(Number);
     const err = computeErrorCount(digits, groups);
     (buckets[err] || (buckets[err] = [])).push(num);
+    zuLiuOf.set(num, digits[0] !== digits[1] && digits[1] !== digits[2] && digits[0] !== digits[2]);
   }
-
-  // 组六 = 三个数字互不相同；组三 = 存在重复数字
-  const isZuLiu = (num) => new Set(num.split('')).size === 3;
 
   const build = (level, label, errList) => {
     const numbers = [];
     for (const e of errList) if (buckets[e]) numbers.push(...buckets[e]);
     numbers.sort();
     let zuLiu = 0;
-    for (const n of numbers) if (isZuLiu(n)) zuLiu++;
+    for (const n of numbers) if (zuLiuOf.get(n)) zuLiu++;
     return { level, label, count: numbers.length, numbers, zuLiu, zuSan: numbers.length - zuLiu };
   };
 
