@@ -317,7 +317,7 @@ const YILOU_2300 = 2300;
 // 000至999全部号码（预生成，供遗漏列逐期扫描）
 const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0'));
 
-// 遗漏列开关：四筛右侧，仅复刻页显示
+// 遗漏列开关：四筛右侧，仅复刻页显示；用户要求隐藏(2026-12-18)，数据照常计算（五筛池依赖）
 const SHOW_YILOU2300_COL_BASE = false;
 
 // 五筛列开关：四筛池滤除遗漏列与合并杀号列号码的交集号，合并杀号右侧，仅复刻页显示
@@ -358,6 +358,8 @@ const SHOW_ZHIXUAN_GAOBEI_COL_BASE = true;
 
 // 合并杀号列开关：容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=杀对，✗=误杀
 const SHOW_MERGE_KILL_COL = true;
+// 复刻页合并杀号列开关：用户要求隐藏(2026-12-18)，数据照常计算（五筛池依赖）；首页合并杀号列仍用 SHOW_MERGE_KILL_COL
+const SHOW_MERGE_KILL_COL_FUKE = false;
 
 // 断组容错列开关：2026-11-04 用户要求新增（智取断组+博众断组容错2合并）
 
@@ -722,7 +724,7 @@ function FullDataTable({
   const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
   const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
-  const SHOW_YILOU2300_COL = forceShowAll || SHOW_YILOU2300_COL_BASE;
+  const SHOW_YILOU2300_COL = SHOW_YILOU2300_COL_BASE;
   const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
   const SHOW_JIAO9LU4_COL = forceShowAll || SHOW_JIAO9LU4_COL_BASE;
   const SHOW_GAO94_COL = forceShowAll || SHOW_GAO94_COL_BASE;
@@ -2261,7 +2263,7 @@ function FullDataTable({
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交的交集，加次筛中的智取、博众单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_YILOU2300_COL && <th title="3D开奖以来全部历史数据中，当期开奖前遗漏已达2300期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
-                {forceShowAll && SHOW_MERGE_KILL_COL && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
+                {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_JIAO9LU4_COL && <th title="容错9交分别滤除智取容错4与博众容错4后取并集再滤除两者交集；✓=在池内，✗=不在池内">交9滤4</th>}
                 {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错4与博众容错4后两差集的交集；✓=在池内，✗=不在池内">高9-4</th>}
@@ -2387,7 +2389,7 @@ function FullDataTable({
                   {SHOW_SISHAI_COL && renderSiShaiCell(item.issue)}
                   {/* 遗漏：开奖前遗漏达2300期及以上号码注数，✓=冷号开出在池内，✗=不在池内 */}
                   {SHOW_YILOU2300_COL && renderYiLouCell(item.issue)}
-                  {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue, true)}
+                  {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && renderMergeKillCell(item.issue, true)}
                   {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
                   {/* 交9滤4：容错9交滤除智取/博众容错4后并集再滤除两者交集，✓=在池内，✗=不在池内 */}
@@ -2617,7 +2619,7 @@ function FullDataTable({
                     );
                   })()}
                   {/* 合并杀号 - 预留行：复刻页在杀8-7右侧；候选池=初筛列下期号码 */}
-                  {forceShowAll && SHOW_MERGE_KILL_COL && (() => {
+                  {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && (() => {
                     const kill = computeMergeKillFromCand(appNextIssue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(appNextIssue));
                     return (
                       <td key="mergekillNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
