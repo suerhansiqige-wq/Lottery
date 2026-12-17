@@ -2263,6 +2263,7 @@ function FullDataTable({
                 {SHOW_YILOU2300_COL && <th title="3D开奖以来全部历史数据中，当期开奖前遗漏已达2300期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="1000注滤除杀150注列+开奖号杀号列+容错10列+容错列（综合）；✓=在池内，✗=不在池内">综合</th>}
                 {SHOW_JIAO9LU4_COL && <th title="容错9交分别滤除智取容错4与博众容错4后取并集再滤除两者交集；✓=在池内，✗=不在池内">交9滤4</th>}
                 {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错4与博众容错4后两差集的交集；✓=在池内，✗=不在池内">高9-4</th>}
                 {/* 智取分解 / 博众分解 两列 */}
@@ -2390,6 +2391,8 @@ function FullDataTable({
                   {forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue, true)}
                   {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
+                  {/* 综合（复刻页五筛右侧）：与正页综合列同口径 */}
+                  {forceShowAll && SHOW_ZONGHE_COL && renderZongHeCell(item.issue)}
                   {/* 交9滤4：容错9交滤除智取/博众容错4后并集再滤除两者交集，✓=在池内，✗=不在池内 */}
                   {SHOW_JIAO9LU4_COL && renderJiao9Lu4Cell(item.issue)}
                   {/* 高9-4：容错9交滤除智取/博众容错4后两差集的交集，✓=在池内，✗=不在池内 */}
@@ -2630,6 +2633,15 @@ function FullDataTable({
                     const filtered = computeWuShaiNumbers(appNextIssue);
                     return (
                       <td key="wushaiNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
+                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
+                      </td>
+                    );
+                  })()}
+                  {/* 综合 - 预留行（复刻页五筛右侧）：下期综合注数（尚未开奖，无对错） */}
+                  {forceShowAll && SHOW_ZONGHE_COL && (() => {
+                    const filtered = computeZongHeNumbers(nextIssue);
+                    return (
+                      <td key="zhFuKeNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
                       </td>
                     );
