@@ -740,6 +740,13 @@ function App({ forceView } = {}) {
   const researchOnly = viewParam === 'yanjiu';
   // 复刻页（?view=tablepage）：布局/内容/逻辑与福彩3D复刻页一致，数据用排列三自己的
   const tablePageOnly = viewParam === 'tablepage';
+  const [vpWidth, setVpWidth] = useState(window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setVpWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const replicaZoom = Math.min(1.15, Math.max(0.62, vpWidth / 1500));
   // Gist同步：验证Token后合并云端与本地分解/断组/垃圾复式并上传；无Token打开设置对话框（首页与高倍页按钮共用）
   const handleGistSyncClick = async () => {
     const token = getGistToken();
@@ -1015,6 +1022,8 @@ function App({ forceView } = {}) {
       <div className="app">
         {controlsNode}
         {headerNode}
+        {/* 复刻页：主表及以下整体随视口宽度等比缩放(zoom)，排版比例不变 */}
+        <div style={{ zoom: replicaZoom }}>
         <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
           <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
             {tableNode}
@@ -1071,6 +1080,7 @@ function App({ forceView } = {}) {
         </div>
         <div style={{ marginTop: 12 }}>
           <ShaiLogicModule />
+        </div>
         </div>
       </div>
     );
