@@ -1054,15 +1054,15 @@ function App() {
     );
   }
   const headerNode = (
-      <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : undefined }}>
+      <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
         <h1>福彩3D分析系统</h1>
-        {/* 开奖直播：由主表右侧面板旧蓝条挪至导航栏居中，立体渐变浮雕 */}
+        {/* 开奖直播：三栏网格中栏，空间足够时标题栏绝对居中，放大变窄时自动让位不重叠 */}
         <a
           href="https://sports.sina.com.cn/lottery/video/fcopen/index.shtml"
           target="_blank"
           rel="noopener noreferrer"
           style={{
-            position: 'absolute', left: '50%', transform: 'translateX(-50%)',
+            justifySelf: 'center',
             padding: '7px 34px', fontSize: 16, fontWeight: 800, letterSpacing: 2,
             color: '#fff', textDecoration: 'none',
             background: 'linear-gradient(180deg, #64b5f6 0%, #1e88e5 45%, #1565c0 100%)',
@@ -1073,7 +1073,7 @@ function App() {
         >
           开奖直播
         </a>
-        <div data-app-header-actions style={{ position: 'absolute', right: 32, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div data-app-header-actions style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* 跨应用跳转：本地 dev 走端口地址；静态托管嵌入外壳时隐藏（外壳自带切换），顶层直开已自动回根首页 */}
           {!(IS_STATIC_HOST && window.top !== window.self) && (
             <a href={IS_STATIC_HOST ? '../pl3/' : 'http://localhost:5174'} target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>排列三</a>
