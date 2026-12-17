@@ -2193,15 +2193,15 @@ function FullDataTable({
       <div className="card">
         <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
           {forceShowAll ? (
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-              <span style={{ fontSize: 18, fontWeight: 800 }}>筛选期号：</span>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: '0.33em', fontSize: 'clamp(9px, 1.2vw, 18px)' }}>
+              <span style={{ fontSize: '1em', fontWeight: 800, whiteSpace: 'nowrap' }}>筛选期号：</span>
               {SHOW_COUNT_OPTIONS.map(opt => {
                 const isAll = opt === 'all';
                 const val = isAll ? data.length : opt;
                 const active = showCount === val;
                 return (
                   <button key={isAll ? 'all' : opt} type="button" onClick={() => setShowCount(val)}
-                    style={{ padding: '6px 16px', fontSize: 18, fontWeight: 700, cursor: 'pointer', borderRadius: 4, border: '1px solid ' + (active ? '#2196f3' : '#ccc'), background: active ? '#2196f3' : '#fff', color: active ? '#fff' : '#333' }}>
+                    style={{ padding: '0.33em 0.9em', fontSize: '1em', fontWeight: 700, cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', border: '1px solid ' + (active ? '#2196f3' : '#ccc'), background: active ? '#2196f3' : '#fff', color: active ? '#fff' : '#333' }}>
                     {isAll ? '全部' : (active ? '近' + opt + '期' : opt)}
                   </button>
                 );
