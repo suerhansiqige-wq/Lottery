@@ -746,7 +746,7 @@ function App({ forceView } = {}) {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const replicaZoom = Math.min(1.15, Math.max(0.62, vpWidth / 1500));
+  const replicaZoom = Math.min(1.15, Math.max(1, vpWidth / 1500));
   // Gist同步：验证Token后合并云端与本地分解/断组/垃圾复式并上传；无Token打开设置对话框（首页与高倍页按钮共用）
   const handleGistSyncClick = async () => {
     const token = getGistToken();
