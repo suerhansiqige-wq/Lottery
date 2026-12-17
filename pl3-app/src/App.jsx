@@ -893,15 +893,16 @@ function App({ forceView } = {}) {
     );
   }
   const headerNode = (
-      <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
+      <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : undefined }}>
         <h1>排列三分析系统</h1>
-        {/* 开奖直播：三栏网格中栏，空间足够时标题栏绝对居中，放大变窄时自动让位不重叠 */}
+        <div style={{ flex: '1 1 0' }} />
+        {/* 开奖直播：夹在标题与右侧彩种链接之间，两侧纯spacer均分余量实现居中，变窄时自动让位不重叠 */}
         <a
           href="https://lotto.sina.cn/video/tcopen/index.d.html?type=tc"
           target="_blank"
           rel="noopener noreferrer"
           style={{
-            justifySelf: 'center',
+            flexShrink: 0,
             padding: '7px 34px', fontSize: 16, fontWeight: 800, letterSpacing: 2,
             color: '#fff', textDecoration: 'none',
             background: 'linear-gradient(180deg, #64b5f6 0%, #1e88e5 45%, #1565c0 100%)',
@@ -912,11 +913,12 @@ function App({ forceView } = {}) {
         >
           开奖直播
         </a>
-        <div data-app-header-actions style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 12 }}>
-          {/* 跨应用跳转：本地 dev 走端口地址；静态托管嵌入外壳时隐藏（外壳自带切换），顶层直开已自动回根首页 */}
-          {!(IS_STATIC_HOST && window.top !== window.self) && (
-            <a href={IS_STATIC_HOST ? '../3d/' : 'http://localhost:5173'} target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>福彩3D</a>
-          )}
+        <div style={{ flex: '1 1 0' }} />
+        {/* 跨应用跳转：本地 dev 走端口地址；静态托管嵌入外壳时隐藏（外壳自带切换），顶层直开已自动回根首页 */}
+        {!(IS_STATIC_HOST && window.top !== window.self) && (
+          <a href={IS_STATIC_HOST ? '../3d/' : 'http://localhost:5173'} target="_blank" style={{ flexShrink: 0, color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>福彩3D</a>
+        )}
+        <div data-app-header-actions style={{ marginLeft: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* 复刻页入口：新标签打开 ?view=tablepage；复刻页自身不显示 */}
           {!tablePageOnly && (
             <a href="?view=tablepage" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>复刻页</a>
