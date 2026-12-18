@@ -326,7 +326,7 @@ const SHOW_WUSHAI_COL_BASE = false;
 // 交9滤4列开关：五筛右侧；容错9交分别滤除智取容错4与博众容错4后两差集并集再滤除两者交集；仅复刻页显示
 const SHOW_JIAO9LU4_COL_BASE = false;
 
-// 高9-4列开关：交9滤4右侧；容错9交分别滤除智取容错4与博众容错4后两差集的交集；仅复刻页显示
+// 高9-4列开关：交9滤4右侧；容错9交分别滤除智取容错3与博众容错3后两差集的交集；仅复刻页显示
 const SHOW_GAO94_COL_BASE = false;
 
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
@@ -932,6 +932,7 @@ function FullDataTable({
         n1: res.levels && res.levels[0] ? res.levels[0].numbers : null,
         n9: res.levels && res.levels[8] ? res.levels[8].numbers : null,
         n4: res.levels && res.levels[3] ? res.levels[3].numbers : null,
+        n3: res.levels && res.levels[2] ? res.levels[2].numbers : null,
       };
     };
     const map = new Map();
@@ -957,7 +958,9 @@ function FullDataTable({
       }
       const z4 = zq && zq.n4 ? new Set(zq.n4) : null;
       const b4 = bz && bz.n4 ? new Set(bz.n4) : null;
-      map.set(iss, { j0, j9, j1, j0j, z4, b4 });
+      const z3 = zq && zq.n3 ? new Set(zq.n3) : null;
+      const b3 = bz && bz.n3 ? new Set(bz.n3) : null;
+      map.set(iss, { j0, j9, j1, j0j, z4, b4, z3, b3 });
     }
     return map;
   }, [decompTexts, bozhongTexts]);
@@ -1047,7 +1050,7 @@ function FullDataTable({
     });
   };
 
-  // 交9滤4与高9-4列中间量：第一步=当期容错9交滤除智取容错4，第二步=当期容错9交滤除博众容错4，第三步=第一步与第二步交集
+  // 交9滤4与高9-4列中间量：交9滤4=第一步(容错9交滤除智取容错4)加第二步(容错9交滤除博众容错4)并集滤除第三步(两步交集)；高9-4=容错9交分别滤除智取容错3与博众容错3后两差集的交集
   const jiao9Lu4Parts = (issue) => {
     if (!issue) return null;
     return cached(chainCache.j9l4parts, issue, () => {
@@ -1058,7 +1061,11 @@ function FullDataTable({
       const s2 = jiao.b4 ? a.filter(n => !jiao.b4.has(n)) : a;
       const s2Set = new Set(s2);
       const s3 = s1.filter(n => s2Set.has(n)).sort();
-      return { s1, s2, s3 };
+      const g1 = jiao.z3 ? a.filter(n => !jiao.z3.has(n)) : a;
+      const g2 = jiao.b3 ? a.filter(n => !jiao.b3.has(n)) : a;
+      const g2Set = new Set(g2);
+      const g3 = g1.filter(n => g2Set.has(n)).sort();
+      return { s1, s2, s3, g3 };
     });
   };
 
@@ -1067,7 +1074,7 @@ function FullDataTable({
     if (!issue) return [];
     return cached(chainCache.gao94, issue, () => {
       const parts = jiao9Lu4Parts(issue);
-      return parts ? parts.s3 : [];
+      return parts ? parts.g3 : [];
     });
   };
 
@@ -1922,7 +1929,7 @@ function FullDataTable({
     );
   };
 
-  // 高9-4列：容错9交分别滤除智取容错4与博众容错4后两差集的交集，验证开奖号是否在池内
+  // 高9-4列：容错9交分别滤除智取容错3与博众容错3后两差集的交集，验证开奖号是否在池内
   const renderGao94Cell = (issue) => {
     const filtered = computeGao94Numbers(issue);
 
@@ -2195,7 +2202,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_JIAO9LU4_COL && <th title="容错9交分别滤除智取容错4与博众容错4后取并集再滤除两者交集；✓=在池内，✗=不在池内">交9滤4</th>}
-                {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错4与博众容错4后两差集的交集；✓=在池内，✗=不在池内">高9-4</th>}
+                {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错3与博众容错3后两差集的交集；✓=在池内，✗=不在池内">高9-4</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
@@ -2320,7 +2327,7 @@ function FullDataTable({
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
                   {/* 交9滤4：容错9交滤除智取/博众容错4后并集再滤除两者交集，✓=在池内，✗=不在池内 */}
                   {SHOW_JIAO9LU4_COL && renderJiao9Lu4Cell(item.issue)}
-                  {/* 高9-4：容错9交滤除智取/博众容错4后两差集的交集，✓=在池内，✗=不在池内 */}
+                  {/* 高9-4：容错9交滤除智取/博众容错3后两差集的交集，✓=在池内，✗=不在池内 */}
                   {SHOW_GAO94_COL && renderGao94Cell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
