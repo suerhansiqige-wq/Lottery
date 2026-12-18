@@ -7,6 +7,20 @@ const COLS = ['期号', '开奖号', '号码基础池', '和值尾', '跨度', '
 const EDIT_COLS = COLS.slice(3);
 const COUNT_OPTIONS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500, 1000, 2000, 3000];
 const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0'));
+const COL_ON_KEY = '3d_gaobeiColOn';
+const SHOW_COUNT_KEY = '3d_gaobeiShowCount';
+
+const safeGet = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const safeSet = (key, val) => { try { localStorage.setItem(key, val); } catch { return undefined; } };
+const loadColOn = () => {
+  const o = {};
+  EDIT_COLS.forEach(c => { o[c] = true; });
+  try {
+    const saved = JSON.parse(safeGet(COL_ON_KEY) || 'null');
+    if (saved && typeof saved === 'object') EDIT_COLS.forEach(c => { if (typeof saved[c] === 'boolean') o[c] = saved[c]; });
+  } catch { return o; }
+  return o;
+};
 
 const tdBase = { border: '1px solid #cfd8dc', padding: '2px 6px', textAlign: 'center', whiteSpace: 'nowrap', fontSize: 13 };
 const inputStyle = { fontSize: 13, textAlign: 'center', padding: '1px 2px', border: '1px solid #cfd8dc', borderRadius: 2 };
@@ -14,20 +28,21 @@ const inputStyle = { fontSize: 13, textAlign: 'center', padding: '1px 2px', bord
 const isZuSan = (d1, d2, d3) => (d1 === d2 || d2 === d3 || d1 === d3) && !(d1 === d2 && d2 === d3);
 
 export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, docTitle, onGistSync, gistSyncStatus }) {
-  const [showCount, setShowCount] = useState(10);
-  // 每列独立开关：开启时该列输入框参与筛选号码基础池，关闭时该列不参与
-  const [colOn, setColOn] = useState(() => {
-    const o = {};
-    EDIT_COLS.forEach(c => { o[c] = true; });
-    return o;
+  const total = (fullData || []).length;
+  const [showCount, setShowCount] = useState(() => {
+    const saved = safeGet(SHOW_COUNT_KEY);
+    if (saved === 'all') return total;
+    const n = Number(saved);
+    return COUNT_OPTIONS.includes(n) ? n : 10;
   });
+  // 每列独立开关：开启时该列输入框参与筛选号码基础池，关闭时该列不参与；开关与期数选择实时存 localStorage，刷新后恢复不回落默认
+  const [colOn, setColOn] = useState(loadColOn);
   useEffect(() => {
     if (!docTitle) return undefined;
     const prev = document.title;
     document.title = docTitle;
     return () => { document.title = prev; };
   }, [docTitle]);
-  const total = (fullData || []).length;
   const rows = useMemo(() => (fullData || []).slice(-showCount), [fullData, showCount]);
 
   const setEditSafe = (key, val) => { if (setEdit) setEdit(key, val); };
@@ -115,7 +130,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
         <span style={{ fontSize: 20, fontWeight: 800, color: accent || '#c0392b' }}>高倍运算表</span>
         <label style={{ fontSize: 14, color: '#333' }}>
           期数
-          <select value={showCount} onChange={e => setShowCount(Number(e.target.value))} style={{ marginLeft: 6, fontSize: 14, padding: '2px 6px' }}>
+          <select value={showCount} onChange={e => { const v = e.target.value; setShowCount(Number(v)); safeSet(SHOW_COUNT_KEY, Number(v) === total ? 'all' : v); }} style={{ marginLeft: 6, fontSize: 14, padding: '2px 6px' }}>
             {COUNT_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
             <option value={total}>全部</option>
           </select>
@@ -133,7 +148,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
               <th key={c} style={{ ...tdBase, background: '#e1f5fe', color: '#c62828', fontWeight: 700, padding: '4px 6px' }}>
                 {EDIT_COLS.includes(c) ? (
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
-                    <input type="checkbox" checked={colOn[c]} onChange={() => setColOn(o => ({ ...o, [c]: !o[c] }))} title="关闭时该列输入框不参与组号" style={{ margin: 0 }} />
+                    <input type="checkbox" checked={colOn[c]} onChange={() => { const next = { ...colOn, [c]: !colOn[c] }; setColOn(next); safeSet(COL_ON_KEY, JSON.stringify(next)); }} title="关闭时该列输入框不参与组号" style={{ margin: 0 }} />
                     {c}
                   </label>
                 ) : c}
