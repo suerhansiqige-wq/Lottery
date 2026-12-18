@@ -2202,7 +2202,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_JIAO9LU4_COL && <th title="容错9交分别滤除智取容错4与博众容错4后取并集再滤除两者交集；✓=在池内，✗=不在池内">交9滤4</th>}
-                {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错3与博众容错3后两差集的交集；✓=在池内，✗=不在池内">高9-4</th>}
+                {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错3与博众容错3后两差集的交集；✓=在池内，✗=不在池内">9-3交</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>

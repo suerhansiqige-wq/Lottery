@@ -2273,7 +2273,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_JIAO9LU4_COL && <th title="容错9交分别滤除智取容错4与博众容错4后取并集再滤除两者交集；✓=在池内，✗=不在池内">交9滤4</th>}
-                {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错3与博众容错3后两差集的交集；✓=在池内，✗=不在池内">高9-4</th>}
+                {SHOW_GAO94_COL && <th title="容错9交分别滤除智取容错3与博众容错3后两差集的交集；✓=在池内，✗=不在池内">9-3交</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
