@@ -15,6 +15,8 @@ const isZuSan = (d1, d2, d3) => (d1 === d2 || d2 === d3 || d1 === d3) && !(d1 ==
 
 export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit, docTitle, onGistSync, gistSyncStatus, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts }) {
   const [showCount, setShowCount] = useState(10);
+  // 输入框参与组号总开关：开启时和值尾至任意差八列输入框筛选号码基础池，关闭时池为五筛口径原池
+  const [editsOn, setEditsOn] = useState(true);
   useEffect(() => {
     if (!docTitle) return undefined;
     const prev = document.title;
@@ -50,26 +52,27 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
 
   const renderPoolTd = (issue, draw) => {
     const base = chain.computeWuShaiNumbers(issue);
+    const src = editsOn ? edits : null;
     // 和值尾筛选：输入框数字为允许的和值尾（和值除以10的余数），仅保留基础池中尾数匹配的号码
-    const hv = (edits && edits[issue + '|和值尾']) || '';
+    const hv = (src && src[issue + '|和值尾']) || '';
     const digits = [...new Set(hv.split('').filter(c => c >= '0' && c <= '9'))];
     const hvPool = digits.length > 0
       ? base.filter(n => digits.includes(String((Number(n[0]) + Number(n[1]) + Number(n[2])) % 10)))
       : base;
     // 跨度筛选：输入框数字为保留的跨度（最大位减最小位），仅保留池内跨度匹配的号码
-    const kd = (edits && edits[issue + '|跨度']) || '';
+    const kd = (src && src[issue + '|跨度']) || '';
     const kdDigits = [...new Set(kd.split('').filter(c => c >= '0' && c <= '9'))];
     let pool = kdDigits.length > 0
       ? hvPool.filter(n => { const s = [Number(n[0]), Number(n[1]), Number(n[2])].sort((a, b) => a - b); return kdDigits.includes(String(s[2] - s[0])); })
       : hvPool;
     // 百位/十位/个位筛选：输入框数字为该位保留的数字，仅保留池内该位匹配的号码
     for (const [col, idx] of [['百位', 0], ['十位', 1], ['个位', 2]]) {
-      const v = (edits && edits[issue + '|' + col]) || '';
+      const v = (src && src[issue + '|' + col]) || '';
       const ds = [...new Set(v.split('').filter(c => c >= '0' && c <= '9'))];
       if (ds.length > 0) pool = pool.filter(n => ds.includes(n[idx]));
     }
     // 任意合筛选：输入框数字为保留的两两和尾（和超9取尾），三个和尾有一个命中即保留
-    const rh = (edits && edits[issue + '|任意合']) || '';
+    const rh = (src && src[issue + '|任意合']) || '';
     const rhDigits = [...new Set(rh.split('').filter(c => c >= '0' && c <= '9'))];
     if (rhDigits.length > 0) pool = pool.filter(n => {
       const a = Number(n[0]);
@@ -79,7 +82,7 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
     });
     // 任意跨/任意差筛选：两列同口径（两两差绝对值），两组输入各筛一道，三个差有一个命中即保留
     for (const col of ['任意跨', '任意差']) {
-      const v = (edits && edits[issue + '|' + col]) || '';
+      const v = (src && src[issue + '|' + col]) || '';
       const ds = [...new Set(v.split('').filter(c => c >= '0' && c <= '9'))];
       if (ds.length > 0) pool = pool.filter(n => {
         const a = Number(n[0]);
@@ -117,6 +120,10 @@ export default function GaoBeiPage({ fullData, accent, nextIssue, edits, setEdit
             {COUNT_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
             <option value={total}>全部</option>
           </select>
+        </label>
+        <label style={{ fontSize: 14, color: '#333', whiteSpace: 'nowrap' }}>
+          <input type="checkbox" checked={editsOn} onChange={e => setEditsOn(e.target.checked)} title="开启时和值尾至任意差八列输入框参与筛选号码基础池，关闭时不参与、池为五筛口径原池" style={{ marginRight: 4, verticalAlign: -2 }} />
+          输入框参与组号
         </label>
         <a href="./" style={{ fontSize: 13, color: '#1565c0' }}>返回首页</a>
         {onGistSync && (
