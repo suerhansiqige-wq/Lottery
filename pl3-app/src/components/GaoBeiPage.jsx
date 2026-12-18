@@ -5,7 +5,7 @@ import { ClickableCount } from './FullDataTable.jsx';
 // 高倍运算表独立页：号码基础池=排列三全部1000注号码（000至999），其上叠加和值尾至任意差八列用户可编辑输入框筛选（含下期预留行）
 const COLS = ['期号', '开奖号', '号码基础池', '和值尾', '跨度', '百位', '十位', '个位', '任意合', '任意跨', '任意差'];
 const EDIT_COLS = COLS.slice(3);
-const COUNT_OPTIONS = [10, 30, 50, 100, 500, 1000];
+const COUNT_OPTIONS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500, 1000, 2000, 3000];
 const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0'));
 
 const tdBase = { border: '1px solid #cfd8dc', padding: '2px 6px', textAlign: 'center', whiteSpace: 'nowrap', fontSize: 13 };
