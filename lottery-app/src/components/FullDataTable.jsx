@@ -1069,7 +1069,7 @@ function FullDataTable({
 
   // 计算任意期号的六筛列候选池：容错9交小模块号码，加上（智取容错0 并 博众容错0 与 分解与断组号码模块号码 的交集），
   // 再加上五筛列组三号码与豹子号码；容错9交 = 智取容错9 与 博众容错9 交集（候选池=当期五筛组六），
-  // 分解与断组号码 = 四枚容错6乘断组8交集与智取交集博众11-9 五源并集
+  // 分解与断组号码 = 四枚容错6乘断组5交集与智取交集博众11-5 五源并集
   const computeLiuShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.liushai, issue, () => {
@@ -1081,16 +1081,16 @@ function FullDataTable({
       const inter = (a, b) => { const s = new Set(b); return a.filter(n => s.has(n)); };
       const zq6 = rc(decompTexts);
       const bz6 = rc(bozhongTexts);
-      const zq8 = dz(duanZuZQTexts);
-      const bz8 = dz(duanZuBZTexts);
+      const zq5 = dz(duanZuZQTexts);
+      const bz5 = dz(duanZuBZTexts);
       const j9 = (zq6.valid && bz6.valid) ? inter(zq6.levels[8].numbers, bz6.levels[8].numbers) : [];
-      const duan119 = (r) => { const out = []; for (let k = 10; k <= 11; k++) if (r.buckets[k]) out.push(...r.buckets[k]); return out; };
+      const duan115 = (r) => { const out = []; for (let k = 6; k <= 11; k++) if (r.buckets[k]) out.push(...r.buckets[k]); return out; };
       const sources = [];
-      if (zq6.valid && zq8.valid) sources.push(inter(zq6.levels[5].numbers, zq8.levels[7].numbers));
-      if (zq6.valid && bz8.valid) sources.push(inter(zq6.levels[5].numbers, bz8.levels[7].numbers));
-      if (bz6.valid && zq8.valid) sources.push(inter(bz6.levels[5].numbers, zq8.levels[7].numbers));
-      if (bz6.valid && bz8.valid) sources.push(inter(bz6.levels[5].numbers, bz8.levels[7].numbers));
-      if (zq8.valid && bz8.valid) sources.push(inter(duan119(zq8), duan119(bz8)));
+      if (zq6.valid && zq5.valid) sources.push(inter(zq6.levels[5].numbers, zq5.levels[4].numbers));
+      if (zq6.valid && bz5.valid) sources.push(inter(zq6.levels[5].numbers, bz5.levels[4].numbers));
+      if (bz6.valid && zq5.valid) sources.push(inter(bz6.levels[5].numbers, zq5.levels[4].numbers));
+      if (bz6.valid && bz5.valid) sources.push(inter(bz6.levels[5].numbers, bz5.levels[4].numbers));
+      if (zq5.valid && bz5.valid) sources.push(inter(duan115(zq5), duan115(bz5)));
       const seen = new Set();
       const fjyd = [];
       for (const list of sources) for (const n of list) if (!seen.has(n)) { seen.add(n); fjyd.push(n); }
