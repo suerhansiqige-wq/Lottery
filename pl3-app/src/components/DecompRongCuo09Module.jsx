@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
+import { parseDuanZuGroups, computeDuanZuRongCuo } from '../utils/duanZuRongCuo.js';
 
 async function copyText(text) {
   if (!text) return;
@@ -193,6 +194,91 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText, po
             )}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 复刻页「分解容错6 × 断组容错8 交集」模块：号码 = 分解容错6（累计错1至错6，候选池与图中模块相同：
+ * 五筛预留行组六形态）与 断组容错8（累计断组0至8，全部1000注组六形态）两组号码的交集。
+ * 点注数复制交集号码，点行展开或收起号码。
+ */
+export function JiaoJi6DuanZu8Module({ title, accent, issue, decompText, duanText, pool }) {
+  const [openRow, setOpenRow] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const rc = useMemo(() => computeRongCuo(parseDecompGroups(decompText || ''), pool || []), [decompText, pool]);
+  const dz = useMemo(() => computeDuanZuRongCuo(parseDuanZuGroups(duanText || ''), null), [duanText]);
+
+  const decompOk = !!(rc && rc.valid);
+  const duanOk = !!(dz && dz.valid);
+  const numbers = useMemo(() => {
+    if (!decompOk || !duanOk) return null;
+    const s = new Set(dz.levels[7].numbers);
+    return rc.levels[5].numbers.filter(n => s.has(n));
+  }, [decompOk, duanOk, rc, dz]);
+
+  const handleCopy = async () => {
+    await copyText((numbers || []).join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: 4, alignItems: 'start' }}>
+        {numbers === null ? (
+          <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>{!decompOk ? '该期无分解条件' : '该期无断组条件'}</div>
+        ) : (
+          <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
+            <div
+              onClick={() => setOpenRow(!openRow)}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>交集</span>
+              <span
+                onClick={(e) => { e.stopPropagation(); handleCopy(); }}
+                title="点击复制交集号码"
+                style={{
+                  fontSize: 12, fontWeight: 800, color: copied ? '#fff' : '#1b5e20',
+                  background: copied ? '#43a047' : '#e8f5e9',
+                  borderRadius: 8, padding: '0 8px', cursor: 'pointer', whiteSpace: 'nowrap',
+                }}
+              >
+                {numbers.length}注{copied ? ' ✓' : ''}
+              </span>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleCopy(); }}
+                style={{
+                  marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
+                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
+                  background: copied ? '#43a047' : '#e0e0e0',
+                  color: copied ? '#fff' : '#333',
+                }}
+              >
+                {copied ? '✓' : '复制'}
+              </button>
+            </div>
+            {openRow && (
+              <div style={{
+                fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
+                padding: 4, borderTop: `1px solid ${accent.border}`,
+                color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+              }}>
+                {numbers.join(' ') || '—'}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

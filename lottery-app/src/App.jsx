@@ -9,7 +9,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, ShaHaoDuanZu12Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, ShaHaoDuanZu12Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import GaoBeiPage from './components/GaoBeiPage.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
@@ -1223,6 +1223,41 @@ function App() {
             issue={nextIssue}
             zqText={decompTexts[nextIssue]}
             bzText={bozhongTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
+          />
+        </div>
+        {/* 分解容错6 × 断组容错8 交集模块（2排2列） */}
+        <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, alignItems: 'stretch' }}>
+          <JiaoJi6DuanZu8Module
+            title="智取6智取断组8"
+            accent={{ bg: '#f3e5f5', border: '#8e24aa', head: '#6a1b9a' }}
+            issue={nextIssue}
+            decompText={decompTexts[nextIssue]}
+            duanText={duanZuZQTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
+          />
+          <JiaoJi6DuanZu8Module
+            title="智取6博众断组8"
+            accent={{ bg: '#fff3e0', border: '#fb8c00', head: '#e65100' }}
+            issue={nextIssue}
+            decompText={decompTexts[nextIssue]}
+            duanText={duanZuBZTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
+          />
+          <JiaoJi6DuanZu8Module
+            title="博众6智取断组8"
+            accent={{ bg: '#e0f2f1', border: '#00897b', head: '#00695c' }}
+            issue={nextIssue}
+            decompText={bozhongTexts[nextIssue]}
+            duanText={duanZuZQTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
+          />
+          <JiaoJi6DuanZu8Module
+            title="博众6博众断组8"
+            accent={{ bg: '#fce4ec', border: '#d81b60', head: '#ad1457' }}
+            issue={nextIssue}
+            decompText={bozhongTexts[nextIssue]}
+            duanText={duanZuBZTexts[nextIssue]}
             pool={reservedPools.wushaiZu6}
           />
         </div>
