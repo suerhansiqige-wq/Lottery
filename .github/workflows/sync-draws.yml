@@ -95,33 +95,37 @@ jobs:
             echo "data_changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # ==================== 自接力链 ====================
-      # 【为什么】schedule 实测会延迟数小时甚至整天不触发，云端不能只靠 cron。
-      #   本步在每次运行结束前（无论取数成败）用 GITHUB_TOKEN 触发下一次 workflow_dispatch，
-      #   形成 1 分钟一环的自接力链；cron 只作为点火种子与断链兜底。
-      #   每轮由脚本时刻表决定抓谁：奇数分福彩3D（21:25 起）、偶数分排列三（21:40 起），
-      #   各自 2 分钟一轮、逐分轮流，北京 00:10 收工。
-      #   接力窗口 UTC 13:15~16:12（北京 21:15~次日 00:12），窗口外不接力，链自然终止。
+      # ==================== 自接力链（全天候，不依赖本机与准点 cron） ====================
+      # 【为什么】schedule 实测会延迟数小时甚至整天不触发（12-18 的三个种子全部延迟到北京凌晨 2~4 点，
+      #   12-19 晚准点点火的只有本机任务）——云端必须自足。方案：链不再在窗口外终止——
+      #   窗口内（UTC 13:15~16:12，北京 21:15~次日 00:12）每 1 分钟一环，
+      #   窗口外改为每 5 分钟一环低频保活（脚本时刻表闸门让空转轮秒级 exit 0，成本可忽略）。
+      #   链只要全天活着，cron 种子延迟到任何时刻都能接活断链，降级为纯兜底；本机点火任务同理变成冗余通道。
+      #   每轮由脚本时刻表决定抓谁：奇数分福彩3D（21:25 起）、偶数分排列三（21:40 起），北京 00:10 收工。
       #   已有其他排队/运行中的同步时不重复点火，保持单链、防止链数倍增。
-      - name: Self-chain next sync (不依赖 cron 的 1 分钟自接力)
+      - name: Self-chain next sync (24/7 自接力，不依赖 cron 与本机点火)
         if: ${{ always() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          H=$(date -u +%H); M=$(date -u +%M)
+          H=$(date -u +%H); M=$(date -u +%M); S=$(date -u +%S)
           inwin=0
           if [ "$H" -eq 13 ] && [ "$M" -ge 15 ]; then inwin=1; fi
           if [ "$H" -eq 14 ] || [ "$H" -eq 15 ]; then inwin=1; fi
           if [ "$H" -eq 16 ] && [ "$M" -le 12 ]; then inwin=1; fi
-          if [ "$inwin" -eq 0 ]; then echo "接力窗口外，不点火（次日 cron 种子重新启动）"; exit 0; fi
           # 用不带 status 过滤的运行列表判断（实测 status=queued/in_progress 过滤计数有幽灵值，
           #   空闲时也返回 queued=1/in_progress=2，会导致永远不点火）；排除本运行自身。
           others=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/actions/workflows/sync-draws.yml/runs?per_page=10" | jq --arg self "$GITHUB_RUN_ID" '[.workflow_runs[] | select((.status=="queued" or .status=="in_progress") and (.id|tostring)!=$self)] | length')
           if [ "${others:-0}" -gt 0 ]; then echo "已有其他同步排队/运行（$others 个），由它接力，本次不点火"; exit 0; fi
-          S=$(date -u +%S); wait=$((60 - S)); if [ "$wait" -lt 5 ]; then wait=$((wait + 60)); fi
-          echo "等待 ${wait}s 到下一分钟整点后接力"
+          if [ "$inwin" -eq 1 ]; then
+            wait=$((60 - 10#$S)); if [ "$wait" -lt 5 ]; then wait=$((wait + 60)); fi
+            echo "窗口内：等待 ${wait}s 到下一分钟整点后接力"
+          else
+            wait=$((300 - ((10#$M % 5) * 60 + 10#$S)))
+            echo "窗口外：保活模式，等待 ${wait}s 到下一个 5 分钟整点后接力"
+          fi
           sleep "$wait"
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
