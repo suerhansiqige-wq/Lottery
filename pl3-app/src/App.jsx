@@ -7,7 +7,7 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, FenJieYuDuanZuModule, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import GaoBeiPage from './components/GaoBeiPage.jsx'
@@ -1105,13 +1105,23 @@ function App({ forceView } = {}) {
             zqDuanText={duanZuBZTexts[nextIssue]}
           />
         </div>
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, alignItems: 'stretch' }}>
           <DuanZu119Module
             title="智取交集博众11-9"
             accent={{ bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' }}
             issue={nextIssue}
             zqDuanText={duanZuZQTexts[nextIssue]}
             bzDuanText={duanZuBZTexts[nextIssue]}
+          />
+          <FenJieYuDuanZuModule
+            title="分解与断组号码"
+            accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
+            issue={nextIssue}
+            zqText={decompTexts[nextIssue]}
+            bzText={bozhongTexts[nextIssue]}
+            zqDuanText={duanZuZQTexts[nextIssue]}
+            bzDuanText={duanZuBZTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
           />
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>

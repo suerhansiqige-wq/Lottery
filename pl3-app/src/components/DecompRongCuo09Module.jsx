@@ -379,6 +379,112 @@ export function DuanZu119Module({ title, accent, issue, zqDuanText, bzDuanText }
   );
 }
 
+function decompRongCuo6Numbers(text, pool) {
+  const r = computeRongCuo(parseDecompGroups(text || ''), pool || []);
+  return r && r.valid ? r.levels[5].numbers : null;
+}
+
+function duanZuRongCuo8Numbers(text) {
+  const dz = computeDuanZuRongCuo(parseDuanZuGroups(text || ''), null);
+  return dz && dz.valid ? dz.levels[7].numbers : null;
+}
+
+/**
+ * 复刻页「分解与断组号码」模块：号码 = 四枚「分解容错6 × 断组容错8 交集」模块
+ * （智取6智取断组8、智取6博众断组8、博众6智取断组8、博众6博众断组8）与「智取交集博众11-9」
+ * 模块的全部号码合并去重。点注数复制号码，点行展开或收起号码。
+ */
+export function FenJieYuDuanZuModule({ title, accent, issue, zqText, bzText, zqDuanText, bzDuanText, pool }) {
+  const [openRow, setOpenRow] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const zq6 = useMemo(() => decompRongCuo6Numbers(zqText, pool), [zqText, pool]);
+  const bz6 = useMemo(() => decompRongCuo6Numbers(bzText, pool), [bzText, pool]);
+  const zq8 = useMemo(() => duanZuRongCuo8Numbers(zqDuanText), [zqDuanText]);
+  const bz8 = useMemo(() => duanZuRongCuo8Numbers(bzDuanText), [bzDuanText]);
+  const zq119 = useMemo(() => duanZu119Numbers(zqDuanText), [zqDuanText]);
+  const bz119 = useMemo(() => duanZu119Numbers(bzDuanText), [bzDuanText]);
+
+  const numbers = useMemo(() => {
+    if (!zq6 || !bz6) return null;
+    if (!zq8 || !bz8 || !zq119 || !bz119) return 'noduan';
+    const inter = (a, b) => { const s = new Set(b); return a.filter(n => s.has(n)); };
+    const groups = [
+      inter(zq6, zq8), inter(zq6, bz8), inter(bz6, zq8), inter(bz6, bz8),
+      inter(zq119, bz119),
+    ];
+    const seen = new Set();
+    const out = [];
+    for (const list of groups) for (const n of list) if (!seen.has(n)) { seen.add(n); out.push(n); }
+    out.sort();
+    return out;
+  }, [zq6, bz6, zq8, bz8, zq119, bz119]);
+
+  const handleCopy = async () => {
+    await copyText((Array.isArray(numbers) ? numbers : []).join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: 4, alignItems: 'start' }}>
+        {numbers === null || numbers === 'noduan' ? (
+          <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>{numbers === null ? '该期无分解条件' : '该期无断组条件'}</div>
+        ) : (
+          <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
+            <div
+              onClick={() => setOpenRow(!openRow)}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>号码</span>
+              <span
+                onClick={(e) => { e.stopPropagation(); handleCopy(); }}
+                title="点击复制号码"
+                style={{
+                  fontSize: 12, fontWeight: 800, color: copied ? '#fff' : '#1b5e20',
+                  background: copied ? '#43a047' : '#e8f5e9',
+                  borderRadius: 8, padding: '0 8px', cursor: 'pointer', whiteSpace: 'nowrap',
+                }}
+              >
+                {numbers.length}注{copied ? ' ✓' : ''}
+              </span>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleCopy(); }}
+                style={{
+                  marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
+                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
+                  background: copied ? '#43a047' : '#e0e0e0',
+                  color: copied ? '#fff' : '#333',
+                }}
+              >
+                {copied ? '✓' : '复制'}
+              </button>
+            </div>
+            {openRow && (
+              <div style={{
+                fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
+                padding: 4, borderTop: `1px solid ${accent.border}`,
+                color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+              }}>
+                {numbers.join(' ') || '—'}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // 杀号模块近100期对错统计：取最近100个已开奖期逐期同口径验证，开奖号不在当期杀集记杀对，在杀集记误杀
 function killStat100(fullData, killOf) {
   const recs = (fullData || []).slice(-100);
