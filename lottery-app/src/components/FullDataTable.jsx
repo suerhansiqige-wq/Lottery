@@ -342,9 +342,9 @@ const SHOW_SHA_MOD_COLS = true;
 
 // 杀号模块列配置：口径与复刻页表下同名模块完全一致；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)
 const SHA_MOD_COLS = [
-  { key: 'shamoddz', rec: 'dz', th: '杀号-断组1-2', homeOnly: true, title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
-  { key: 'shamod65', rec: 'cha65', th: '杀号-容错6减容错5差集交集', thShort: '杀6-5', replicaHidden: true, title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
-  { key: 'shamod87', rec: 'cha87', th: '杀号-容错8减容错7差集交集', thShort: '杀8-7', replicaHidden: true, title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamoddz', rec: 'dz', th: '断1-2', homeOnly: true, title: '组号逻辑：智取断组容错1 加 容错2 号码合并去重；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod65', rec: 'cha65', th: '杀6-5', replicaHidden: true, title: '组号逻辑：智取容错6减容错5 与 博众容错6减容错5 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
+  { key: 'shamod87', rec: 'cha87', th: '杀8-7', replicaHidden: true, title: '组号逻辑：智取容错8减容错7 与 博众容错8减容错7 两差集取交集，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)' },
 ];
 
 // 直选高倍列开关：增强93.1%∩交集号码∩交集容错∩综合，剔除容错10+容错，再滤除断组杀号1-2与分解杀6-5/7-6/8-7/9-8当期号码
@@ -2241,7 +2241,7 @@ function FullDataTable({
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断1-2</th>}
                 {!forceShowAll && SHOW_MERGE_KILL_COL && <th title="容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => (
-                  <th key={col.key} title={col.title}>{forceShowAll && col.thShort ? col.thShort : col.th}</th>
+                  <th key={col.key} title={col.title}>{col.th}</th>
                 ))}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交的交集，加次筛中的智取、博众单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
