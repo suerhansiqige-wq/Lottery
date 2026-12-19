@@ -204,7 +204,7 @@ export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText, po
  * 五筛预留行组六形态）与 断组容错8（累计断组0至8，全部1000注组六形态）两组号码的交集。
  * 点注数复制交集号码，点行展开或收起号码。
  */
-export function JiaoJi6DuanZu5Module({ title, accent, issue, decompText, duanText, pool }) {
+export function JiaoJi6DuanZu8Module({ title, accent, issue, decompText, duanText, pool }) {
   const [openRow, setOpenRow] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -215,7 +215,7 @@ export function JiaoJi6DuanZu5Module({ title, accent, issue, decompText, duanTex
   const duanOk = !!(dz && dz.valid);
   const numbers = useMemo(() => {
     if (!decompOk || !duanOk) return null;
-    const s = new Set(dz.levels[4].numbers);
+    const s = new Set(dz.levels[7].numbers);
     return rc.levels[5].numbers.filter(n => s.has(n));
   }, [decompOk, duanOk, rc, dz]);
 
@@ -285,26 +285,26 @@ export function JiaoJi6DuanZu5Module({ title, accent, issue, decompText, duanTex
 }
 
 // 断组容错11 滤除 断组容错9 剩余号码：累计断组0至11 减 累计断组0至9 = 恰断10或11组
-function duanZu115Numbers(text) {
+function duanZu119Numbers(text) {
   const dz = computeDuanZuRongCuo(parseDuanZuGroups(text || ''), null);
   if (!dz.valid) return null;
   const nums = [];
-  for (let k = 6; k <= 11; k++) if (dz.buckets[k]) nums.push(...dz.buckets[k]);
+  for (let k = 10; k <= 11; k++) if (dz.buckets[k]) nums.push(...dz.buckets[k]);
   nums.sort();
   return nums;
 }
 
 /**
- * 复刻页「断组11-5」模块：号码 = 断组容错11 滤除 断组容错5 所剩余号码（恰断6至11组）；
+ * 复刻页「断组11-9」模块：号码 = 断组容错11 滤除 断组容错9 所剩余号码（恰断10或11组）；
  * 传入 bzDuanText 时取智取、博众两差集的交集。点注数复制号码，点行展开或收起号码。
  */
-export function DuanZu115Module({ title, accent, issue, zqDuanText, bzDuanText }) {
+export function DuanZu119Module({ title, accent, issue, zqDuanText, bzDuanText }) {
   const [openRow, setOpenRow] = useState(false);
   const [copied, setCopied] = useState(false);
   const isJiaoJi = bzDuanText !== undefined;
 
-  const zqSet = useMemo(() => duanZu115Numbers(zqDuanText), [zqDuanText]);
-  const bzSet = useMemo(() => (isJiaoJi ? duanZu115Numbers(bzDuanText) : null), [isJiaoJi, bzDuanText]);
+  const zqSet = useMemo(() => duanZu119Numbers(zqDuanText), [zqDuanText]);
+  const bzSet = useMemo(() => (isJiaoJi ? duanZu119Numbers(bzDuanText) : null), [isJiaoJi, bzDuanText]);
 
   const numbers = useMemo(() => {
     if (!zqSet) return null;
@@ -384,14 +384,14 @@ function decompRongCuo6Numbers(text, pool) {
   return r && r.valid ? r.levels[5].numbers : null;
 }
 
-function duanZuRongCuo5Numbers(text) {
+function duanZuRongCuo8Numbers(text) {
   const dz = computeDuanZuRongCuo(parseDuanZuGroups(text || ''), null);
-  return dz && dz.valid ? dz.levels[4].numbers : null;
+  return dz && dz.valid ? dz.levels[7].numbers : null;
 }
 
 /**
  * 复刻页「分解与断组号码」模块：号码 = 四枚「分解容错6 × 断组容错8 交集」模块
- * （智取6智取断组5、智取6博众断组5、博众6智取断组5、博众6博众断组5）与「智取交集博众11-5」
+ * （智取6智取断组8、智取6博众断组8、博众6智取断组8、博众6博众断组8）与「智取交集博众11-9」
  * 模块的全部号码合并去重。点注数复制号码，点行展开或收起号码。
  */
 export function FenJieYuDuanZuModule({ title, accent, issue, zqText, bzText, zqDuanText, bzDuanText, pool }) {
@@ -400,25 +400,25 @@ export function FenJieYuDuanZuModule({ title, accent, issue, zqText, bzText, zqD
 
   const zq6 = useMemo(() => decompRongCuo6Numbers(zqText, pool), [zqText, pool]);
   const bz6 = useMemo(() => decompRongCuo6Numbers(bzText, pool), [bzText, pool]);
-  const zq5 = useMemo(() => duanZuRongCuo5Numbers(zqDuanText), [zqDuanText]);
-  const bz5 = useMemo(() => duanZuRongCuo5Numbers(bzDuanText), [bzDuanText]);
-  const zq115 = useMemo(() => duanZu115Numbers(zqDuanText), [zqDuanText]);
-  const bz115 = useMemo(() => duanZu115Numbers(bzDuanText), [bzDuanText]);
+  const zq8 = useMemo(() => duanZuRongCuo8Numbers(zqDuanText), [zqDuanText]);
+  const bz8 = useMemo(() => duanZuRongCuo8Numbers(bzDuanText), [bzDuanText]);
+  const zq119 = useMemo(() => duanZu119Numbers(zqDuanText), [zqDuanText]);
+  const bz119 = useMemo(() => duanZu119Numbers(bzDuanText), [bzDuanText]);
 
   const numbers = useMemo(() => {
     if (!zq6 || !bz6) return null;
-    if (!zq5 || !bz5 || !zq115 || !bz115) return 'noduan';
+    if (!zq8 || !bz8 || !zq119 || !bz119) return 'noduan';
     const inter = (a, b) => { const s = new Set(b); return a.filter(n => s.has(n)); };
     const groups = [
-      inter(zq6, zq5), inter(zq6, bz5), inter(bz6, zq5), inter(bz6, bz5),
-      inter(zq115, bz115),
+      inter(zq6, zq8), inter(zq6, bz8), inter(bz6, zq8), inter(bz6, bz8),
+      inter(zq119, bz119),
     ];
     const seen = new Set();
     const out = [];
     for (const list of groups) for (const n of list) if (!seen.has(n)) { seen.add(n); out.push(n); }
     out.sort();
     return out;
-  }, [zq6, bz6, zq5, bz5, zq115, bz115]);
+  }, [zq6, bz6, zq8, bz8, zq119, bz119]);
 
   const handleCopy = async () => {
     await copyText((Array.isArray(numbers) ? numbers : []).join(' '));
