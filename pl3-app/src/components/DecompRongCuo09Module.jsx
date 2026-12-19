@@ -284,6 +284,101 @@ export function JiaoJi6DuanZu8Module({ title, accent, issue, decompText, duanTex
   );
 }
 
+// 断组容错11 滤除 断组容错9 剩余号码：累计断组0至11 减 累计断组0至9 = 恰断10或11组
+function duanZu119Numbers(text) {
+  const dz = computeDuanZuRongCuo(parseDuanZuGroups(text || ''), null);
+  if (!dz.valid) return null;
+  const nums = [];
+  for (let k = 10; k <= 11; k++) if (dz.buckets[k]) nums.push(...dz.buckets[k]);
+  nums.sort();
+  return nums;
+}
+
+/**
+ * 复刻页「断组11-9」模块：号码 = 断组容错11 滤除 断组容错9 所剩余号码（恰断10或11组）；
+ * 传入 bzDuanText 时取智取、博众两差集的交集。点注数复制号码，点行展开或收起号码。
+ */
+export function DuanZu119Module({ title, accent, issue, zqDuanText, bzDuanText }) {
+  const [openRow, setOpenRow] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const isJiaoJi = bzDuanText !== undefined;
+
+  const zqSet = useMemo(() => duanZu119Numbers(zqDuanText), [zqDuanText]);
+  const bzSet = useMemo(() => (isJiaoJi ? duanZu119Numbers(bzDuanText) : null), [isJiaoJi, bzDuanText]);
+
+  const numbers = useMemo(() => {
+    if (!zqSet) return null;
+    if (!isJiaoJi) return zqSet;
+    if (!bzSet) return null;
+    const s = new Set(bzSet);
+    return zqSet.filter(n => s.has(n));
+  }, [isJiaoJi, zqSet, bzSet]);
+
+  const handleCopy = async () => {
+    await copyText((numbers || []).join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{
+        padding: '6px 10px', background: accent.head, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
+          {issue ? `${issue} 期` : '—'}
+        </span>
+      </div>
+      <div style={{ padding: 8, display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: 4, alignItems: 'start' }}>
+        {numbers === null ? (
+          <div style={{ fontSize: 12, color: '#999', padding: 8, gridColumn: '1 / -1' }}>该期无断组条件</div>
+        ) : (
+          <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', overflow: 'hidden' }}>
+            <div
+              onClick={() => setOpenRow(!openRow)}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>{isJiaoJi ? '交集' : '号码'}</span>
+              <span
+                onClick={(e) => { e.stopPropagation(); handleCopy(); }}
+                title={isJiaoJi ? '点击复制交集号码' : '点击复制号码'}
+                style={{
+                  fontSize: 12, fontWeight: 800, color: copied ? '#fff' : '#1b5e20',
+                  background: copied ? '#43a047' : '#e8f5e9',
+                  borderRadius: 8, padding: '0 8px', cursor: 'pointer', whiteSpace: 'nowrap',
+                }}
+              >
+                {numbers.length}注{copied ? ' ✓' : ''}
+              </span>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleCopy(); }}
+                style={{
+                  marginLeft: 'auto', fontSize: 10, fontWeight: 700, padding: '0 8px', lineHeight: '16px',
+                  cursor: 'pointer', border: 'none', borderRadius: 4, whiteSpace: 'nowrap',
+                  background: copied ? '#43a047' : '#e0e0e0',
+                  color: copied ? '#fff' : '#333',
+                }}
+              >
+                {copied ? '✓' : '复制'}
+              </button>
+            </div>
+            {openRow && (
+              <div style={{
+                fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
+                padding: 4, borderTop: `1px solid ${accent.border}`,
+                color: accent.head, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+              }}>
+                {numbers.join(' ') || '—'}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // 杀号模块近100期对错统计：取最近100个已开奖期逐期同口径验证，开奖号不在当期杀集记杀对，在杀集记误杀
 function killStat100(fullData, killOf) {
   const recs = (fullData || []).slice(-100);

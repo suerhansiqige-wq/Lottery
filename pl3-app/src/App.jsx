@@ -7,7 +7,7 @@ import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import GaoBeiPage from './components/GaoBeiPage.jsx'
@@ -1088,6 +1088,30 @@ function App({ forceView } = {}) {
             decompText={bozhongTexts[nextIssue]}
             duanText={duanZuBZTexts[nextIssue]}
             pool={reservedPools.wushaiZu6}
+          />
+        </div>
+        {/* 断组容错11滤除容错9差集模块两枚 + 两差集交集模块一枚 */}
+        <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, alignItems: 'stretch' }}>
+          <DuanZu119Module
+            title="智取断组11-9"
+            accent={{ bg: '#ede7f6', border: '#5e35b1', head: '#4527a0' }}
+            issue={nextIssue}
+            zqDuanText={duanZuZQTexts[nextIssue]}
+          />
+          <DuanZu119Module
+            title="博众断组11-9"
+            accent={{ bg: '#e1f5fe', border: '#039be5', head: '#01579b' }}
+            issue={nextIssue}
+            zqDuanText={duanZuBZTexts[nextIssue]}
+          />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <DuanZu119Module
+            title="智取交集博众11-9"
+            accent={{ bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' }}
+            issue={nextIssue}
+            zqDuanText={duanZuZQTexts[nextIssue]}
+            bzDuanText={duanZuBZTexts[nextIssue]}
           />
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>
