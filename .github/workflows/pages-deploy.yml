@@ -76,3 +76,24 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # 瞬时故障自动重试：GitHub 工件/Pages 服务偶发"找不到工件"或元数据获取失败，官方建议稍后重跑；
+      # 共 3 次尝试（间隔 30 秒、60 秒），全部失败才让作业判红
+      - name: Wait before deploy retry 2
+        if: ${{ steps.deployment.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry 2)
+        id: deployment2
+        if: ${{ steps.deployment.outcome == 'failure' }}
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before deploy retry 3
+        if: ${{ steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure' }}
+        run: sleep 60
+
+      - name: Deploy to GitHub Pages (retry 3)
+        if: ${{ steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure' }}
+        uses: actions/deploy-pages@v4
