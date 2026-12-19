@@ -357,7 +357,7 @@ function App({ forceView } = {}) {
   }, []);
 
   // 首页我的号码交集模块：交集号码与综合列预留行池
-  const [reservedPools, setReservedPools] = useState({ jiaoji: [], zonghe: [] });
+  const [reservedPools, setReservedPools] = useState({ jiaoji: [], zonghe: [], wushaiZu6: [] });
   const handleReservedPoolsChange = useCallback((pools) => {
     setReservedPools(pools);
   }, []);
@@ -1035,12 +1035,14 @@ function App({ forceView } = {}) {
             accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
             issue={nextIssue}
             text={decompTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
           />
           <DecompRongCuo09Module
             title="博众分解容错0-9"
             accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
             issue={nextIssue}
             text={bozhongTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
           />
         </div>
         <div style={{ marginTop: 12 }}>
@@ -1050,6 +1052,7 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             zqText={decompTexts[nextIssue]}
             bzText={bozhongTexts[nextIssue]}
+            pool={reservedPools.wushaiZu6}
           />
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>

@@ -1484,13 +1484,6 @@ function FullDataTable({
     return result.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailRongCuo1JiaoJi]);
 
-  // 通知父组件预留行池变化
-  useEffect(() => {
-    if (onReservedPoolsChange) {
-      onReservedPoolsChange(tailReservedPools);
-    }
-  }, [tailReservedPools, onReservedPoolsChange]);
-
   const renderAddSubProCell = (issue, index) => {
     if (!SHOW_ADDSUB_PRO_COL) return null;
     const rec = addSubIndexPro.get(issue);
@@ -1664,6 +1657,21 @@ function FullDataTable({
     if (!a || !b) return [];
     return [...a].filter(n => b.has(n)).sort();
   };
+
+  // 五筛预留行的组六形态号码：复刻页分解容错0-9三模块的基础候选池
+  // 必须在 getDuanZuSha12Numbers 与 getFenJieChaNumbers 定义之后计算，否则五筛链在渲染期触发未初始化引用
+  const tailWushaiZu6 = useMemo(
+    () => computeWuShaiNumbers(appNextIssue).filter(n => new Set(n.split('')).size === 3),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [appNextIssue, poolData, fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]
+  );
+
+  // 通知父组件预留行池变化
+  useEffect(() => {
+    if (onReservedPoolsChange) {
+      onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6 });
+    }
+  }, [tailReservedPools, tailWushaiZu6, onReservedPoolsChange]);
 
   // 复刻页合并杀号列：候选池改用初筛列当期号码，在初筛池上重算双方容错桶取杀号；✓=杀对，✗=误杀
   const mergeKillFuKeIndex = useMemo(() => {

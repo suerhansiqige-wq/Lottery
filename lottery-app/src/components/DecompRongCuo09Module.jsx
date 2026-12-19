@@ -2,19 +2,6 @@ import { useMemo, useState } from 'react';
 import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
 import { parseDuanZuGroups, computeDuanZuRongCuo } from '../utils/duanZuRongCuo.js';
 
-// 候选池：1000 注中三位互不相同的组六号码（组三与豹子不参与分解容错）
-const ZU6_ALL = (() => {
-  const arr = [];
-  for (let a = 0; a < 10; a++) {
-    for (let b = 0; b < 10; b++) {
-      for (let c = 0; c < 10; c++) {
-        if (a !== b && b !== c && a !== c) arr.push('' + a + b + c);
-      }
-    }
-  }
-  return arr;
-})();
-
 async function copyText(text) {
   if (!text) return;
   try {
@@ -51,15 +38,15 @@ const copyBtnStyle = (done) => ({
 });
 
 /**
- * 复刻页分解容错0-9模块：候选池固定为 720 注组六（组三与豹子不参与），
+ * 复刻页分解容错0-9模块：候选池=五筛列预留行的组六形态号码（父组件经 pool 传入），
  * 容错0 = 无容错（错0组），容错1~9 为累计口径（错1至错k），与首页分解面板同口径。
  * 点注数复制该档号码，点档位行展开或收起号码。
  */
-export default function DecompRongCuo09Module({ title, accent, issue, text }) {
+export default function DecompRongCuo09Module({ title, accent, issue, text, pool }) {
   const [openLevel, setOpenLevel] = useState(null);
   const [copiedLevel, setCopiedLevel] = useState(null);
 
-  const result = useMemo(() => computeRongCuo(parseDecompGroups(text || ''), ZU6_ALL), [text]);
+  const result = useMemo(() => computeRongCuo(parseDecompGroups(text || ''), pool || []), [text, pool]);
 
   const rows = useMemo(() => {
     if (!result || !result.valid) return [];
@@ -148,15 +135,15 @@ export default function DecompRongCuo09Module({ title, accent, issue, text }) {
 
 /**
  * 复刻页智取博众同档容错交集模块：容错k交集 = 智取容错k 与 博众容错k 号码的交集
- * （容错0 = 无容错，容错1~9 累计口径，与上方两模块同口径同候选池）。
+ * （容错0 = 无容错，容错1~9 累计口径，与上方两模块同口径同候选池：五筛预留行组六形态）。
  * 布局每排5档共2排；点注数复制该档交集号码，点档位行展开或收起号码。
  */
-export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText }) {
+export function RongCuoJiaoJi09Module({ title, accent, issue, zqText, bzText, pool }) {
   const [openLevel, setOpenLevel] = useState(null);
   const [copiedLevel, setCopiedLevel] = useState(null);
 
-  const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), ZU6_ALL), [zqText]);
-  const bzResult = useMemo(() => computeRongCuo(parseDecompGroups(bzText || ''), ZU6_ALL), [bzText]);
+  const zqResult = useMemo(() => computeRongCuo(parseDecompGroups(zqText || ''), pool || []), [zqText, pool]);
+  const bzResult = useMemo(() => computeRongCuo(parseDecompGroups(bzText || ''), pool || []), [bzText, pool]);
 
   const rows = useMemo(() => {
     if (!zqResult || !zqResult.valid || !bzResult || !bzResult.valid) return [];
