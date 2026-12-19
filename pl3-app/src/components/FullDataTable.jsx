@@ -703,7 +703,7 @@ function FullDataTable({
   const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
   const SHOW_YILOU2300_COL = SHOW_YILOU2300_COL_BASE || !forceShowAll;
   const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
-  // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=（容错9交 与 分解与断组号码 的交集）加五筛列组三号码
+  // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码
   const SHOW_LIUSHAI_COL = forceShowAll;
   // 列显示规则（2026-12-19 用户要求）：正页把此前隐藏的列全部显示；复刻页保持原口径仍隐藏
   const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE || !forceShowAll;
@@ -1055,8 +1055,9 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的六筛列候选池：（容错9交小模块号码 与 分解与断组号码模块号码 的交集）加上五筛列组三号码；
-  // 容错9交 = 智取容错9 与 博众容错9 交集（候选池=当期五筛组六），分解与断组号码 = 四枚容错6乘断组8交集与智取交集博众11-9 五源并集
+  // 计算任意期号的六筛列候选池：容错9交小模块号码，加上（智取容错0 并 博众容错0 与 分解与断组号码模块号码 的交集），
+  // 再加上五筛列组三号码与豹子号码；容错9交 = 智取容错9 与 博众容错9 交集（候选池=当期五筛组六），
+  // 分解与断组号码 = 四枚容错6乘断组8交集与智取交集博众11-9 五源并集
   const computeLiuShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.liushai, issue, () => {
@@ -1081,8 +1082,9 @@ function FullDataTable({
       const seen = new Set();
       const fjyd = [];
       for (const list of sources) for (const n of list) if (!seen.has(n)) { seen.add(n); fjyd.push(n); }
-      const core = inter(j9, fjyd);
-      return [...new Set([...core, ...zu3])].sort();
+      const zeroUnion = [...new Set([...(zq6.valid ? zq6.none.numbers : []), ...(bz6.valid ? bz6.none.numbers : [])])];
+      const part2 = inter(zeroUnion, fjyd);
+      return [...new Set([...j9, ...part2, ...zu3, ...BAOZI_ALL])].sort();
     });
   };
 
@@ -1915,7 +1917,7 @@ function FullDataTable({
     );
   };
 
-  // 六筛列：（容错9交 与 分解与断组号码 的交集）加五筛组三号码，验证开奖号是否在池内
+  // 六筛列：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛组三 加豹子号码，验证开奖号是否在池内
   const renderLiuShaiCell = (issue) => {
     const filtered = computeLiuShaiNumbers(issue);
 
@@ -2187,7 +2189,7 @@ function FullDataTable({
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
-                {SHOW_LIUSHAI_COL && <th title="（容错9交 与 分解与断组号码 的交集）加五筛列组三号码；✓=在池内，✗=不在池内">六筛</th>}
+                {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
@@ -2310,7 +2312,7 @@ function FullDataTable({
                   {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && renderMergeKillCell(item.issue, true)}
                   {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
-                  {/* 六筛：（容错9交 与 分解与断组号码 的交集）加五筛组三，✓=在池内，✗=不在池内 */}
+                  {/* 六筛：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛组三加豹子，✓=在池内，✗=不在池内 */}
                   {SHOW_LIUSHAI_COL && renderLiuShaiCell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
