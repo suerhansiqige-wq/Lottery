@@ -618,6 +618,83 @@ export function ShaHaoDuanZu12Module({ title, logic, accent, zqDuanText, fullDat
   );
 }
 
+// 断组9-8号码：智取断组恰断9桶 与 博众断组恰断9桶 合并去重（断组容错9滤除断组容错8 = 恰断9组桶）
+function duanZu98Numbers(zqText, bzText) {
+  const out = new Set();
+  for (const text of [zqText, bzText]) {
+    const groups = parseDuanZuGroups(text || '');
+    if (groups.length === 0) continue;
+    const result = computeDuanZuRongCuo(groups, null);
+    const buckets = (result && result.buckets) || {};
+    (buckets[9] || []).forEach(n => out.add(n));
+  }
+  return [...out].sort();
+}
+
+/**
+ * 复刻页断组9-8模块：号码 =（智取断组容错9 滤除 智取断组容错8）加（博众断组容错9 滤除 博众断组容错8）合并去重，
+ * 取未开奖期（下期）断组条件，号码一排显示；模块内附近100期对错百分比行。
+ */
+export function DuanZu98Module({ title, logic, accent, zqDuanText, bzDuanText, fullData, duanZuZQTexts, duanZuBZTexts }) {
+  const [copied, setCopied] = useState(false);
+
+  const numbers = useMemo(() => duanZu98Numbers(zqDuanText, bzDuanText), [zqDuanText, bzDuanText]);
+
+  const stat = useMemo(() => killStat100(fullData, (rec) => {
+    const list = duanZu98Numbers((duanZuZQTexts && duanZuZQTexts[rec.issue]) || '', (duanZuBZTexts && duanZuBZTexts[rec.issue]) || '');
+    return list.length > 0 ? list : null;
+  }), [fullData, duanZuZQTexts, duanZuBZTexts]);
+
+  const handleCopy = async () => {
+    await copyText(numbers.join(' '));
+    setCopied(true);
+  };
+
+  return (
+    <div style={{ border: `2px solid ${accent.border}`, overflow: 'hidden', ...shellStyle(accent.border, accent.bg) }}>
+      <div style={{
+        padding: '6px 10px', background: headBg(accent.head), boxShadow: HEAD_BOX_SHADOW, color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 800, textShadow: HEAD_TEXT_SHADOW }}>{title}</span>
+          <span style={{
+            fontSize: 12, fontWeight: 800, color: accent.head,
+            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.9)',
+          }}>
+            {numbers.length} 注
+          </span>
+        </div>
+        {logic ? (
+          <span style={{ fontSize: 15, fontWeight: 800, opacity: 0.95, textShadow: HEAD_TEXT_SHADOW }}>{logic}</span>
+        ) : null}
+      </div>
+      {renderStat100Bar(stat, accent)}
+      <div style={{ padding: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{
+          flex: 1, minWidth: 0, fontSize: 11, fontFamily: 'Consolas,monospace', lineHeight: '16px',
+          padding: 4, border: `1px solid ${accent.border}88`, borderRadius: 4,
+          background: '#fff', color: accent.head, whiteSpace: 'nowrap', overflowX: 'auto',
+          boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.08)',
+        }}>
+          {numbers.join(' ') || '—'}
+        </div>
+        <button
+          onClick={handleCopy}
+          style={{
+            fontSize: 12, fontWeight: 700, padding: '2px 12px', lineHeight: '18px', whiteSpace: 'nowrap',
+            cursor: 'pointer', borderRadius: 4,
+            ...copyBtnStyle(copied),
+          }}
+        >
+          {copied ? '✓' : '复制'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * 复刻页杀号-容错差集交集模块：杀号 = （智取容错high 减 智取容错low）与（博众容错high 减 博众容错low）两差集的交集
  * （与研究页容错减容错差集交集杀号验证同口径：1000 注口径、组六与组三均参与），取最新未开奖期，号码一排显示；
