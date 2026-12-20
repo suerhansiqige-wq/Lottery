@@ -7812,7 +7812,8 @@ const COMPACT_DATA = `04001,1,9,2
 26336,8,2,0
 26337,1,4,8
 26338,8,6,4
-26339,9,6,5`;
+26339,9,6,5
+26340,8,5,7`;
 
 // 解析紧凑数据为对象数组并直接导出
 export const lotteryData = COMPACT_DATA.split('\n').map(line => {
