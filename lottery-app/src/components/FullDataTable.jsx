@@ -499,8 +499,8 @@ export const expandZuxuanToZhixuan = (tokens) => {
 
 const BAOZI_NUMS = ['000','111','222','333','444','555','666','777','888','999'];
 
-// 循环胆列：5数字组合252种（模块级一次构建），周期窗口30期
-const XHD_WINDOW = 30;
+// 循环胆列：5数字组合252种（模块级一次构建），周期窗口12期（全历史零空白的最长窗口）
+const XHD_WINDOW = 12;
 const XHD_COMBOS = (() => {
   const out = [];
   for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) for (let c = b + 1; c < 10; c++) for (let d = c + 1; d < 10; d++) for (let e = d + 1; e < 10; e++)
@@ -731,7 +731,7 @@ function FullDataTable({
   const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
   // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码
   const SHOW_LIUSHAI_COL = forceShowAll;
-  // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=该期之前30期开奖号为一个周期扫出的5数字组（期期至少中1个、组内无死数字、多组取命中频率最高），预留行随同步自动推下期组
+  // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=该期之前12期开奖号为一个周期扫出的5数字组（期期至少中1个、组内无死数字、多组取命中频率最高），预留行随同步自动推下期组
   const SHOW_XUNHUANDAN_COL = forceShowAll;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   // 杀号模块列视图过滤：断组1-2列仅首页显示（用户要求复刻页删除），两差集交集列双视图显示
@@ -1111,8 +1111,8 @@ function FullDataTable({
     });
   };
 
-  // 循环胆列：该期之前30期开奖号为一个周期，扫5数字胆码组（每期开奖号至少含组中1个数字、组内每个数字周期内都开过、
-  // 多组满足时取累计命中频率最高的一组）；不足30期返回null
+  // 循环胆列：该期之前12期开奖号为一个周期，扫5数字胆码组（每期开奖号至少含组中1个数字、组内每个数字周期内都开过、
+  // 多组满足时取累计命中频率最高的一组）；不足12期返回null
   const computeXunHuanDanGroup = (issue) => {
     if (!issue) return null;
     return cached(chainCache.xhd, issue, () => {
@@ -2026,7 +2026,7 @@ function FullDataTable({
     );
   };
 
-  // 循环胆列：显示该期30期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含，点击复制胆码组；
+  // 循环胆列：显示该期12期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含，点击复制胆码组；
   // 开奖号全部数字都在胆码组内（组三按去重后两数字算，如组14789遇开奖144）时★特殊标注
   const renderXunHuanDanCell = (issue) => {
     const g = computeXunHuanDanGroup(issue);
@@ -2306,7 +2306,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
-                {SHOW_XUNHUANDAN_COL && <th title="该期之前30期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字，✗=不含；★=开奖号全部数字都在组内（组三按去重后两数字算）；点击复制胆码组">循环胆</th>}
+                {SHOW_XUNHUANDAN_COL && <th title="该期之前12期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字，✗=不含；★=开奖号全部数字都在组内（组三按去重后两数字算）；点击复制胆码组">循环胆</th>}
                 {/* 智取分解 / 博众分解 两列 */}
                 {DECOMP_COLS.map(c => (
                   <th key={'dcTh_' + c.kind} title={c.title}
@@ -2434,7 +2434,7 @@ function FullDataTable({
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
                   {/* 六筛：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛组三加豹子，✓=在池内，✗=不在池内 */}
                   {SHOW_LIUSHAI_COL && renderLiuShaiCell(item.issue)}
-                  {/* 循环胆：该期前30期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含 */}
+                  {/* 循环胆：该期前12期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含 */}
                   {SHOW_XUNHUANDAN_COL && renderXunHuanDanCell(item.issue)}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
@@ -2685,7 +2685,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 循环胆 - 预留行：下期胆码组（截至最新已开奖期的30期周期），每次同步新开奖号后自动更新 */}
+                  {/* 循环胆 - 预留行：下期胆码组（截至最新已开奖期的12期周期），每次同步新开奖号后自动更新 */}
                   {SHOW_XUNHUANDAN_COL && (() => {
                     const g = computeXunHuanDanGroup(appNextIssue);
                     return (
