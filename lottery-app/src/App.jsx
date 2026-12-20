@@ -9,7 +9,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
-import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, FenJieYuDuanZuModule, DuanZu98Module, ShaHaoDuanZu12Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
+import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, FenJieYuDuanZuModule, ShaHaoDuanZu12Module, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import GaoBeiPage from './components/GaoBeiPage.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
@@ -1293,18 +1293,6 @@ function App() {
             zqDuanText={duanZuZQTexts[nextIssue]}
             bzDuanText={duanZuBZTexts[nextIssue]}
             pool={reservedPools.wushaiZu6}
-          />
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <DuanZu98Module
-            title="断组9-8"
-            logic="智取断组9滤除智取断组8 加 博众断组9滤除博众断组8 合并去重"
-            accent={{ bg: '#ffebee', border: '#c62828', head: '#c62828' }}
-            zqDuanText={duanZuZQTexts[nextIssue]}
-            bzDuanText={duanZuBZTexts[nextIssue]}
-            fullData={baseData}
-            duanZuZQTexts={duanZuZQTexts}
-            duanZuBZTexts={duanZuBZTexts}
           />
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>
