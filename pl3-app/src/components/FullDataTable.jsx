@@ -489,7 +489,7 @@ export const expandZuxuanToZhixuan = (tokens) => {
 
 const BAOZI_NUMS = ['000','111','222','333','444','555','666','777','888','999'];
 
-// 循环胆列：5数字组合252种（模块级一次构建），周期窗口12期（全历史零空白的最长窗口）
+// 循环胆列：5数字组合252种（模块级一次构建），周期窗口12期含本期（全历史零空白零红行的最长窗口）
 const XHD_WINDOW = 12;
 const XHD_COMBOS = (() => {
   const out = [];
@@ -714,7 +714,7 @@ function FullDataTable({
   const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
   // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码
   const SHOW_LIUSHAI_COL = forceShowAll;
-  // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=该期之前12期开奖号为一个周期扫出的5数字组（期期至少中1个、组内无死数字、多组取命中频率最高），预留行随同步自动推下期组
+  // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=含该期在内12期开奖号为一个周期扫出的5数字组（本期开奖号参与扫描故过去行必命中），预留行随同步自动推下期组
   const SHOW_XUNHUANDAN_COL = forceShowAll;
   // 列显示规则（2026-12-19 用户要求）：正页把此前隐藏的列全部显示；复刻页保持原口径仍隐藏
   const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE || !forceShowAll;
@@ -1099,15 +1099,18 @@ function FullDataTable({
     });
   };
 
-  // 循环胆列：该期之前12期开奖号为一个周期，扫5数字胆码组（每期开奖号至少含组中1个数字、组内每个数字周期内都开过、
-  // 多组满足时取累计命中频率最高的一组）；不足12期返回null
+  // 循环胆列：以含该期在内12期开奖号为一个周期，扫5数字胆码组（每期开奖号至少含组中1个数字、组内每个数字周期内都开过、
+  // 多组满足时取累计命中频率最高的一组）；预留行用不含下期的最近12期；不足12期返回null
   const computeXunHuanDanGroup = (issue) => {
     if (!issue) return null;
     return cached(chainCache.xhd, issue, () => {
       let idx = issueIndexMap.get(issue);
-      if (idx === undefined && issue === appNextIssue) idx = poolData.length;
-      if (idx === undefined || idx < XHD_WINDOW) return null;
-      const win = poolData.slice(idx - XHD_WINDOW, idx)
+      const isNext = idx === undefined && issue === appNextIssue;
+      if (isNext) idx = poolData.length;
+      if (idx === undefined) return null;
+      const start = isNext ? idx - XHD_WINDOW : idx - XHD_WINDOW + 1;
+      if (start < 0) return null;
+      const win = poolData.slice(start, isNext ? idx : idx + 1)
         .map(r => [Number(r.d1), Number(r.d2), Number(r.d3)]);
       let used = 0;
       for (const ds of win) for (const d of ds) used |= 1 << d;
@@ -1976,7 +1979,7 @@ function FullDataTable({
     );
   };
 
-  // 循环胆列：显示该期12期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含，点击复制胆码组；
+  // 循环胆列：显示含该期在内12期周期扫出的5数字胆码组，✓=开奖号含组中数字（含本期故过去行必✓），点击复制胆码组；
   // 开奖号全部数字都在胆码组内（组三按去重后两数字算，如组14789遇开奖144）时★特殊标注
   const renderXunHuanDanCell = (issue) => {
     const g = computeXunHuanDanGroup(issue);
@@ -2246,7 +2249,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
-                {SHOW_XUNHUANDAN_COL && <th title="该期之前12期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字，✗=不含；★=开奖号全部数字都在组内（组三按去重后两数字算）；点击复制胆码组">循环胆</th>}
+                {SHOW_XUNHUANDAN_COL && <th title="含该期在内12期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高；本期开奖号参与扫描故过去行必命中）；✓=开奖号含组中数字；★=开奖号全部数字都在组内（组三按去重后两数字算）；预留行=不含下期的最近12期；点击复制胆码组">循环胆</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
@@ -2371,7 +2374,7 @@ function FullDataTable({
                   {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
                   {/* 六筛：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛组三加豹子，✓=在池内，✗=不在池内 */}
                   {SHOW_LIUSHAI_COL && renderLiuShaiCell(item.issue)}
-                  {/* 循环胆：该期前12期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含 */}
+                  {/* 循环胆：含该期在内12期周期扫出的5数字胆码组，✓=开奖号含组中数字 */}
                   {SHOW_XUNHUANDAN_COL && renderXunHuanDanCell(item.issue)}
                   {/* 综合：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列 */}
                   {/* 断组杀号1-2：杀掉智取断组容错1到2的号码，✓=杀对，✗=误杀 */}
@@ -2577,7 +2580,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 循环胆 - 预留行：下期胆码组（截至最新已开奖期的12期周期），每次同步新开奖号后自动更新 */}
+                  {/* 循环胆 - 预留行：下期胆码组（不含下期的最近12期周期），每次同步新开奖号后自动更新 */}
                   {SHOW_XUNHUANDAN_COL && (() => {
                     const g = computeXunHuanDanGroup(appNextIssue);
                     return (
