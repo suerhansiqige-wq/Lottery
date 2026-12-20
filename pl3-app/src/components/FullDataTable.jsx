@@ -1976,16 +1976,18 @@ function FullDataTable({
     );
   };
 
-  // 循环胆列：显示该期30期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含，点击复制胆码组
+  // 循环胆列：显示该期30期周期扫出的5数字胆码组，✓=开奖号含组中数字，✗=不含，点击复制胆码组；
+  // 开奖号全部数字都在胆码组内（组三按去重后两数字算，如组14789遇开奖144）时★特殊标注
   const renderXunHuanDanCell = (issue) => {
     const g = computeXunHuanDanGroup(issue);
     if (!g) return <td key="xhd" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
     const item = displayData.find(d => d.issue === issue);
     const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
     const hit = drawNum ? g.digits.some(dg => drawNum.includes(String(dg))) : null;
+    const full = drawNum ? [...new Set(drawNum.split(''))].every(dg => g.digits.includes(Number(dg))) : false;
     return (
-      <td key="xhd" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
-        {<ClickableCount label={g.digits.join(' ')} numbers={g.digits} hit={hit} />}
+      <td key="xhd" style={{ padding: '2px 4px', background: full ? '#ffecb3' : (hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5')) }}>
+        {<ClickableCount label={g.digits.join(' ') + (full ? ' ★' : '')} numbers={g.digits} hit={hit} />}
       </td>
     );
   };
@@ -2244,7 +2246,7 @@ function FullDataTable({
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
-                {SHOW_XUNHUANDAN_COL && <th title="该期之前30期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字，✗=不含；点击复制胆码组">循环胆</th>}
+                {SHOW_XUNHUANDAN_COL && <th title="该期之前30期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字，✗=不含；★=开奖号全部数字都在组内（组三按去重后两数字算）；点击复制胆码组">循环胆</th>}
                 {SHOW_DUANZU_SHA12_COL && <th title="杀掉智取断组容错1到2的号码（约32注）；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">断组杀号1-2</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
                   <th key={col.key} title={`（智取容错${col.high}−智取容错${col.low}）∩（博众容错${col.high}−博众容错${col.low}）=当期杀号，组六组三均参与；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)`}>{col.th}</th>
