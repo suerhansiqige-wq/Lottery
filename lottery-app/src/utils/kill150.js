@@ -1,9 +1,8 @@
-// 杀150注：主套=二阶差百十按近100期冷序补至120注再组三优先置换80；主套错1期插上期数字池百十补至50注（同置换），中2期回主套
-// 福彩3D回测8335期89.54%（连错3，均105.7注，均组三102.8注）；✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
+// 杀150注：主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套
+// 福彩3D回测8311期87.50%（连错3，双错50，均128.1注，范围60~150）；✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
 
-export const KILL_COUNT = 120;
-const INSERT_COUNT = 50;
-const KILL_SWAP = 80; // 组三优先置换数：杀集内最热组六换未入集最冷组三，注数不变
+export const KILL_COUNT = 150;
+const INSERT_COUNT = 60;
 const START = 451; // 热身期数，与回测一致
 const MISS_SWITCH = 1;
 const HIT_RETURN = 2;
@@ -50,26 +49,6 @@ function toN(m, ord, target) {
   return out;
 }
 
-// 形态：0组六 1组三 2豹子
-const formOf = (n) => { const a = (n / 100) | 0, b = ((n / 10) | 0) % 10, c = n % 10; const s = new Set([a, b, c]); return s.size === 3 ? 0 : (s.size === 2 ? 1 : 2); };
-
-// 组三优先置换：杀集内最热组六换未入集最冷组三，注数不变（杀组三更多、准确率不变）
-function reshapeSwap(m, ord, swap) {
-  if (swap <= 0) return m;
-  const out = new Uint8Array(m);
-  const coldZu = ord.filter((n) => formOf(n) === 1);
-  let zi = 0, left = swap;
-  for (let k = ord.length - 1; k >= 0 && left > 0; k--) {
-    const n = ord[k];
-    if (out[n] && formOf(n) === 0) {
-      while (zi < coldZu.length && out[coldZu[zi]]) zi++;
-      if (zi >= coldZu.length) break;
-      out[n] = 0; out[coldZu[zi]] = 1; zi++; left--;
-    }
-  }
-  return out;
-}
-
 function buildAll(data) {
   const N = data.length;
   const index = new Map();
@@ -87,8 +66,7 @@ function buildAll(data) {
     for (let n = 0; n < 1000; n++) score[n] = cnt[0][(n / 100) | 0] + cnt[1][((n / 10) | 0) % 10] + cnt[2][n % 10];
     const ord = Array.from({ length: 1000 }, (_, n) => n);
     ord.sort((a, b) => score[a] - score[b] || a - b);
-    const mask0 = useB ? toN(poolBTMask(data[i - 1]), ord, INSERT_COUNT) : toN(sdBTMask(data[i - 1]), ord, KILL_COUNT);
-    const mask = reshapeSwap(mask0, ord, KILL_SWAP);
+    const mask = useB ? toN(poolBTMask(data[i - 1]), ord, INSERT_COUNT) : toN(sdBTMask(data[i - 1]), ord, KILL_COUNT);
     if (i === N) return { index, tail: killMaskToNumbers(mask) };
     const missed = mask[numKey(data[i])] === 1;
     index.set(data[i].issue, { size: maskSize(mask), hit: !missed, kill: mask });

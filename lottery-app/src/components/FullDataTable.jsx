@@ -285,7 +285,7 @@ const SHOW_SLBC_COLS_BASE = false;
 
 const SHOW_ADDSUB_PRO_COL_BASE = false; // 隔一用二增强列（增强93.1%）；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
 
-const SHOW_KILL150_COL_BASE = false; // 杀150注列：二阶差百十补至120主套+组三置换80，错1期插上期数字池百十补50、中2期回；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
+const SHOW_KILL150_COL_BASE = false; // 杀150注列：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
 const SHOW_KAIJIANG_SHAHAO_COL_BASE = false; // 开奖号杀号列：上期奖号+和值各位+跨度数字池，组选转直选（不含豹子）；用户要求隐藏，数据照常计算（综合列依赖），改回 true 即恢复显示
 
 // 容错00 / 容错 / 前1期 列开关：用户要求隐藏，数据照常计算（综合列与直选高倍基础池依赖），改回 true 即恢复显示
@@ -787,7 +787,7 @@ function FullDataTable({
   }, [poolData]);
   // 下期预留行：用最后一期往前200期建池，尚无开奖号故只出注数与复制，不出对错
   const tailAddSubNumbersPro = useMemo(() => getAddSubNumbersPro(poolData, poolData.length), [poolData]);
-  // 杀150注：二阶差百十补至120主套+组三置换80，错1期插上期数字池百十补50、中2期回
+  // 杀150注：二阶差百十补至150主套，错1期插上期数字池百十补60、中2期回
   const kill150Index = useMemo(() => buildKill150Index(poolData), [poolData]);
   // 跨窗口持久按期缓存：切换筛选期号只查表不重算；仅当对应数据/分解文本引用变化时按期重算（数字口径不变）
   const persistStore = (store, sig, key, fn) => {
@@ -1567,7 +1567,7 @@ function FullDataTable({
     );
   };
 
-  // 杀150注：主套120注/插期50注（组三置换80），✓=奖号不在杀集（杀对），✗=误杀
+  // 杀150注：主套150注/插期60注，✓=奖号不在杀集（杀对），✗=误杀
   const renderKill150Cell = (issue) => {
     if (!SHOW_KILL150_COL) return null;
     const rec = kill150Index.get(issue);
@@ -2289,7 +2289,7 @@ function FullDataTable({
                 {SHOW_SLBC_COLS && <th>必出号</th>}
                 {SHOW_ADDSUB_PRO_COL && <th title={`隔一用二增强：横向得票≥1 + 和值出现≥12次，命中率~93%，~930注；✓=在池内，✗=不在池内`}>增强93.1%</th>}
                 {SHOW_JJRONGCUO_COL && <th title="交集号码 - 容错列 - 容错10列 + 双方无容错（交集容错）；✓=在池内，✗=不在池内">交集容错</th>}
-                {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至120注再组三优先置换80；主套错1期插上期数字池百十补至50注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8335期89.54%连错3均105.7注均组三103注">杀150注</th>}
+                {SHOW_KILL150_COL && <th title="主套=二阶差百十按近100期冷序补至150注；主套错1期插上期数字池百十补至60注，中2期回主套；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)；回测8311期87.50%连错3双错50均128.1注">杀150注</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
                 {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
