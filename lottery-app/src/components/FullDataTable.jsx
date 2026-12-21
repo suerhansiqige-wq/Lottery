@@ -276,9 +276,11 @@ const HJS_COLS = [
 
 // 横相减/横相加/竖相减/竖相加 四列开关：2026-11-01 用户要求隐藏。
 // 只隐藏表格展示，数据照常计算（加减号码候选池依赖横相加与横相减）；改回 true 即恢复显示
+// 2026-12-21 用户要求正页也隐藏（截图圈定7列之一），全页隐藏
 const SHOW_HJS_COLS_BASE = false;
 
 // 生号/连号/必出号 三列开关：2026-11-04 用户要求隐藏
+// 2026-12-21 用户要求正页也隐藏（截图圈定7列之一），全页隐藏
 const SHOW_SLBC_COLS_BASE = false;
 
 const SHOW_ADDSUB_PRO_COL_BASE = false; // 隔一用二增强列（增强93.1%）；用户要求隐藏，数据照常计算（直选高倍基础池依赖），改回 true 即恢复显示
@@ -714,8 +716,8 @@ function FullDataTable({
   forceShowAll = false,
 }) {
   // 列显示规则（2026-12-19 用户要求）：正页把此前隐藏的列全部显示；复刻页保持原口径（次筛/三筛/四筛/五筛由 forceShowAll 强制显示，其余隐藏列复刻页仍隐藏）
-  const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE || !forceShowAll;
-  const SHOW_SLBC_COLS = SHOW_SLBC_COLS_BASE || !forceShowAll;
+  const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE;
+  const SHOW_SLBC_COLS = SHOW_SLBC_COLS_BASE;
   const SHOW_FENJIE_CHA_COLS = SHOW_FENJIE_CHA_COLS_BASE || !forceShowAll;
   const SHOW_ADDSUB_PRO_COL = SHOW_ADDSUB_PRO_COL_BASE || !forceShowAll;
   const SHOW_KILL150_COL = SHOW_KILL150_COL_BASE || !forceShowAll;
