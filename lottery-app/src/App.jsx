@@ -1381,9 +1381,6 @@ function App() {
               {tableNode}
             </main>
           </div>
-          <div style={{ marginTop: 16 }}>
-            {panelNode}
-          </div>
         </>
       )}
 

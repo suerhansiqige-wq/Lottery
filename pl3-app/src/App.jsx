@@ -1201,9 +1201,6 @@ function App({ forceView } = {}) {
               {tableNode}
             </main>
           </div>
-          <div style={{ marginTop: 16 }}>
-            {panelNode}
-          </div>
         </>
       )}
 
