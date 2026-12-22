@@ -2406,12 +2406,23 @@ function FullDataTable({
             <select data-show-count value={showCount} onChange={e => setShowCount(+e.target.value)}
               style={{ background: 'var(--bg-table)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
               <option value={10}>最近10期</option>
-              <option value={20}>最近20期</option>
-              <option value={30}>最近30期</option>
+              <option value={15}>最近15期</option>
+              <option value={25}>最近25期</option>
+              <option value={35}>最近35期</option>
               <option value={50}>最近50期</option>
+              <option value={60}>最近60期</option>
+              <option value={70}>最近70期</option>
+              <option value={80}>最近80期</option>
               <option value={100}>最近100期</option>
+              <option value={125}>最近125期</option>
+              <option value={150}>最近150期</option>
+              <option value={200}>最近200期</option>
+              <option value={300}>最近300期</option>
+              <option value={400}>最近400期</option>
               <option value={500}>最近500期</option>
               <option value={1000}>最近1000期</option>
+              <option value={1500}>最近1500期</option>
+              <option value={2000}>最近2000期</option>
               <option value={data.length}>全部</option>
             </select>
           )}
