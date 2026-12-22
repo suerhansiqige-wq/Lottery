@@ -107,6 +107,11 @@
     var halfEls = [$('h3d'), $('hPl3')];
     var fullWrap = $('fullWrap'), fullFrame = $('fullFrame'), fullTitle = $('fullTitle');
     var mode = 'split';
+    // 全屏模式（正页）刷新后保持原页面，不再跳回首页；仅本标签页有效
+    try {
+      var savedMode = sessionStorage.getItem('homeMode');
+      if (savedMode === 'd3' || savedMode === 'pl3') mode = savedMode;
+    } catch (e) {}
     var frameCleanups = [];
 
     function clearFrames() {
@@ -211,13 +216,15 @@
 
     function setMode(next) {
       mode = next;
+      try { sessionStorage.setItem('homeMode', mode); } catch (e) {}
       var full = mode !== 'split';
+      document.title = full ? (mode === 'd3' ? '福彩3D数据页' : '排列三数据页') : '祝君中奖！恭喜发财';
       document.body.setAttribute('data-mode', mode);
       halfEls.forEach(function (el) { el.style.display = full ? 'none' : ''; });
       fullWrap.style.display = full ? 'flex' : 'none';
       if (full) {
         fullWrap.className = 'half full ' + (mode === 'd3' ? 'fc3d' : 'pl3');
-        fullTitle.textContent = mode === 'd3' ? '福彩3D分析系统' : '排列三分析系统';
+        fullTitle.textContent = mode === 'd3' ? '福彩3D数据页' : '排列三数据页';
         var src = mode === 'd3' ? './3d/' : './pl3/';
         if (fullFrame.getAttribute('src') !== src) fullFrame.setAttribute('src', src);
         $('fullResearch').setAttribute('href', src + '?view=yanjiu');

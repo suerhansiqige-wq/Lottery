@@ -353,7 +353,7 @@ const SHA_MOD_COLS = [
 const SHOW_ZHIXUAN_GAOBEI_COL_BASE = true;
 
 // 合并杀号列开关：容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=杀对，✗=误杀
-const SHOW_MERGE_KILL_COL = true;
+const SHOW_MERGE_KILL_COL = false; // 正页合并杀号列：用户要求隐藏（2026-12-22），数据照常计算（五筛池依赖）
 // 复刻页合并杀号列开关：用户要求隐藏(2026-12-18)，数据照常计算（五筛池依赖）；首页合并杀号列仍用 SHOW_MERGE_KILL_COL
 const SHOW_MERGE_KILL_COL_FUKE = false;
 
@@ -721,24 +721,24 @@ function FullDataTable({
   zonghe100Only = false,
   forceShowAll = false,
 }) {
-  // 列显示规则（2026-12-19 用户要求）：正页把此前隐藏的列全部显示；复刻页保持原口径（次筛/三筛/四筛/五筛由 forceShowAll 强制显示，其余隐藏列复刻页仍隐藏）
+  // 列显示规则（2026-12-22 用户要求）：正页隐藏增强93.1%/交集容错/杀150注/杀150注过滤/开奖号杀号/开奖号过滤/容错10/容错/次筛/三筛/四筛/遗漏/五筛/断组杀号1-2/分解杀6-5至9-8/合并杀号各列（数据照常计算）；复刻页保持原口径（次筛/三筛/四筛/五筛仍显示）
   const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE;
   const SHOW_SLBC_COLS = SHOW_SLBC_COLS_BASE;
-  const SHOW_FENJIE_CHA_COLS = SHOW_FENJIE_CHA_COLS_BASE || !forceShowAll;
-  const SHOW_ADDSUB_PRO_COL = SHOW_ADDSUB_PRO_COL_BASE || !forceShowAll;
-  const SHOW_KILL150_COL = SHOW_KILL150_COL_BASE || !forceShowAll;
-  const SHOW_KILL150_GL_COL = SHOW_KILL150_COL_BASE || !forceShowAll; // 杀150注过滤列：随杀150注列同显隐
-  const SHOW_KJ_GL_COL = SHOW_KAIJIANG_SHAHAO_COL_BASE || !forceShowAll; // 开奖号过滤列：随开奖号杀号列同显隐
-  const SHOW_KAIJIANG_SHAHAO_COL = SHOW_KAIJIANG_SHAHAO_COL_BASE || !forceShowAll;
-  const SHOW_RC10_COL = SHOW_RC10_COL_BASE || !forceShowAll;
-  const SHOW_RC_COL = SHOW_RC_COL_BASE || !forceShowAll;
-  const SHOW_JJRONGCUO_COL = SHOW_JJRONGCUO_COL_BASE || !forceShowAll;
-  const SHOW_DUANZU_SHA12_COL = SHOW_DUANZU_SHA12_COL_BASE || !forceShowAll;
-  const SHOW_CISHAI_COL = forceShowAll || SHOW_CISHAI_COL_BASE;
-  const SHOW_SANSHAI_COL = forceShowAll || SHOW_SANSHAI_COL_BASE;
-  const SHOW_SISHAI_COL = forceShowAll || SHOW_SISHAI_COL_BASE;
-  const SHOW_YILOU2300_COL = SHOW_YILOU2300_COL_BASE || !forceShowAll;
-  const SHOW_WUSHAI_COL = forceShowAll || SHOW_WUSHAI_COL_BASE;
+  const SHOW_FENJIE_CHA_COLS = false; // 分解杀6-5/7-6/8-7/9-8列：正页隐藏（2026-12-22 用户要求），数据照常计算（隐藏仍参与杀号链）
+  const SHOW_ADDSUB_PRO_COL = false; // 增强93.1%列：正页隐藏（2026-12-22 用户要求），数据照常计算（直选高倍基础池依赖）
+  const SHOW_KILL150_COL = false; // 杀150注列：正页隐藏（2026-12-22 用户要求），数据照常计算（综合列依赖）
+  const SHOW_KILL150_GL_COL = false; // 杀150注过滤列：正页隐藏（2026-12-22 用户要求），随杀150注列同显隐
+  const SHOW_KJ_GL_COL = false; // 开奖号过滤列：正页隐藏（2026-12-22 用户要求），随开奖号杀号列同显隐
+  const SHOW_KAIJIANG_SHAHAO_COL = false; // 开奖号杀号列：正页隐藏（2026-12-22 用户要求），数据照常计算（综合列依赖）
+  const SHOW_RC10_COL = false; // 容错10列：正页隐藏（2026-12-22 用户要求），数据照常计算
+  const SHOW_RC_COL = false; // 容错列：正页隐藏（2026-12-22 用户要求），数据照常计算
+  const SHOW_JJRONGCUO_COL = false; // 交集容错列：正页隐藏（2026-12-22 用户要求），数据照常计算
+  const SHOW_DUANZU_SHA12_COL = false; // 断组杀号1-2列：正页隐藏（2026-12-22 用户要求），数据照常计算（隐藏仍参与杀号链）
+  const SHOW_CISHAI_COL = forceShowAll; // 次筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
+  const SHOW_SANSHAI_COL = forceShowAll; // 三筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
+  const SHOW_SISHAI_COL = forceShowAll; // 四筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
+  const SHOW_YILOU2300_COL = false; // 遗漏列：正页隐藏（2026-12-22 用户要求）
+  const SHOW_WUSHAI_COL = forceShowAll; // 五筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
   // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码
   const SHOW_LIUSHAI_COL = forceShowAll;
   const SHOW_QISHAI_COL = forceShowAll;

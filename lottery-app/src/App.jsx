@@ -966,7 +966,7 @@ function App() {
   // 高倍运算表独立页：?view=gaobei
   const gaobeiOnly = new URLSearchParams(window.location.search).get('view') === 'gaobei';
   // 研究页/复刻页标签标题：书签取名自页面标题，设置后书签名与标签一致
-  const viewDocTitle = researchOnly ? '福彩3D研究' : (tablePageOnly ? '福彩3D复刻' : '');
+  const viewDocTitle = researchOnly ? '福彩3D研究' : (tablePageOnly ? '福彩3D复刻' : '福彩3D数据页');
   useEffect(() => {
     if (!viewDocTitle) return undefined;
     const prev = document.title;
@@ -1062,7 +1062,7 @@ function App() {
   }
   const headerNode = (
       <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : undefined }}>
-        <h1>福彩3D分析系统</h1>
+        <h1>福彩3D数据页</h1>
         <div style={{ flex: '1 1 0' }} />
         {/* 开奖直播：夹在标题与右侧彩种链接之间，两侧纯spacer均分余量实现居中，变窄时自动让位不重叠 */}
         <a
