@@ -1055,6 +1055,33 @@ function App({ forceView } = {}) {
             pool={reservedPools.wushaiZu6}
           />
         </div>
+        {/* 前一期三模块：候选池仍为五筛预留行组六形态，分解条件改用上一期（前1期智取/前1期博众两列同源） */}
+        <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'stretch' }}>
+          <DecompRongCuo09Module
+            title="前一期智取分解容错0-9"
+            accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
+            issue={nextIssue}
+            text={decompTexts[String(Number(nextIssue) - 1)]}
+            pool={reservedPools.wushaiZu6}
+          />
+          <DecompRongCuo09Module
+            title="前一期博众分解容错0-9"
+            accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
+            issue={nextIssue}
+            text={bozhongTexts[String(Number(nextIssue) - 1)]}
+            pool={reservedPools.wushaiZu6}
+          />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <RongCuoJiaoJi09Module
+            title="前一期智取博众同档容错交集0-9"
+            accent={{ bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' }}
+            issue={nextIssue}
+            zqText={decompTexts[String(Number(nextIssue) - 1)]}
+            bzText={bozhongTexts[String(Number(nextIssue) - 1)]}
+            pool={reservedPools.wushaiZu6}
+          />
+        </div>
         {/* 分解容错6 × 断组容错8 交集模块（2排2列） */}
         <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, alignItems: 'stretch' }}>
           <JiaoJi6DuanZu8Module
