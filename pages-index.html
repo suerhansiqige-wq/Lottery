@@ -268,7 +268,12 @@
       if (event.target.closest('button, a, select')) return;
       setMode('split');
     });
-    refreshFrames();
+    // 刷新后若记忆为全屏（正页）模式，走 setMode 把 DOM 与 iframe 源一并恢复，否则停留在首页分屏
+    if (mode !== 'split') {
+      setMode(mode);
+    } else {
+      refreshFrames();
+    }
   </script>
 </body>
 </html>
