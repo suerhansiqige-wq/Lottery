@@ -506,177 +506,7 @@ const XHD_COMBOS = (() => {
   return out;
 })();
 
-/** 直选高倍模块：只显示组六直选；基础池为直选高倍列号码，再剔容错1交集与无容错，剔除的无容错/豹子/组三入保本投注 */
-function ZhiXuanGaoBeiModule({ issue, reservedNumbers = [] }) {
-  const [copied, setCopied] = useState(false);
-  // 只显示组六直选
-  const zu6Numbers = reservedNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]);
 
-  const handleCopy = async () => {
-    const text = zu6Numbers.join(' ');
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (err) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch {}
-      document.body.removeChild(ta);
-    }
-    setCopied(true);
-  };
-
-  const formatNumbers = (numbers) => {
-    const rows = [];
-    for (let i = 0; i < numbers.length; i += 10) {
-      rows.push(numbers.slice(i, i + 10).join(' '));
-    }
-    return rows.join('\n');
-  };
-
-  return (
-    <div style={{ width: '100%', flex: 1, border: '2px solid #00838f', borderRadius: 6, background: '#e0f7fa', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-      <div style={{
-        padding: '6px 10px', background: '#00838f', color: '#fff',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>直选高倍</span>
-          <span style={{
-            fontSize: 12, fontWeight: 800, color: '#00695c',
-            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
-          }}>
-            {zu6Numbers.length} 注
-          </span>
-          {zu6Numbers.length > 0 && (
-            <button
-              onClick={handleCopy}
-              style={{
-                fontSize: 13, fontWeight: 700, padding: '2px 10px', cursor: 'pointer',
-                border: 'none', borderRadius: 4,
-                background: copied
-                  ? 'linear-gradient(180deg, #66bb6a 0%, #43a047 100%)'
-                  : 'linear-gradient(180deg, #ffffff 0%, #e0e0e0 100%)',
-                color: copied ? '#fff' : '#00695c',
-                boxShadow: copied
-                  ? '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.3)'
-                  : '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.8)',
-                textShadow: copied ? '0 1px 2px rgba(0,0,0,0.3)' : '0 1px 1px rgba(255,255,255,0.8)',
-                lineHeight: '18px', minWidth: 44, textAlign: 'center',
-              }}
-            >
-              {copied ? '✓' : '复制'}
-            </button>
-          )}
-        </div>
-        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
-          {issue ? `${issue} 期` : '—'}
-        </span>
-      </div>
-      <div style={{ padding: 8, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto' }}>
-        <div style={{
-          fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
-          padding: 4, border: '1px solid #4dd0e1', borderRadius: 3,
-          background: '#fff', color: '#00695c', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-        }}>
-          {formatNumbers(zu6Numbers) || '—'}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** 保本投注模块：组三（取自直选高倍列号码）∪ 无容错 ∪ 豹子（无容错与豹子为直选高倍模块剔除的号码）；无容错入参已剔智取容错1∩博众容错1交集 */
-function BaoBenTouZhuModule({ issue, reservedNumbers = [], wuRongCuoNumbers = [], baoZiNumbers = [] }) {
-  const [copied, setCopied] = useState(false);
-
-  const zu3Numbers = reservedNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
-
-  // 保本投注 = 组三（直选高倍列号码） + 无容错号码(组六直选) + 豹子号码
-  const baoBenNumbers = useMemo(() => {
-    // 无容错号码是组六类型，直接加入不过滤
-    // 豹子号码是组三类型，直接加入
-    const allNumbers = new Set([...zu3Numbers, ...wuRongCuoNumbers, ...baoZiNumbers]);
-    return [...allNumbers].sort();
-  }, [zu3Numbers, wuRongCuoNumbers, baoZiNumbers]);
-
-  const handleCopy = async () => {
-    const text = baoBenNumbers.join(' ');
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (err) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch {}
-      document.body.removeChild(ta);
-    }
-    setCopied(true);
-  };
-
-  const formatNumbers = (numbers) => {
-    const rows = [];
-    for (let i = 0; i < numbers.length; i += 10) {
-      rows.push(numbers.slice(i, i + 10).join(' '));
-    }
-    return rows.join('\n');
-  };
-
-  return (
-    <div style={{ width: '100%', flex: 1, border: '2px solid #c62828', borderRadius: 6, background: '#ffebee', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-      <div style={{
-        padding: '6px 10px', background: '#c62828', color: '#fff',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>保本投注</span>
-          <span style={{
-            fontSize: 12, fontWeight: 800, color: '#c62828',
-            background: '#fff', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap',
-          }}>
-            {baoBenNumbers.length} 注
-          </span>
-          {baoBenNumbers.length > 0 && (
-            <button
-              onClick={handleCopy}
-              style={{
-                fontSize: 13, fontWeight: 700, padding: '2px 10px', cursor: 'pointer',
-                border: 'none', borderRadius: 4,
-                background: copied
-                  ? 'linear-gradient(180deg, #66bb6a 0%, #43a047 100%)'
-                  : 'linear-gradient(180deg, #ffffff 0%, #e0e0e0 100%)',
-                color: copied ? '#fff' : '#c62828',
-                boxShadow: copied
-                  ? '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.3)'
-                  : '0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.8)',
-                textShadow: copied ? '0 1px 2px rgba(0,0,0,0.3)' : '0 1px 1px rgba(255,255,255,0.8)',
-                lineHeight: '18px', minWidth: 44, textAlign: 'center',
-              }}
-            >
-              {copied ? '✓' : '复制'}
-            </button>
-          )}
-        </div>
-        <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>
-          {issue ? `${issue} 期` : '—'}
-        </span>
-      </div>
-      <div style={{ padding: 8, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto' }}>
-        <div style={{
-          fontSize: 10, fontFamily: 'Consolas,monospace', lineHeight: '14px',
-          padding: 4, border: '1px solid #ef9a9a', borderRadius: 3,
-          background: '#fff', color: '#c62828', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-        }}>
-          {formatNumbers(baoBenNumbers) || '—'}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function FullDataTable({
   data, showCount, setShowCount, trialDigits, onTrialChange,
@@ -1511,17 +1341,6 @@ function FullDataTable({
     return jiaoJi.sort();
   }, [appNextIssue, decompTexts, bozhongTexts, tailZhiXuanGaoBeiZuLiu]);
 
-  // 保本投注框用无容错：剔智取错≤1且博众错≤1交集号码（累计口径，与保本格7∩7同族）
-  const tailWuRongCuoForBaoBen = useMemo(() => {
-    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
-    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
-    const hitRongCuo1 = n => {
-      const digits = n.split('').map(Number);
-      return computeErrorCount(digits, zqGroups) <= 1 && computeErrorCount(digits, bzGroups) <= 1;
-    };
-    return tailWuRongCuoNumbers.filter(n => !hitRongCuo1(n));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appNextIssue, decompTexts, bozhongTexts, tailWuRongCuoNumbers]);
 
   // 首页我的号码交集模块：交集号码与综合列的下期预留行池
   const tailReservedPools = useMemo(() => ({
@@ -2916,23 +2735,6 @@ function FullDataTable({
             </tbody>
           </table>
         </div>
-        {/* 右侧面板：直选高倍 + 保本投注；复刻页隐藏（复刻页布局=仅表格+下方模块行，与福彩3D一致） */}
-        {!forceShowAll && (
-        <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <ZhiXuanGaoBeiModule
-              issue={selfPickIssue}
-              reservedNumbers={tailZhiXuanGaoBeiModuleNumbers}
-            />
-            <BaoBenTouZhuModule
-              issue={selfPickIssue}
-              reservedNumbers={tailZhiXuanGaoBeiColNumbers}
-              wuRongCuoNumbers={tailWuRongCuoForBaoBen}
-              baoZiNumbers={['000', '111', '222', '333', '444', '555', '666', '777', '888', '999']}
-            />
-          </div>
-        </div>
-        )}
         </div>
       </div>
     </div>
