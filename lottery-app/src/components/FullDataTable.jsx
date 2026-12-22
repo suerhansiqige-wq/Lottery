@@ -740,7 +740,6 @@ function FullDataTable({
   // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码
   const SHOW_LIUSHAI_COL = forceShowAll;
   const SHOW_QISHAI_COL = forceShowAll;
-  const SHOW_BASHAI_COL = forceShowAll;
   // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=含该期在内12期开奖号为一个周期扫出的5数字组（本期开奖号参与扫描故过去行必命中），预留行随同步自动推下期组
   const SHOW_XUNHUANDAN_COL = forceShowAll;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
@@ -855,7 +854,7 @@ function FullDataTable({
 
   // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
   const chainCache = useMemo(() => ({
-    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), liushai: new Map(), qishai: new Map(), bashai: new Map(), xhd: new Map(),
+    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), liushai: new Map(), qishai: new Map(), xhd: new Map(),
   }), [fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
   const cached = (map, issue, fn) => {
     const hit = map.get(issue);
@@ -1140,32 +1139,6 @@ function FullDataTable({
       const kill = new Set([...a].filter(n => b.has(n)));
       if (kill.size === 0) return liu;
       return liu.filter(n => !kill.has(n));
-    });
-  };
-
-  // 八筛列：七筛列号码中的组三与豹子号码，加（当期智取/博众与前一期智取/博众四组容错7全部号码中出现3次或4次的号码），
-  // 加七筛里剩下的容错0号码（上述四模块容错0并在七筛池内）；容错7与容错0口径同分解容错0-9模块（候选池=当期五筛组六）
-  const computeBaShaiNumbers = (issue) => {
-    if (!issue) return [];
-    return cached(chainCache.bashai, issue, () => {
-      const qi = computeQiShaiNumbers(issue);
-      if (qi.length === 0) return [];
-      const wushai = computeWuShaiNumbers(issue);
-      const pool6 = wushai.filter(n => new Set(n.split('')).size === 3);
-      const rcOf = (texts, iss) => computeRongCuo(parseDecompGroups(texts[iss] || ''), pool6);
-      const prev = String(Number(issue) - 1);
-      const rs = [rcOf(decompTexts, issue), rcOf(bozhongTexts, issue), rcOf(decompTexts, prev), rcOf(bozhongTexts, prev)];
-      const part1 = qi.filter(n => { const s = new Set(n.split('')).size; return s === 1 || s === 2; });
-      const cnt = new Map();
-      for (const r of rs) {
-        if (!r || !r.valid) continue;
-        for (const n of new Set(r.levels[6].numbers)) cnt.set(n, (cnt.get(n) || 0) + 1);
-      }
-      const part2 = [...cnt.keys()].filter(n => { const c = cnt.get(n); return c === 3 || c === 4; });
-      const zero = new Set();
-      for (const r of rs) if (r && r.valid) for (const n of r.none.numbers) zero.add(n);
-      const part3 = qi.filter(n => zero.has(n));
-      return [...new Set([...part1, ...part2, ...part3])].sort();
     });
   };
 
@@ -2106,25 +2079,6 @@ function FullDataTable({
     );
   };
 
-  // 八筛列：七筛组三豹子 加 四组容错7中出现3或4次的号码 加 七筛里剩下的容错0号码，验证开奖号是否在池内
-  const renderBaShaiCell = (issue) => {
-    const filtered = computeBaShaiNumbers(issue);
-
-    if (filtered.length === 0) {
-      return <td key="bashai" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
-    }
-
-    const item = displayData.find(d => d.issue === issue);
-    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
-    const hit = drawNum ? filtered.includes(drawNum) : null;
-
-    return (
-      <td key="bashai" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
-        {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
-      </td>
-    );
-  };
-
   // 循环胆列：显示含该期在内12期周期扫出的5数字胆码组，✓=开奖号含组中数字（含本期故过去行必✓），点击复制胆码组；
   // 开奖号全部数字都在胆码组内（组三按去重后两数字算，如组14789遇开奖144）时★特殊标注
   const renderXunHuanDanCell = (issue) => {
@@ -2455,7 +2409,6 @@ function FullDataTable({
                 {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
                 {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
                 {SHOW_QISHAI_COL && <th title="六筛列号码滤除（智取分解容错0 加 博众分解容错0）与（前一期智取分解容错0 加 前一期博众分解容错0）的交集；✓=在池内，✗=不在池内">七筛</th>}
-                {SHOW_BASHAI_COL && <th title="七筛列号码中的组三与豹子号码，加当期与前一期智取博众四组容错7全部号码中出现3次或4次的号码，加七筛里剩下的容错0号码；✓=在池内，✗=不在池内">八筛</th>}
                 {SHOW_XUNHUANDAN_COL && <th title="含该期在内12期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高；本期开奖号参与扫描故过去行必命中）；✓=开奖号含组中数字；★=开奖号全部数字都在组内（组三按去重后两数字算）；预留行=不含下期的最近12期；点击复制胆码组">循环胆</th>}
                 {/* 智取分解 / 博众分解 两列（复刻页在博众分解右侧插入前1期智取/前1期博众两列） */}
                 {DECOMP_COLS.map(c => (
@@ -2594,8 +2547,6 @@ function FullDataTable({
                   {SHOW_LIUSHAI_COL && renderLiuShaiCell(item.issue)}
                   {/* 七筛：六筛滤除（当期容错0并集 与 前一期容错0并集 的交集），✓=在池内，✗=不在池内 */}
                   {SHOW_QISHAI_COL && renderQiShaiCell(item.issue)}
-                  {/* 八筛：七筛组三豹子 加 四组容错7出现3或4次号码 加 七筛剩下的容错0，✓=在池内，✗=不在池内 */}
-                  {SHOW_BASHAI_COL && renderBaShaiCell(item.issue)}
                   {/* 循环胆：含该期在内12期周期扫出的5数字胆码组，✓=开奖号含组中数字 */}
                   {SHOW_XUNHUANDAN_COL && renderXunHuanDanCell(item.issue)}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
@@ -2855,15 +2806,6 @@ function FullDataTable({
                     const filtered = computeQiShaiNumbers(appNextIssue);
                     return (
                       <td key="qishaiNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
-                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
-                      </td>
-                    );
-                  })()}
-                  {/* 八筛 - 预留行：下期八筛注数（尚未开奖，无对错） */}
-                  {SHOW_BASHAI_COL && (() => {
-                    const filtered = computeBaShaiNumbers(appNextIssue);
-                    return (
-                      <td key="bashaiNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
                       </td>
                     );
