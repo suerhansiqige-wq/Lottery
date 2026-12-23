@@ -507,6 +507,67 @@ export const expandZuxuanToZhixuan = (tokens) => {
 
 const BAOZI_NUMS = ['000','111','222','333','444','555','666','777','888','999'];
 
+// 正页右侧号码模块（2026-12-23 用户要求新增）：标题+注数+复制按钮+期号+可编辑框+生成逻辑说明
+function NumberBoxModule({ title, accent, bg, border, issue, numbers, logic }) {
+  const formatNumbers = (nums) => {
+    const lines = [];
+    for (let i = 0; i < nums.length; i += 10) lines.push(nums.slice(i, i + 10).join(' '));
+    return lines.join('\n');
+  };
+  const [text, setText] = useState(() => formatNumbers(numbers));
+  const [copied, setCopied] = useState(false);
+  // 期号或生成号码变化时重置编辑框内容（用户手工编辑仅在本期内保留）
+  useEffect(() => { setText(formatNumbers(numbers)); }, [numbers, issue]);
+  const count = useMemo(() => {
+    const seen = new Set();
+    text.split(/[\s,，、;；]+/).forEach(t => { if (/^\d{1,3}$/.test(t)) seen.add(t.padStart(3, '0')); });
+    return seen.size;
+  }, [text]);
+  const handleCopy = async () => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    try {
+      await navigator.clipboard.writeText(trimmed);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = trimmed;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e2) {}
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div style={{ background: '#fff', borderRadius: 8, border: `2px solid ${accent}`, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: bg, borderBottom: `1px solid ${border}` }}>
+        <span style={{ fontWeight: 700, fontSize: 14, color: accent }}>{title}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: '#fff', background: accent, borderRadius: 10, padding: '1px 8px' }}>{count}注</span>
+        <button
+          onClick={handleCopy}
+          disabled={count === 0}
+          style={{ marginLeft: 'auto', padding: '3px 10px', fontSize: 12, fontWeight: 600, cursor: count ? 'pointer' : 'not-allowed', border: `1px solid ${accent}`, borderRadius: 4, background: copied ? accent : '#fff', color: copied ? '#fff' : accent }}
+        >
+          {copied ? '已复制✓' : '复制'}
+        </button>
+      </div>
+      <div style={{ padding: '4px 10px', fontSize: 12, color: '#666', background: '#fafafa', borderBottom: `1px dashed ${border}` }}>
+        期号：{issue || '--'}
+      </div>
+      <textarea
+        value={text}
+        onChange={e => setText(e.target.value)}
+        spellCheck={false}
+        style={{ width: '100%', minHeight: 170, boxSizing: 'border-box', padding: 8, border: 0, outline: 'none', resize: 'vertical', fontFamily: 'Consolas, Monaco, monospace', fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre', color: '#222', background: '#fff' }}
+      />
+      <div style={{ padding: '6px 10px', fontSize: 11, color: '#555', background: '#fafafa', borderTop: `1px dashed ${border}`, lineHeight: 1.5 }}>
+        生成逻辑：{logic}
+      </div>
+    </div>
+  );
+}
+
 // 循环胆列：5数字组合252种（模块级一次构建），周期窗口12期含本期（全历史零空白零红行的最长窗口）
 const XHD_WINDOW = 12;
 const XHD_COMBOS = (() => {
@@ -1730,6 +1791,23 @@ function FullDataTable({
     }
   }, [tailZhiXuanGaoBeiModuleNumbers, onZhiXuanGaoBeiZuLiuChange]);
 
+  // 保本无容错：从无容错号码中剔除「智取错≤1 且 博众错≤1」交集号码（仅供保本号码模块）
+  const tailWuRongCuoForBaoBen = useMemo(() => {
+    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
+    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
+    const hitRongCuo1 = n => {
+      const digits = n.split('').map(Number);
+      return computeErrorCount(digits, zqGroups) <= 1 && computeErrorCount(digits, bzGroups) <= 1;
+    };
+    return tailWuRongCuoNumbers.filter(n => !hitRongCuo1(n));
+  }, [appNextIssue, decompTexts, bozhongTexts, tailWuRongCuoNumbers]);
+
+  // 保本号码模块：组三（直选高倍列）∪ 保本无容错 ∪ 豹子10注，合并去重排序
+  const tailBaoBenModuleNumbers = useMemo(() => {
+    const zu3 = tailZhiXuanGaoBeiColNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
+    return [...new Set([...zu3, ...tailWuRongCuoForBaoBen, ...BAOZI_NUMS])].sort();
+  }, [tailZhiXuanGaoBeiColNumbers, tailWuRongCuoForBaoBen]);
+
   // 投注策略新增框（保本格）：组三∪豹子原样不参与容错；组六（无容错∪综合滤除直选高倍组六余）统一按智取容错7∩博众容错7留交集，再剔智取错≤1∩博众错≤1交集号码
   const tailStrategyExtraNumbers = useMemo(() => {
     const zu3 = tailZhiXuanGaoBeiColNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
@@ -2798,6 +2876,29 @@ function FullDataTable({
             </tbody>
           </table>
         </div>
+        {/* 正页右侧模块：保本号码 + 高倍分解号码（博众断组右侧空白区，仅正页显示，复刻页不显示） */}
+        {!forceShowAll && (
+          <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <NumberBoxModule
+              title="保本号码"
+              accent="#c62828"
+              bg="#ffebee"
+              border="#ef9a9a"
+              issue={selfPickIssue}
+              numbers={tailBaoBenModuleNumbers}
+              logic="直选高倍列号码中的组三（至少两位相同）+ 无容错号码（剔除智取分解错≤1且博众分解错≤1的号码）+ 豹子10注，合并去重后排序"
+            />
+            <NumberBoxModule
+              title="高倍分解号码"
+              accent="#00838f"
+              bg="#e0f7fa"
+              border="#4dd0e1"
+              issue={selfPickIssue}
+              numbers={tailZhiXuanGaoBeiModuleNumbers}
+              logic="直选高倍列号码（基础池滤除断组杀号1-2与分解杀四列）取组六，再剔除容错1交集（智取容错1且博众容错1）与无容错号码"
+            />
+          </div>
+        )}
         </div>
       </div>
     </div>
