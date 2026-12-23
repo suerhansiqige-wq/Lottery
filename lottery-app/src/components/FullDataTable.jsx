@@ -408,7 +408,7 @@ const DECOMP_COLS = [
   { kind: 'duanzuBZ', th: '博众断组', title: '博众断组：每期 20 组 334 断组，格式 307,189,6245（简化）或 012/345/6789,013/245/6789,014/235/6789（完整），组间换行' },
 ];
 
-// 前1期智取/前1期博众（仅复刻页）：插在博众分解右侧，用上一期的分解数据来分解验证当期
+// 前1期智取/前1期博众（仅复刻页）：插在博众断组右侧，用上一期的分解数据来分解验证当期
 const PREV_DECOMP_COLS = [
   { kind: 'prevDecomp', srcKind: 'decomp', th: '前1期智取', title: '前1期智取：调用上一期智取分解数据来分解当期，徽章=当期开奖对上一期分解的最小容错等级' },
   { kind: 'prevBozhong', srcKind: 'bozhong', th: '前1期博众', title: '前1期博众：调用上一期博众分解数据来分解当期，徽章=当期开奖对上一期分解的最小容错等级' },
@@ -2344,14 +2344,14 @@ function FullDataTable({
                 {SHOW_QISHAI_COL && <th title="六筛列号码滤除（智取分解容错0 加 博众分解容错0）与（前一期智取分解容错0 加 前一期博众分解容错0）的交集；✓=在池内，✗=不在池内">七筛</th>}
                 {SHOW_BASHAI_COL && <th title="七筛号码滤除杀150注过滤列与开奖号过滤列号码；✓=在池内，✗=不在池内">八筛</th>}
                 {SHOW_XUNHUANDAN_COL && <th title="含该期在内12期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高；本期开奖号参与扫描故过去行必命中）；✓=开奖号含组中数字；★=开奖号全部数字都在组内（组三按去重后两数字算）；预留行=不含下期的最近12期；点击复制胆码组">循环胆</th>}
-                {/* 智取分解 / 博众分解 两列（复刻页在博众分解右侧插入前1期智取/前1期博众两列） */}
+                {/* 智取分解 / 博众分解 两列（复刻页在博众断组右侧插入前1期智取/前1期博众两列） */}
                 {DECOMP_COLS.map(c => (
                   <React.Fragment key={'dcTh_' + c.kind}>
                     <th title={c.title}
                       style={{ borderBottom: `3px solid ${c.kind === 'decomp' ? '#f9a825' : '#43a047'}` }}>
                       {c.th}
                     </th>
-                    {forceShowAll && c.kind === 'bozhong' && PREV_DECOMP_COLS.map(p => (
+                    {forceShowAll && c.kind === 'duanzuBZ' && PREV_DECOMP_COLS.map(p => (
                       <th key={'dcTh_' + p.kind} title={p.title}
                         style={{ borderBottom: `3px solid ${p.srcKind === 'decomp' ? '#f9a825' : '#43a047'}` }}>
                         {p.th}
@@ -2500,10 +2500,10 @@ function FullDataTable({
                                     {/* 前4期断组：采用前4期智取断组和博众断组容错1验证当期 */}
                                     {/* 前5期断组：采用前5期智取断组和博众断组容错1验证当期 */}
                                     {/* 前6期断组：采用前6期智取断组和博众断组容错1验证当期 */}
-                  {/* 智取分解 / 博众分解：按期号匹配展示对应 20 组分解参数；复刻页在博众分解后插前1期智取/前1期博众 */}
+                  {/* 智取分解 / 博众分解：按期号匹配展示对应 20 组分解参数；复刻页在博众断组后插前1期智取/前1期博众 */}
                   {DECOMP_COLS.flatMap(c => [
                     renderDecompCell(c.kind, item.issue, c.title),
-                    ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
+                    ...(forceShowAll && c.kind === 'duanzuBZ' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列已彻底删除 - 用户要求 */}
                 </tr>
@@ -2789,7 +2789,7 @@ function FullDataTable({
                   {/* 智取分解 / 博众分解 - 预留行：下期分解条件录入框（点按钮后锁定，密码解锁再编辑）；复刻页前1期两列=最后一期已开奖数据分解下期 */}
                   {DECOMP_COLS.flatMap(c => [
                     renderDecompCell(c.kind, appNextIssue || nextIssue, c.title),
-                    ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, appNextIssue || nextIssue)) : []),
+                    ...(forceShowAll && c.kind === 'duanzuBZ' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, appNextIssue || nextIssue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
                 </tr>
