@@ -19,7 +19,7 @@ async function copyText(text) {
   }
 }
 
-function TreeNode({ name, sub, numbers, accent, bg }) {
+function TreeNode({ name, sub, numbers, accent, bg, hideCopy = false }) {
   const [copied, setCopied] = useState(false);
   const list = numbers || [];
   return (
@@ -28,18 +28,20 @@ function TreeNode({ name, sub, numbers, accent, bg }) {
       {sub ? <div style={{ fontSize: 10, color: '#777', lineHeight: 1.4 }}>{sub}</div> : null}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2 }}>
         <span style={{ fontSize: 11, fontWeight: 700, color: '#333' }}>{list.length}注</span>
+        {hideCopy ? null : (
         <button
           onClick={async () => {
             if (!list.length) return;
             await copyText(list.join(' '));
+            // 已复制标记保持到页面刷新，不自动恢复（2026-12-24 用户要求）
             setCopied(true);
-            setTimeout(() => setCopied(false), 1200);
           }}
           disabled={!list.length}
           style={{ fontSize: 10, padding: '1px 6px', cursor: list.length ? 'pointer' : 'not-allowed', border: `1px solid ${accent}`, borderRadius: 3, background: copied ? accent : '#fff', color: copied ? '#fff' : accent }}
         >
           {copied ? '已复制✓' : '复制'}
         </button>
+        )}
       </div>
     </div>
   );
@@ -122,8 +124,8 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
       { key: 'pbz', name: '博众前1期分解', short: '前1期博众', accent: '#388e3c', bg: '#e8f5e9' },
     ].map(b => {
       const layers = [
-        { name: '第一层', sub: `四组容错4交集滤除${b.short}容错3`, numbers: diff(tol4, cum(B[b.key], 3)) },
-        { name: '第二层', sub: `四组容错3交集滤除${b.short}容错2`, numbers: diff(tol3, cum(B[b.key], 2)) },
+        { name: '第一层', sub: `${b.short}容错3滤除四组容错4交集所剩`, numbers: diff(cum(B[b.key], 3), tol4) },
+        { name: '第二层', sub: `${b.short}容错2滤除四组容错3交集所剩`, numbers: diff(cum(B[b.key], 2), tol3) },
         { name: '第三层', sub: `${b.short}分解容错2`, numbers: cum(B[b.key], 2) },
         { name: '第四层', sub: `${b.short}分解容错1`, numbers: cum(B[b.key], 1) },
       ];
@@ -161,7 +163,7 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
       ]} />
       <ChildRow parentX={41.667} children={data.branches.map(b => (
         <div key={b.key}>
-          <TreeNode name={`第四级 ${b.name}`} sub="以第三级组六为父级，四层合计" numbers={b.union} accent={b.accent} bg={b.bg} />
+          <TreeNode name={`第四级 ${b.name}`} sub="以第三级组六为父级，四层合计" numbers={b.union} accent={b.accent} bg={b.bg} hideCopy />
           {b.layers.map(l => (
             <React.Fragment key={l.name}>
               <Stub h={10} />
