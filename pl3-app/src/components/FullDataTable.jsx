@@ -1690,12 +1690,7 @@ function FullDataTable({
     [appNextIssue, poolData, fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]
   );
 
-  // 通知父组件预留行池变化
-  useEffect(() => {
-    if (onReservedPoolsChange) {
-      onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6 });
-    }
-  }, [tailReservedPools, tailWushaiZu6, onReservedPoolsChange]);
+  // 通知父组件预留行池变化的 useEffect 移至八筛/循环胆备忘录之后（家谱模块需要八筛与胆码组）
 
   // 复刻页合并杀号列：候选池改用初筛列当期号码，在初筛池上重算双方容错桶取杀号；✓=杀对，✗=误杀
   const mergeKillFuKeIndex = useMemo(() => {
@@ -2008,6 +2003,25 @@ function FullDataTable({
       return qi.filter(n => !kill.has(n));
     });
   };
+
+  // 预留行八筛号码与循环胆预留行胆码组：复刻页家族家谱分级模块的基础池与胆码过滤（2026-12-24 用户要求）
+  const tailBashaiNumbers = useMemo(
+    () => computeBaShaiNumbers(appNextIssue),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [appNextIssue, poolData, fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]
+  );
+  const tailXhdDigits = useMemo(() => {
+    const g = computeXunHuanDanGroup(appNextIssue);
+    return g ? g.digits : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appNextIssue, fullData]);
+
+  // 通知父组件预留行池变化（含八筛与循环胆胆码组，供复刻页家族家谱分级模块）
+  useEffect(() => {
+    if (onReservedPoolsChange) {
+      onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6, bashai: tailBashaiNumbers, xhdDigits: tailXhdDigits });
+    }
+  }, [tailReservedPools, tailWushaiZu6, tailBashaiNumbers, tailXhdDigits, onReservedPoolsChange]);
 
   const renderBaShaiCell = (issue) => {
     const filtered = computeBaShaiNumbers(issue);

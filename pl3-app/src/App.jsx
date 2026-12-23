@@ -8,6 +8,7 @@ import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
 import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './components/FullDataTable.jsx'
 import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, FenJieYuDuanZuModule, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
+import FamilyTreeModule from './components/FamilyTreeModule.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
 import ResearchView from './components/ResearchView.jsx'
 import GaoBeiPage from './components/GaoBeiPage.jsx'
@@ -1039,6 +1040,20 @@ function App({ forceView } = {}) {
           <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
             {tableNode}
           </main>
+        </div>
+        {/* 家族家谱分级号码模块：置于智取/博众分解容错0-9两面板上方（2026-12-24 用户要求） */}
+        <div style={{ marginTop: 12 }}>
+          <FamilyTreeModule
+            issue={nextIssue}
+            baseNumbers={reservedPools.bashai || []}
+            danDigits={reservedPools.xhdDigits || []}
+            texts={{
+              zq: decompTexts[nextIssue] || '',
+              bz: bozhongTexts[nextIssue] || '',
+              pzq: decompTexts[String(Number(nextIssue) - 1)] || '',
+              pbz: bozhongTexts[String(Number(nextIssue) - 1)] || '',
+            }}
+          />
         </div>
         <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'stretch' }}>
           <DecompRongCuo09Module
