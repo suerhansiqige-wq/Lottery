@@ -81,20 +81,20 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
     const groups = {};
     keys.forEach(k => { groups[k] = parseDecompGroups(texts[k] || ''); });
     const bucketsOf = (k, poolArg) => (groups[k].length > 0 ? computeRongCuo(groups[k], poolArg).buckets : {});
-    // 容错k 口径与分解容错0-9面板一致：累计（错≤k），非当档精确
+    // 容错k 锁定口径：errorCount 落在 [1, k]，严格不含无容错（0）；无容错单独取 buckets[0]
     const cum = (buckets, k) => {
       const out = [];
-      for (let e = 0; e <= k; e++) if (buckets[e]) out.push(...buckets[e]);
+      for (let e = 1; e <= k; e++) if (buckets[e]) out.push(...buckets[e]);
       return out;
     };
     const intersect = (a, b) => {
       const s = new Set(b);
       return a.filter(n => s.has(n));
     };
-    // 无容错：四组分解容错0交集，再与含胆码池取交集
+    // 无容错：四组分解 errorCount=0 交集，再与含胆码池取交集
     let wuRC = hanDan.slice();
     keys.forEach(k => {
-      wuRC = intersect(wuRC, cum(bucketsOf(k, hanDan), 0));
+      wuRC = intersect(wuRC, bucketsOf(k, hanDan)[0] || []);
     });
     const zu3Set = new Set(zu3);
     const wuSet = new Set(wuRC);
