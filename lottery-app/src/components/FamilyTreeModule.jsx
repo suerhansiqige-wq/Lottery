@@ -131,7 +131,7 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
       ];
       return { ...b, layers, union: [...new Set(layers.flatMap(l => l.numbers))].sort() };
     });
-    return { hanDan, buHan, zu3, wuRC, zu6, branches };
+    return { hanDan, buHan, zu3, wuRC, zu6, branches, tol4, tol3 };
   }, [baseNumbers, danDigits, texts]);
 
   return (
@@ -155,6 +155,8 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
             <div key="z6">
               <TreeNode name="第三级 组六" sub="含胆码滤除组三与无容错后剩余" numbers={data.zu6} accent="#2e7d32" bg="#e8f5e9" />
             </div>,
+            <TreeNode key="t4" name="第三级 四组容错4交集" sub="组六父池内四组分解容错4的交集" numbers={data.tol4} accent="#6a1b9a" bg="#f3e5f5" />,
+            <TreeNode key="t3" name="第三级 四组容错3交集" sub="组六父池内四组分解容错3的交集" numbers={data.tol3} accent="#283593" bg="#e8eaf6" />,
           ]} />
         </div>,
         <div key="bh">
