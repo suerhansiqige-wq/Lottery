@@ -80,29 +80,32 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
     const keys = ['zq', 'bz', 'pzq', 'pbz'];
     const groups = {};
     keys.forEach(k => { groups[k] = parseDecompGroups(texts[k] || ''); });
-    const bucketsOf = (k, pool) => (groups[k].length > 0 ? computeRongCuo(groups[k], pool).buckets : {});
+    const bucketsOf = (k, poolArg) => (groups[k].length > 0 ? computeRongCuo(groups[k], poolArg).buckets : {});
     // 容错k 口径与分解容错0-9面板一致：累计（错≤k），非当档精确
     const cum = (buckets, k) => {
       const out = [];
       for (let e = 0; e <= k; e++) if (buckets[e]) out.push(...buckets[e]);
       return out;
     };
-    // 无容错：预留行智取、博众、前1期智取、前1期博众四组分解容错0的交集（在含胆码池内）
+    const intersect = (a, b) => {
+      const s = new Set(b);
+      return a.filter(n => s.has(n));
+    };
+    // 无容错：四组分解容错0交集，再与含胆码池取交集
     let wuRC = hanDan.slice();
     keys.forEach(k => {
-      const s = new Set(cum(bucketsOf(k, hanDan), 0));
-      wuRC = wuRC.filter(n => s.has(n));
+      wuRC = intersect(wuRC, cum(bucketsOf(k, hanDan), 0));
     });
     const zu3Set = new Set(zu3);
     const wuSet = new Set(wuRC);
     const zu6 = hanDan.filter(n => !zu3Set.has(n) && !wuSet.has(n));
+    // 四层统一以第三级组六（父级号码）为号码池，再用四组分解容错重新分解（2026-12-24 用户澄清）
     const B = {};
     keys.forEach(k => { B[k] = bucketsOf(k, zu6); });
     const inter = idx => {
       let acc = zu6.slice();
       keys.forEach(k => {
-        const s = new Set(cum(B[k], idx));
-        acc = acc.filter(n => s.has(n));
+        acc = intersect(acc, cum(B[k], idx));
       });
       return acc;
     };
