@@ -2600,10 +2600,13 @@ function FullDataTable({
               {(() => {
                 const lastItem = data[data.length - 1];
                 const nextIssue = String(Number(lastItem.issue) + 1);
-                const isSynced = data.some(d => d.issue === nextIssue);
+                // 试验行激活时 data 末行是试验期（期号=appNextIssue），本地 nextIssue 会多算一期；
+                // 预留行整行统一按 appNextIssue 口径（与分解录入框、断组杀、合并杀号等列一致）
+                const reservedIssue = appNextIssue || nextIssue;
+                const isSynced = data.some(d => d.issue === reservedIssue && !isTrialRow(d));
                 return (
                 <tr style={{ background: '#f0f8ff' }}>
-                  <td className="issue" style={{ color: isSynced ? '#000' : '#e74c3c', fontWeight: 700 }}>{'20' + nextIssue}</td>
+                  <td className="issue" style={{ color: isSynced ? '#000' : '#e74c3c', fontWeight: 700 }}>{'20' + reservedIssue}</td>
                   <td style={{ background: '#e8f4fd' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                   <td style={{ fontWeight: 700, color: '#000' }}>-</td>
@@ -2637,7 +2640,7 @@ function FullDataTable({
                   )}
                   {/* 交集容错 - 预留行：下期交集容错注数（尚未开奖，无对错） */}
                   {SHOW_JJRONGCUO_COL && (() => {
-                    const filtered = computeZhuJunZhongJiangNumbers(nextIssue);
+                    const filtered = computeZhuJunZhongJiangNumbers(reservedIssue);
                     return (
                       <td key="jjrongcuoNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
@@ -2838,7 +2841,7 @@ function FullDataTable({
                   })}
                   {/* 综合 - 预留行：下期综合注数（尚未开奖，无对错）；复刻页由初筛预留行代替 */}
                   {!forceShowAll && SHOW_ZONGHE_COL && (() => {
-                    const filtered = computeZongHeNumbers(nextIssue);
+                    const filtered = computeZongHeNumbers(reservedIssue);
                     return (
                       <td key="zhNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
@@ -2865,8 +2868,8 @@ function FullDataTable({
                   })()}
                   {/* 智取分解 / 博众分解 - 预留行：下期分解条件录入框（点按钮后锁定，密码解锁再编辑）；复刻页前1期两列=最后一期已开奖数据分解下期 */}
                   {DECOMP_COLS.filter(c => !(forceShowAll && (c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ'))).flatMap(c => [
-                    renderDecompCell(c.kind, appNextIssue || nextIssue, c.title),
-                    ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, appNextIssue || nextIssue)) : []),
+                    renderDecompCell(c.kind, reservedIssue, c.title),
+                    ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, reservedIssue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
                 </tr>
