@@ -18,6 +18,11 @@
   --border: #dddddd;
 }
 
+/* 常驻滚动条位宽：切断滚动条显隐与格宽等比缩放的反馈环，防首页模块抖动 */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
   background: var(--bg);
