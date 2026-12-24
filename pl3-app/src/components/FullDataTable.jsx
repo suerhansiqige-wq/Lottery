@@ -298,7 +298,7 @@ const SHOW_JJRONGCUO_COL_BASE = false;
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列；复刻页初筛列已改用综合池组三豹子加容错9交加旧链四筛容错0口径（computeChuShaiFuKeNumbers）
 const SHOW_ZONGHE_COL = true;
 
-// 次筛列开关：初筛池 - 断1-2 - 杀6-5 - 杀8-7，仅复刻页（forceShowAll）显示
+// 次筛列开关：初筛池滤除杀6-5、杀8-7后的剩余池，仅复刻页（forceShowAll）显示
 const SHOW_CISHAI_COL_BASE = true;
 
 // 复刻页期数筛选按钮组取值：选中项显示为"近N期"，全部保持原文
@@ -824,10 +824,9 @@ function FullDataTable({
     });
   };
 
-  // 次筛过滤：基础池滤除断1-2、杀6-5、杀8-7三列号码，作用于任意基础池
+  // 次筛过滤：基础池滤除杀6-5、杀8-7两列号码，作用于任意基础池
   const ciShaiFromBase = (base, issue) => {
     const kill = new Set([
-      ...getDuanZuSha12Numbers(issue),
       ...getFenJieChaNumbers(issue, 6, 5),
       ...getFenJieChaNumbers(issue, 8, 7),
     ]);
@@ -954,7 +953,7 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的次筛列候选池：当期初筛池 - 断1-2 - 杀6-5 - 杀8-7
+  // 计算任意期号的次筛列候选池：当期初筛池 - 杀6-5 - 杀8-7
   const computeCiShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.cishai, issue, () => ciShaiFromBase(computeChuShaiFuKeNumbers(issue), issue));
@@ -1865,7 +1864,7 @@ function FullDataTable({
     );
   };
 
-  // 次筛列：当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，验证开奖号是否在池内
+  // 次筛列：当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池，验证开奖号是否在池内
   const renderCiShaiCell = (issue) => {
     const filtered = computeCiShaiNumbers(issue);
 
@@ -2391,7 +2390,7 @@ function FullDataTable({
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
-                {SHOW_CISHAI_COL && <th title="当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
+                {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_YILOU2300_COL && <th title="排列三开奖以来全部历史数据中，当期开奖前遗漏已达2300期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
@@ -2524,7 +2523,7 @@ function FullDataTable({
                   {SHOW_RC_COL && renderRongCuoCell(item.issue)}
                   {/* 初筛（复刻页）：综合池组三豹子加智取博众容错9交集号码加旧链四筛容错0号码，✓=在池内，✗=不在池内 */}
                   {forceShowAll && SHOW_ZONGHE_COL && renderChuShaiFuKeCell(item.issue)}
-                  {/* 次筛：初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，✓=在池内，✗=不在池内 */}
+                  {/* 次筛：初筛池滤除杀6-5、杀8-7两列号码，✓=在池内，✗=不在池内 */}
                   {SHOW_CISHAI_COL && renderCiShaiCell(item.issue)}
                   {/* 三筛：次筛组六与容错9交取交集，加次筛单边容错0、组三、豹子原样并入，再滤除容错0交，✓=在池内，✗=不在池内 */}
                   {SHOW_SANSHAI_COL && renderSanShaiCell(item.issue)}
@@ -2706,7 +2705,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 次筛 - 预留行：下期初筛池滤除断1-2、杀6-5、杀8-7（尚未开奖，无对错） */}
+                  {/* 次筛 - 预留行：下期初筛池滤除杀6-5、杀8-7（尚未开奖，无对错） */}
                   {SHOW_CISHAI_COL && (() => {
                     const filtered = computeCiShaiNumbers(appNextIssue);
                     return (
