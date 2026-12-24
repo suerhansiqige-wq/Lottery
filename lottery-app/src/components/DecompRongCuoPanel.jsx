@@ -19,9 +19,20 @@ const ACCENT = {
 };
 // 首页模块主题色（2026-12-24 用户定同色系深浅六档）：福彩3D红系、排列三蓝系，六模块框各一档便於分辨
 const HUES = {
-  red: { bb: '#b71c1c', l3: '#e53935', zq: '#d84315', bz: '#ff7043', pzq: '#d81b60', pbz: '#ad1457', frame: '#c0392b', chipA: '#e74c3c', chipB: '#c0392b', bbBg: '#ffebee', total: '#c62828', myBg: '#fff5f4' },
+  red: { bb: '#b71c1c', l3: '#e53935', zq: '#d32f2f', bz: '#ff7043', pzq: '#d81b60', pbz: '#7b1fa2', frame: '#c0392b', chipA: '#e74c3c', chipB: '#c0392b', bbBg: '#ffebee', total: '#c62828', myBg: '#fff5f4' },
   blue: { bb: '#0d47a1', l3: '#1e88e5', zq: '#42a5f5', bz: '#283593', pzq: '#00838f', pbz: '#5e35b1', frame: '#1565c0', chipA: '#42a5f5', chipB: '#1565c0', bbBg: '#e8f1fd', total: '#1565c0', myBg: '#e3f2fd' },
 };
+// 2026-12-24 用户定16格互不同色：家族大框内四格用本框色系由浅到深四档（底渐变起止=混白比例，边框与字=混黑比例）
+const mixHex = (a, b, t) => {
+  const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+const FAM_BG_FROM = [0.45, 0.33, 0.21, 0.09];
+const FAM_BG_TO = [0.35, 0.23, 0.11, 0.02];
+// 深档底色饱和度高改白字保对比，浅档用本色系混黑深字；边框统一本色系混黑
+const famInk = (accent, li) => (li >= 2 ? '#ffffff' : mixHex(accent, '#000000', 0.45));
+const famBorder = accent => mixHex(accent, '#000000', 0.35);
 
 /**
  * 把「无容错」号码和「容错1交集」号码从分解面板的容错1~8 展示中剔除。
@@ -160,7 +171,7 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '' }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, bgFrom = null, ink = null, verify = null, spanAll = false, amountText = '' }) {
   const [open, setOpen] = useState(false);
   const [localBei, setLocalBei] = useState('1');
   const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
@@ -209,7 +220,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
   const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
   const rootStyle = {
     border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 6,
-    background: empty ? '#fafafa' : `linear-gradient(180deg, #ffffff 0%, ${bg || `${accent}1a`} 100%)`, padding: '4px 6px',
+    background: empty ? '#fafafa' : `linear-gradient(180deg, ${bgFrom || '#ffffff'} 0%, ${bg || `${accent}1a`} 100%)`, padding: '4px 6px',
     display: 'flex', flexDirection: 'column',
     gap: 2, minWidth: 0, position: 'relative',
     gridColumn: spanAll ? '1 / -1' : undefined,
@@ -236,7 +247,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
         <div style={{ height: ih * scale, minWidth: 0 }}>
           <div ref={innerRef} style={{ width: 'max-content', minWidth: '100%', transform: `scale(${scale})`, transformOrigin: 'top left', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: isNone ? '#c62828' : '#333', whiteSpace: 'nowrap' }}>{labelNode}</span>
-            <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '22px' }}>{cell.count}</span>
+            <span style={{ fontSize: 20, fontWeight: 800, color: empty ? '#999' : (ink || accent), lineHeight: '22px' }}>{cell.count}</span>
             <span style={{ fontSize: 11, color: '#888' }}>注</span>
             {amountText && <span style={{ fontSize: 13, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>{amountText}</span>}
             <span style={{ marginLeft: 'auto' }}><CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare /></span>
@@ -267,7 +278,7 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
         }}>
           {labelNode}
         </span>
-        <span style={{ fontSize: 16, fontWeight: 800, color: empty ? '#999' : accent, lineHeight: '18px', flex: 'none' }}>
+        <span style={{ fontSize: 16, fontWeight: 800, color: empty ? '#999' : (ink || accent), lineHeight: '18px', flex: 'none' }}>
           {cell.count}
         </span>
         <span style={{ fontSize: 11, color: '#888', flex: 'none' }}>注</span>
@@ -791,10 +802,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         {twoCol && familyCells && familyCells.branches.map((b, bi) => (
           <div key={b.key} style={{ position: 'relative', border: `2px solid ${b.accent}`, borderRadius: 8, background: `linear-gradient(180deg, #ffffff 0%, ${b.accent}14 100%)`, padding: 6, boxShadow: `0 4px 12px ${b.accent}38, inset 0 1px 0 rgba(255, 255, 255, .85)` }}>
             <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: `linear-gradient(90deg, ${b.accent}b3, ${b.accent})`, borderRadius: 999, boxShadow: `0 2px 6px ${b.accent}73` }}>{b.chip}</span>
-            <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-              {b.layers.map((cell, li) => (
-                <LevelCell key={cell.label} cell={cell} accent={b.accent} hideZu showBei beiText={beiTexts[8 + bi * 4 + li]} onBeiText={v => setBeiAt(8 + bi * 4 + li, v)} verify={draw} spanAll={cols === 1} />
-              ))}
+            <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
+              {b.layers.map((cell, li) => {
+                return (
+                  <LevelCell key={cell.label} cell={cell} accent={famBorder(b.accent)} ink={famInk(b.accent, li)} hideZu showBei beiText={beiTexts[8 + bi * 4 + li]} onBeiText={v => setBeiAt(8 + bi * 4 + li, v)} verify={draw} spanAll={cols === 1} bg={mixHex(b.accent, '#ffffff', FAM_BG_TO[li])} bgFrom={mixHex(b.accent, '#ffffff', FAM_BG_FROM[li])} />
+                );
+              })}
             </div>
           </div>
         ))}
