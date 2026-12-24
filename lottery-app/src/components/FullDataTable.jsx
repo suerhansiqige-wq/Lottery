@@ -636,7 +636,7 @@ function FullDataTable({
   const SHOW_LIUSHAI_COL = forceShowAll;
   const SHOW_QISHAI_COL = forceShowAll;
   const SHOW_BASHAI_COL = forceShowAll;
-  // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=含该期在内12期开奖号为一个周期扫出的5数字组（本期开奖号参与扫描故过去行必命中），预留行随同步自动推下期组
+  // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=该期之前12期（不含本期，开奖前口径，2026-12-24 用户锁定）开奖号为一个周期扫出的5数字组（预留行与已开奖行同口径），预留行随同步自动推下期组
   const SHOW_XUNHUANDAN_COL = forceShowAll;
   const SHOW_ZHIXUAN_GAOBEI_COL = SHOW_ZHIXUAN_GAOBEI_COL_BASE && !forceShowAll;
   // 杀号模块列视图过滤：断组1-2列仅首页显示（用户要求复刻页删除），两差集交集列双视图显示
@@ -1060,18 +1060,17 @@ function FullDataTable({
     });
   };
 
-  // 循环胆列：以含该期在内12期开奖号为一个周期，扫5数字胆码组（每期开奖号至少含组中1个数字、组内每个数字周期内都开过、
-  // 多组满足时取累计命中频率最高的一组）；预留行用不含下期的最近12期；不足12期返回null
+  // 循环胆列：以该期之前12期（不含本期，2026-12-24 用户锁定开奖前口径，预留行与已开奖行同口径）开奖号为一个周期，扫5数字胆码组（周期内每期开奖号至少含组中1个数字、组内每个数字周期内都开过、
+  // 多组满足时取累计命中频率最高的一组）；不足12期返回null
   const computeXunHuanDanGroup = (issue) => {
     if (!issue) return null;
     return cached(chainCache.xhd, issue, () => {
       let idx = issueIndexMap.get(issue);
-      const isNext = idx === undefined && issue === appNextIssue;
-      if (isNext) idx = poolData.length;
+      if (idx === undefined && issue === appNextIssue) idx = poolData.length;
       if (idx === undefined) return null;
-      const start = isNext ? idx - XHD_WINDOW : idx - XHD_WINDOW + 1;
+      const start = idx - XHD_WINDOW;
       if (start < 0) return null;
-      const win = poolData.slice(start, isNext ? idx : idx + 1)
+      const win = poolData.slice(start, idx)
         .map(r => [Number(r.d1), Number(r.d2), Number(r.d3)]);
       let used = 0;
       for (const ds of win) for (const d of ds) used |= 1 << d;
@@ -2139,7 +2138,7 @@ function FullDataTable({
     );
   };
 
-  // 循环胆列：显示含该期在内12期周期扫出的5数字胆码组，✓=开奖号含组中数字（含本期故过去行必✓），点击复制胆码组；
+  // 循环胆列：显示该期之前12期（不含本期，开奖前口径）周期扫出的5数字胆码组，✓=开奖号含组中数字（开奖前口径故过去行不保证必✓），点击复制胆码组；
   // 开奖号全部数字都在胆码组内（组三按去重后两数字算，如组14789遇开奖144）时★特殊标注
   const renderXunHuanDanCell = (issue) => {
     const g = computeXunHuanDanGroup(issue);
@@ -2483,7 +2482,7 @@ function FullDataTable({
                 {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
                 {SHOW_QISHAI_COL && <th title="六筛列号码滤除（智取分解容错0 加 博众分解容错0）与（前一期智取分解容错0 加 前一期博众分解容错0）的交集；✓=在池内，✗=不在池内">七筛</th>}
                 {SHOW_BASHAI_COL && <th title="七筛号码滤除杀150注过滤列与开奖号过滤列号码；✓=在池内，✗=不在池内">八筛</th>}
-                {SHOW_XUNHUANDAN_COL && <th title="含该期在内12期开奖号为一个周期扫出的5数字胆码组（期期至少中1个、组内无死数字、多组取命中频率最高；本期开奖号参与扫描故过去行必命中）；✓=开奖号含组中数字；★=开奖号全部数字都在组内（组三按去重后两数字算）；预留行=不含下期的最近12期；点击复制胆码组">循环胆</th>}
+                {SHOW_XUNHUANDAN_COL && <th title="该期之前12期（不含本期，开奖前口径，预留行与已开奖行同口径）开奖号为一个周期扫出的5数字胆码组（周期内期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字；★=开奖号全部数字都在组内（组三按去重后两数字算）；点击复制胆码组">循环胆</th>}
                 {/* 智取分解 / 博众分解 两列（复刻页在博众断组右侧插入前1期智取/前1期博众两列） */}
                 {/* 复刻页隐藏智取断组/博众断组两列（2026-12-23 用户要求）；前1期两列改锚定博众分解右侧 */}
                 {DECOMP_COLS.filter(c => !(forceShowAll && (c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ'))).map(c => (
@@ -2628,7 +2627,7 @@ function FullDataTable({
                   {SHOW_QISHAI_COL && renderQiShaiCell(item.issue)}
                   {/* 八筛：七筛滤除杀150注过滤与开奖号过滤号码，✓=在池内，✗=不在池内 */}
                   {SHOW_BASHAI_COL && renderBaShaiCell(item.issue)}
-                  {/* 循环胆：含该期在内12期周期扫出的5数字胆码组，✓=开奖号含组中数字 */}
+                  {/* 循环胆：该期之前12期（不含本期，开奖前口径）周期扫出的5数字胆码组，✓=开奖号含组中数字 */}
                   {SHOW_XUNHUANDAN_COL && renderXunHuanDanCell(item.issue)}
                   {/* 前1期容错：采用前一期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
                                     {/* 前2期容错：采用前2期智取分解容错0~12与博众分解容错0~12的对称差集验证当期 */}
@@ -2918,7 +2917,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 循环胆 - 预留行：下期胆码组（不含下期的最近12期周期），每次同步新开奖号后自动更新 */}
+                  {/* 循环胆 - 预留行：下期胆码组（下期之前12期周期，与已开奖行同口径），每次同步新开奖号后自动更新 */}
                   {SHOW_XUNHUANDAN_COL && (() => {
                     const g = computeXunHuanDanGroup(appNextIssue);
                     return (
