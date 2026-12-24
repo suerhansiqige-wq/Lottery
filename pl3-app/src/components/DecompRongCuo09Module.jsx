@@ -606,14 +606,18 @@ export function ShaHaoChaJiModule({ title, accent, zqText, bzText, high = 6, low
 }
 
 /**
- * 复刻页初筛·次筛·三筛·四筛·五筛组号逻辑说明模块：主表五个筛列的组号口径简单描述，置于两个差集交集杀号模块下方
+ * 复刻页初筛至八筛组号逻辑说明模块：主表八个筛列的组号口径简单描述，置于两个差集交集杀号模块下方（2026-12-24 更新口径并补六七八筛）
  */
-export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛·五筛 组号逻辑', accent = { bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' } }) {
+export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛·五筛·六筛·七筛·八筛 组号逻辑', accent = { bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' } }) {
   const rows = [
-    { label: '初筛', text: '综合池（1000注滤除杀150注列 + 开奖号杀号列 + 容错10列 + 容错列）中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池（综合池依次经原次筛、三筛、四筛，固定不变）中的容错0号码（智取或博众单边容错0）' },
+    { label: '初筛', text: '综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集（智取与博众与前1期智取、智取与博众与前1期博众、博众与前1期智取与前1期博众、智取与前1期智取与前1期博众），再加四组分解容错0合并后恰好出现1次的号码（720注组六先用当期循环胆胆码过滤只留含1或2个胆码、含3胆剔除，再滤除初筛池内已有组六号码后按智取、博众、前1期智取、前1期博众分解）' },
     { label: '次筛', text: '当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池' },
     { label: '三筛', text: '次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码' },
     { label: '四筛', text: '三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号（000至999）' },
+    { label: '五筛', text: '四筛池滤除遗漏列（开奖前遗漏达2300期及以上）与合并杀号列号码的交集号后的剩余池；交集为空时与四筛相同' },
+    { label: '六筛', text: '容错9交（智取容错9与博众容错9交集，候选池=当期五筛组六），加（智取容错0并博众容错0）与分解与断组号码的交集（五源并集：智取或博众容错6与智取或博众断组8的四个交集，再加智取断组10-11档并号与博众断组10-11档并号的交集），再加五筛组三号码与豹子号码' },
+    { label: '七筛', text: '六筛号码滤除［（智取容错0并博众容错0）与（前一期智取容错0并前一期博众容错0）的交集］后的剩余池（容错0候选池=当期五筛组六）' },
+    { label: '八筛', text: '七筛号码滤除（杀150注过滤列号码 加 开奖号过滤列号码）后的剩余池；两过滤列口径同正页（容错3候选池=各自列号码）' },
   ];
   return (
     <div style={{ border: `2px solid ${accent.border}`, borderRadius: 6, background: accent.bg, overflow: 'hidden' }}>
@@ -625,12 +629,6 @@ export function ShaiLogicModule({ title = '初筛·次筛·三筛·四筛·五�
             <span style={{ fontSize: 16, color: '#333', lineHeight: '26px' }}>{r.text}</span>
           </div>
         ))}
-      </div>
-      <div style={{ padding: '0 8px 8px' }}>
-        <div style={{ border: `1px solid ${accent.border}`, borderRadius: 4, background: '#fff', padding: '4px 8px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-          <span style={{ fontSize: 16, fontWeight: 800, color: accent.head, whiteSpace: 'nowrap' }}>五筛</span>
-          <span style={{ fontSize: 16, color: '#333', lineHeight: '26px' }}>四筛号码池滤除遗漏列（开奖前遗漏达2300期及以上）与合并杀号列号码的交集号后的剩余池；交集为空时与四筛相同</span>
-        </div>
       </div>
     </div>
   );
