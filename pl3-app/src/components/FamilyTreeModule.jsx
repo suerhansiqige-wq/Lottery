@@ -147,23 +147,19 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
         </div>
       </div>
       <ChildRow parentX={50} children={[
-        <div key="hd">
-          <TreeNode name="第二级 含胆码" sub="基础池含循环胆预留行胆码至少1个" numbers={data.hanDan} accent="#1565c0" bg="#e3f2fd" />
-          <ChildRow parentX={50} children={[
-            <TreeNode key="z3" name="第三级 组三" sub="含胆码中的组三号码" numbers={data.zu3} accent="#ef6c00" bg="#fff3e0" />,
-            <TreeNode key="wu" name="第三级 无容错" sub="含胆码中四组分解容错0交集" numbers={data.wuRC} accent="#00838f" bg="#e0f7fa" />,
-            <div key="z6">
-              <TreeNode name="第三级 组六" sub="含胆码滤除组三与无容错后剩余" numbers={data.zu6} accent="#2e7d32" bg="#e8f5e9" />
-            </div>,
-            <TreeNode key="t4" name="第三级 四组容错4交集" sub="组六父池内四组分解容错4的交集" numbers={data.tol4} accent="#6a1b9a" bg="#f3e5f5" />,
-            <TreeNode key="t3" name="第三级 四组容错3交集" sub="组六父池内四组分解容错3的交集" numbers={data.tol3} accent="#283593" bg="#e8eaf6" />,
-          ]} />
-        </div>,
-        <div key="bh">
-          <TreeNode name="第二级 不含胆码" sub="基础池不含循环胆预留行胆码的号码" numbers={data.buHan} accent="#546e7a" bg="#eceff1" />
-        </div>,
+        <TreeNode key="hd" name="第二级 含胆码" sub="基础池含循环胆预留行胆码至少1个" numbers={data.hanDan} accent="#1565c0" bg="#e3f2fd" />,
+        <TreeNode key="bh" name="第二级 不含胆码" sub="基础池不含循环胆预留行胆码的号码" numbers={data.buHan} accent="#546e7a" bg="#eceff1" />,
       ]} />
-      <ChildRow parentX={41.667} children={data.branches.map(b => (
+      {/* 第三级五节点独立整行均分平铺；父级为第二级含胆码（两列均分，中心25%） */}
+      <ChildRow parentX={25} children={[
+        <TreeNode key="z3" name="第三级 组三" sub="含胆码中的组三号码" numbers={data.zu3} accent="#ef6c00" bg="#fff3e0" />,
+        <TreeNode key="wu" name="第三级 无容错" sub="含胆码中四组分解容错0交集" numbers={data.wuRC} accent="#00838f" bg="#e0f7fa" />,
+        <TreeNode key="z6" name="第三级 组六" sub="含胆码滤除组三与无容错后剩余" numbers={data.zu6} accent="#2e7d32" bg="#e8f5e9" />,
+        <TreeNode key="t4" name="第三级 四组容错4交集" sub="组六父池内四组分解容错4的交集" numbers={data.tol4} accent="#6a1b9a" bg="#f3e5f5" />,
+        <TreeNode key="t3" name="第三级 四组容错3交集" sub="组六父池内四组分解容错3的交集" numbers={data.tol3} accent="#283593" bg="#e8eaf6" />,
+      ]} />
+      {/* 第四级四分支父级为第三级组六（五列均分，中心50%） */}
+      <ChildRow parentX={50} children={data.branches.map(b => (
         <div key={b.key}>
           <TreeNode name={`第四级 ${b.name}`} sub="以第三级组六为父级，四层合计" numbers={b.union} accent={b.accent} bg={b.bg} hideCopy />
           {b.layers.map(l => (
