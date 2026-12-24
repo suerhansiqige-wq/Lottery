@@ -155,12 +155,8 @@ function FloatZhongBadge({ show }) {
   );
 }
 
-function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, beiText: beiTextProp, onBeiText, bg, verify = null, spanAll = false, amountText = '' }) {
+function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, showBei = false, bg, verify = null, spanAll = false, amountText = '' }) {
   const [open, setOpen] = useState(false);
-  const [localBei, setLocalBei] = useState('1');
-  const beiText = beiTextProp !== undefined ? beiTextProp : localBei;
-  const setBeiText = onBeiText || setLocalBei;
-  const bei = Math.max(1, parseInt(beiText, 10) || 1);
   const cellRef = useRef(null);
   const innerRef = useRef(null);
   const [cw, setCw] = useState(0);
@@ -201,7 +197,6 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
     </span>
   ) : cell.label;
   const hit = verify ? cell.numbers.includes(verify) : false;
-  const stepStyle = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#555', lineHeight: 1, padding: '0 3px' };
   const rootStyle = {
     border: `1px solid ${empty ? '#ddd' : accent}`, borderRadius: 6,
     background: empty ? '#fafafa' : `linear-gradient(180deg, #ffffff 0%, ${bg || `${accent}1a`} 100%)`, padding: '4px 6px',
@@ -235,18 +230,6 @@ function LevelCell({ cell, accent, isNone, hideZu = false, hideOpen = false, sho
             <span style={{ fontSize: 11, color: '#888' }}>注</span>
             {amountText && <span style={{ fontSize: 13, fontWeight: 800, color: '#c62828', whiteSpace: 'nowrap' }}>{amountText}</span>}
             <span style={{ marginLeft: 'auto' }}><CopyBtn text={cell.numbers.join(' ')} disabled={empty} bigSquare /></span>
-            <div style={{ display: 'flex', alignItems: 'center', height: 32, boxSizing: 'border-box', border: '1px solid #bbb', borderRadius: 3, background: '#fff' }}>
-              <button onClick={() => setBeiText(String(Math.max(1, bei - 1)))} style={stepStyle}>−</button>
-              <input
-                value={beiText}
-                inputMode="numeric"
-                onChange={e => setBeiText(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                onBlur={() => { if (!beiText) setBeiText('1'); }}
-                title="投注倍数"
-                style={{ width: 32, border: 'none', background: 'transparent', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#555', padding: 0, outline: 'none' }}
-              />
-              <button onClick={() => setBeiText(String(Math.min(9999, bei + 1)))} style={stepStyle}>＋</button>
-            </div>
           </div>
         </div>
         <FloatZhongBadge show={hit} />
@@ -542,10 +525,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   };
   const fzq = useMemo(() => stripResult(decompResult), [decompResult, killSet]);
   const fbz = useMemo(() => stripResult(bozhongResult), [bozhongResult, killSet]);
-  const fExtra = useMemo(
-    () => (killSet.size === 0 ? strategyExtraNumbers : strategyExtraNumbers.filter(n => !killSet.has(n))),
-    [strategyExtraNumbers, killSet],
-  );
+  // 保本格不剔合并杀号：合计回到基础池全量口径（2026-12-24 用户定）
+  const fExtra = strategyExtraNumbers;
 
   const stat = nums => {
     const zuLiu = nums.filter(n => new Set(n.split('')).size === 3).length;
@@ -638,9 +619,6 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { row1, bb };
   }, [ready, sameIssue, fzq, fbz, twoCol, fExtra]);
 
-  // 倍数下标：0-3 容错5行、4 保本、5-7 三级三格、8-23 家谱四分支四层16格
-  const [beiTexts, setBeiTexts] = useState(Array(24).fill('1'));
-  const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
@@ -661,21 +639,14 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const myHit = draw ? myResult.includes(draw) : false;
   const calc = useMemo(() => {
     if (!cells) return null;
-    // 家谱16格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
-    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）；家谱16格仅首页参与（下标9-24）
+    // 合计口径（2026-12-24 用户定）：20格号码跨格合并去重成一个投注集按1倍投；合计注数=去重注数，投入=去重注数×模式单价
+    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）
     const base = [...cells.row1, cells.bb, ...(twoCol ? familyAll : [])];
     const all = base.map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
-    let totalBets = 0;
-    let totalFen = 0;
     const rows = all.map(({ c, i }) => {
       const isBb = c.label === '保本';
-      const bei = Math.max(1, parseInt(beiTexts[i], 10) || 1);
-      const bets = c.count * bei;
-      const fen = bets * unitFen;
-      totalBets += bets;
-      totalFen += fen;
-      return { label: c.calcLabel || c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i] || c.accent, numbers: c.numbers };
+      return { label: c.calcLabel || c.label, count: c.count, money: c.count * unitFen / 100, isBb, accent: CALC_TINTS[i] || c.accent, numbers: c.numbers };
     });
     const ordered = [...rows.filter(r => !r.isBb), ...rows.filter(r => r.isBb)];
     const groups = [];
@@ -684,15 +655,14 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       if (b && !a.isBb && b.label === a.label) { groups.push([a, b]); i++; }
       else groups.push([a]);
     }
-    // 实际参与投注注数：参与合计的各框号码跨框去重，重复号码只取一个
+    // 去重投注集：参与合计的各框号码跨框去重，重复号码只投一次
     const uniqSet = new Set();
     all.forEach(({ c }) => c.numbers.forEach(n => uniqSet.add(n)));
-    return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100, uniqueBets: uniqSet.size };
-  }, [cells, beiTexts, moneyMode, twoCol, familyAll]);
-  const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
-  const bbBei = Math.max(1, parseInt(beiTexts[4], 10) || 1);
-  const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
-  const bbAmountText = cells ? `${cells.bb.count}注×${bbBei}倍=${bbMoney}元` : '';
+    return { rows: ordered, groups, totalBets: uniqSet.size, totalMoney: uniqSet.size * unitFen / 100 };
+  }, [cells, moneyMode, twoCol, familyAll]);
+  const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
+  const bbMoney = cells ? cells.bb.count * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
+  const bbAmountText = cells ? `${cells.bb.count}注=${bbMoney}元` : '';
   const barRef = useRef(null);
   const barInnerRef = useRef(null);
   const [barW, setBarW] = useState(0);
@@ -751,17 +721,17 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             {twoCol ? (
               <div style={{ position: 'relative', border: '2px solid #c0392b', borderRadius: 8, background: 'linear-gradient(180deg, #fff7f6 0%, #ffe9e6 100%)', padding: 6, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 4px 12px rgba(192, 57, 43, .22), inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
                 <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #e74c3c, #c0392b)', borderRadius: 999, boxShadow: '0 2px 6px rgba(192, 57, 43, .45)' }}>保本类</span>
-                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei beiText={beiTexts[4]} onBeiText={v => setBeiAt(4, v)} bg="#ffebee" verify={draw} amountText={bbAmountText} />
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei bg="#ffebee" verify={draw} amountText={bbAmountText} />
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
-                <LevelCell cell={cells.bb} accent={cells.bb.accent} beiText={beiTexts[4]} onBeiText={v => setBeiAt(4, v)} bg="#ffebee" amountText={bbAmountText} />
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} bg="#ffebee" amountText={bbAmountText} />
               </div>
             )}
             {!twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
                 {cells.row1.map((cell, i) => (
-                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[i]} onBeiText={v => setBeiAt(i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
+                  <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} verify={twoCol ? draw : null} spanAll={cols === 1} />
                 ))}
               </div>
             )}
@@ -780,7 +750,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #455a64b3, #455a64)', borderRadius: 999, boxShadow: '0 2px 6px #455a6473' }}>三级</span>
             <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
               {familyCells.level3.map((cell, li) => (
-                <LevelCell key={cell.label} cell={cell} accent={cell.accent} hideZu showBei beiText={beiTexts[5 + li]} onBeiText={v => setBeiAt(5 + li, v)} verify={draw} spanAll={cols === 1} />
+                <LevelCell key={cell.label} cell={cell} accent={cell.accent} hideZu showBei verify={draw} spanAll={cols === 1} />
               ))}
             </div>
           </div>
@@ -790,7 +760,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: `linear-gradient(90deg, ${b.accent}b3, ${b.accent})`, borderRadius: 999, boxShadow: `0 2px 6px ${b.accent}73` }}>{b.chip}</span>
             <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
               {b.layers.map((cell, li) => (
-                <LevelCell key={cell.label} cell={cell} accent={b.accent} hideZu showBei beiText={beiTexts[8 + bi * 4 + li]} onBeiText={v => setBeiAt(8 + bi * 4 + li, v)} verify={draw} spanAll={cols === 1} />
+                <LevelCell key={cell.label} cell={cell} accent={b.accent} hideZu showBei verify={draw} spanAll={cols === 1} />
               ))}
             </div>
           </div>
@@ -804,7 +774,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
             </div>
             <div style={{ border: '1px solid #c0392b', borderRadius: 4, background: '#fff', padding: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: '#c62828' }}>
-              <span>合计 {calc.totalBets}注（实际 {calc.uniqueBets}注）</span>
+              <span>合计 {calc.totalBets}注（20格去重）</span>
               <span>投入 {calc.totalMoney}元</span>
             </div>
             </div>
