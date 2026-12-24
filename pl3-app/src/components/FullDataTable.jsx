@@ -1795,38 +1795,6 @@ function FullDataTable({
     return [...new Set([...zu3, ...tailWuRongCuoForBaoBen, ...BAOZI_NUMS])].sort();
   }, [tailZhiXuanGaoBeiColNumbers, tailWuRongCuoForBaoBen]);
 
-  // 投注策略新增框（保本格）：组三∪豹子原样不参与容错；组六（无容错∪综合滤除直选高倍组六余）统一按智取容错7∩博众容错7留交集，再剔智取错≤1∩博众错≤1交集号码
-  const tailStrategyExtraNumbers = useMemo(() => {
-    const zu3 = tailZhiXuanGaoBeiColNumbers.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]);
-    const baoBenZu3 = [...zu3, ...BAOZI_NUMS];
-    const gaoBeiZu6Set = new Set(tailZhiXuanGaoBeiColNumbers.filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2]));
-    const zongHeZu6Diff = computeZongHeNumbers(appNextIssue)
-      .filter(n => n[0] !== n[1] && n[1] !== n[2] && n[0] !== n[2])
-      .filter(n => !gaoBeiZu6Set.has(n));
-    const zqGroups = parseDecompGroups((decompTexts && decompTexts[appNextIssue]) || '');
-    const bzGroups = parseDecompGroups((bozhongTexts && bozhongTexts[appNextIssue]) || '');
-    // 智取7∩博众7：两边分解错均≤7 才保留（7∩7 已含于旧容错9∩9，旧9∩9步骤作废）
-    const passRongCuo7 = n => {
-      const digits = n.split('').map(Number);
-      return computeErrorCount(digits, zqGroups) <= 7 && computeErrorCount(digits, bzGroups) <= 7;
-    };
-    // 智取1∩博众1（累计：两侧错均≤1）仅剔组六；组三与豹子原样
-    const hitRongCuo1 = n => {
-      const digits = n.split('').map(Number);
-      return computeErrorCount(digits, zqGroups) <= 1 && computeErrorCount(digits, bzGroups) <= 1;
-    };
-    const zu6 = [...tailWuRongCuoNumbers, ...zongHeZu6Diff].filter(passRongCuo7).filter(n => !hitRongCuo1(n));
-    return [...new Set([...baoBenZu3, ...zu6])].sort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appNextIssue, poolData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, tailZhiXuanGaoBeiColNumbers, tailWuRongCuoNumbers]);
-
-  // 通知父组件投注策略新增框号码变化
-  useEffect(() => {
-    if (onStrategyExtraNumbersChange) {
-      onStrategyExtraNumbersChange(tailStrategyExtraNumbers);
-    }
-  }, [tailStrategyExtraNumbers, onStrategyExtraNumbersChange]);
-
   // 分解差集杀号列：✓=奖号不在杀集（杀对），✗=奖号被杀（误杀）
   const renderFenJieChaCell = (issue, col) => {
     if (!SHOW_FENJIE_CHA_COLS) return null;
@@ -2046,6 +2014,62 @@ function FullDataTable({
       onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6, bashai: tailBashaiNumbers, xhdDigits: tailXhdDigits });
     }
   }, [tailReservedPools, tailWushaiZu6, tailBashaiNumbers, tailXhdDigits, onReservedPoolsChange]);
+
+  // 投注策略新增框（保本格，2026-12-24 用户口径变更）：复刻页家族家谱第二级不含胆码 + 第三级组三 +（第三级组六滤除第四级四分支四层合计四组号码所剩）；与家谱模块同口径同输入（预留行八筛池、循环胆胆码、智取/博众当期与前1期分解）
+  const tailStrategyExtraNumbers = useMemo(() => {
+    const base = tailBashaiNumbers || [];
+    const danSet = new Set(tailXhdDigits || []);
+    const hasDan = n => n.split('').some(ch => danSet.has(Number(ch)));
+    const hanDan = base.filter(hasDan);
+    const buHan = base.filter(n => !hasDan(n));
+    const isZu3 = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
+    const zu3 = hanDan.filter(isZu3);
+    const preIss = String(Number(appNextIssue) - 1);
+    const keys = ['zq', 'bz', 'pzq', 'pbz'];
+    const groups = {
+      zq: parseDecompGroups((decompTexts || {})[appNextIssue] || ''),
+      bz: parseDecompGroups((bozhongTexts || {})[appNextIssue] || ''),
+      pzq: parseDecompGroups((decompTexts || {})[preIss] || ''),
+      pbz: parseDecompGroups((bozhongTexts || {})[preIss] || ''),
+    };
+    const bucketsOf = (k, poolArg) => (groups[k].length > 0 ? computeRongCuo(groups[k], poolArg).buckets : {});
+    const cum = (buckets, k) => {
+      const out = [];
+      for (let e = 1; e <= k; e++) if (buckets[e]) out.push(...buckets[e]);
+      return out;
+    };
+    const intersect = (a, b) => {
+      const s = new Set(b);
+      return a.filter(n => s.has(n));
+    };
+    const diff = (a, b) => {
+      const s = new Set(b || []);
+      return a.filter(n => !s.has(n));
+    };
+    let wuRC = hanDan.slice();
+    keys.forEach(k => { wuRC = intersect(wuRC, bucketsOf(k, hanDan)[0] || []); });
+    const zu3Set = new Set(zu3);
+    const wuSet = new Set(wuRC);
+    const zu6 = hanDan.filter(n => !zu3Set.has(n) && !wuSet.has(n));
+    const B = {};
+    keys.forEach(k => { B[k] = bucketsOf(k, zu6); });
+    const inter = idx => keys.reduce((acc, k) => intersect(acc, cum(B[k], idx)), zu6.slice());
+    const tol4 = inter(4);
+    const tol3 = inter(3);
+    const fourGroups = [];
+    keys.forEach(k => {
+      fourGroups.push(diff(cum(B[k], 3), tol4), diff(cum(B[k], 2), tol3), cum(B[k], 2), cum(B[k], 1));
+    });
+    const rest = diff(zu6, fourGroups.flat());
+    return [...new Set([...buHan, ...zu3, ...rest])].sort();
+  }, [appNextIssue, tailBashaiNumbers, tailXhdDigits, decompTexts, bozhongTexts]);
+
+  // 通知父组件投注策略新增框号码变化
+  useEffect(() => {
+    if (onStrategyExtraNumbersChange) {
+      onStrategyExtraNumbersChange(tailStrategyExtraNumbers);
+    }
+  }, [tailStrategyExtraNumbers, onStrategyExtraNumbersChange]);
 
   const renderBaShaiCell = (issue) => {
     const filtered = computeBaShaiNumbers(issue);
