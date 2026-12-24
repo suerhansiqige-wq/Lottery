@@ -874,6 +874,12 @@ function App({ forceView } = {}) {
       wuRongCuoNumbers={wuRongCuoNumbers}
       strategyExtraNumbers={strategyExtraNumbers}
       reservedPools={reservedPools}
+      familyTexts={{
+        zq: decompTexts[nextIssue] || '',
+        bz: bozhongTexts[nextIssue] || '',
+        pzq: decompTexts[String(Number(nextIssue) - 1)] || '',
+        pbz: bozhongTexts[String(Number(nextIssue) - 1)] || '',
+      }}
       strategyOnly={strategyOnly}
       mergeKillNumbers={mergeKillNumbers}
     />

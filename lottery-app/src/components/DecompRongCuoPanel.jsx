@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useLayoutEffect } from 'react';
+import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
 
 // ============================================================
 // 分解容错结果面板：智取分解（黄）/ 博众分解（绿）并排 + 本期容错（交集）
@@ -509,7 +510,7 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
 }
 
 /** 投注策略：容错1原样 + 智3博3交集 + 8滤3剩余 + 2滤双方1，各格独立复制 */
-function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false, mergeKillNumbers = [] }) {
+function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false, mergeKillNumbers = [], familyTexts = {} }) {
   const sameIssue = !!decompIssue && decompIssue === bozhongIssue;
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
@@ -546,14 +547,66 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     [strategyExtraNumbers, killSet],
   );
 
+  const stat = nums => {
+    const zuLiu = nums.filter(n => new Set(n.split('')).size === 3).length;
+    return { count: nums.length, numbers: nums, zuLiu, zuSan: nums.length - zuLiu };
+  };
+
+  // 家谱第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三与四组容错0交集），四分支各四层
+  const familyCells = useMemo(() => {
+    const base = (reservedPools || {}).bashai || [];
+    if (!sameIssue || base.length === 0) return null;
+    const danSet = new Set((reservedPools || {}).xhdDigits || []);
+    const hanDan = base.filter(n => n.split('').some(ch => danSet.has(Number(ch))));
+    const isZu3 = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
+    const zu3Set = new Set(hanDan.filter(isZu3));
+    const keys = ['zq', 'bz', 'pzq', 'pbz'];
+    const groups = {};
+    keys.forEach(k => { groups[k] = parseDecompGroups((familyTexts || {})[k] || ''); });
+    const bucketsOf = (k, poolArg) => (groups[k].length > 0 ? computeRongCuo(groups[k], poolArg).buckets : {});
+    const cum = (buckets, k) => {
+      const out = [];
+      for (let e = 1; e <= k; e++) if (buckets[e]) out.push(...buckets[e]);
+      return out;
+    };
+    const intersect = (a, b) => {
+      const s = new Set(b);
+      return a.filter(n => s.has(n));
+    };
+    const diff = (a, b) => {
+      const s = new Set(b || []);
+      return a.filter(n => !s.has(n));
+    };
+    let wuRC = hanDan.slice();
+    keys.forEach(k => { wuRC = intersect(wuRC, bucketsOf(k, hanDan)[0] || []); });
+    const wuSet = new Set(wuRC);
+    const zu6 = hanDan.filter(n => !zu3Set.has(n) && !wuSet.has(n));
+    const B = {};
+    keys.forEach(k => { B[k] = bucketsOf(k, zu6); });
+    const inter = idx => keys.reduce((acc, k) => intersect(acc, cum(B[k], idx)), zu6.slice());
+    const tol4 = inter(4);
+    const tol3 = inter(3);
+    return [
+      { key: 'zq', chip: '智取', accent: ACCENT.zq.head },
+      { key: 'bz', chip: '博众', accent: ACCENT.bz.head },
+      { key: 'pzq', chip: '前智', accent: ACCENT.zq.head },
+      { key: 'pbz', chip: '前博', accent: ACCENT.bz.head },
+    ].map(b => ({
+      ...b,
+      layers: [
+        { label: '一层', calcLabel: `${b.chip}一层`, ...stat(diff(cum(B[b.key], 3), tol4)) },
+        { label: '二层', calcLabel: `${b.chip}二层`, ...stat(diff(cum(B[b.key], 2), tol3)) },
+        { label: '三层', calcLabel: `${b.chip}三层`, ...stat(cum(B[b.key], 2)) },
+        { label: '四层', calcLabel: `${b.chip}四层`, ...stat(cum(B[b.key], 1)) },
+      ],
+    }));
+  }, [sameIssue, reservedPools, familyTexts]);
+  const familyAll = familyCells ? familyCells.flatMap(b => b.layers) : [];
+
   const cells = useMemo(() => {
     if (!ready || !sameIssue) return null;
     const zqL = fzq.levels;
     const bzL = fbz.levels;
-    const stat = nums => {
-      const zuLiu = nums.filter(n => new Set(n.split('')).size === 3).length;
-      return { count: nums.length, numbers: nums, zuLiu, zuSan: nums.length - zuLiu };
-    };
     const diff = (a, ...excludes) => {
       const bs = new Set(excludes.flat());
       return stat(a.filter(n => !bs.has(n)).sort());
@@ -582,32 +635,21 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '博众4' : '交集容错6滤博众容错4', ...remB4, accent: ACCENT.bz.head },
       { label: twoCol ? '交集4' : '容错4滤余交集', ...inter(remZ4.numbers, remB4.numbers), accent: '#1565c0' },
     ];
-    // 交集9滤除6：容错9交集（智取9∩博众9）滤除容错6交集（智取6∩博众6），与本期容错交集模块同口径
-    const j96 = { label: twoCol ? '交集9滤除6' : '交集容错9滤交集容错6', labelLines: twoCol ? ['交集9', '滤除6'] : null, ...diff(j9, j6), accent: '#1565c0' };
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
     const bb = { label: '保本', ...stat(fExtra), accent: '#c62828' };
-    // 首页嵌入：智取/博众容错1~3 六格（与分解容错面板同口径，已剔无容错与容错1交集）
-    const rc123 = [
-      { label: '智取1', ...stat(zqL[0].numbers), accent: ACCENT.zq.head },
-      { label: '智取2', ...stat(zqL[1].numbers), accent: ACCENT.zq.head },
-      { label: '智取3', ...stat(zqL[2].numbers), accent: ACCENT.zq.head },
-      { label: '博众1', ...stat(bzL[0].numbers), accent: ACCENT.bz.head },
-      { label: '博众2', ...stat(bzL[1].numbers), accent: ACCENT.bz.head },
-      { label: '博众3', ...stat(bzL[2].numbers), accent: ACCENT.bz.head },
-    ];
-    return { row1, row2, bb, rc123, j96 };
+    return { row1, row2, bb };
   }, [ready, sameIssue, fzq, fbz, twoCol, fExtra]);
 
-  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-14 容错1~3六格、15 首页交集9滤除6框
-  const [beiTexts, setBeiTexts] = useState(['1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1', '1']);
+  // 倍数下标：0-3 容错5行、4-7 容错4行、8 保本、9-24 家谱四分支四层16格
+  const [beiTexts, setBeiTexts] = useState(Array(25).fill('1'));
   const setBeiAt = (idx, v) => setBeiTexts(t => t.map((x, j) => (j === idx ? v : x)));
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
   const drawDateLabel = `${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日`;
   const [drawText, setDrawText] = useState('');
   const draw = drawText.length === 3 ? drawText : null;
-  // 首页两列视图已删除容错5行，中N格只数剩余可见格（含交集9滤除6框）
-  const drawHitCount = draw && cells ? [...cells.row2, cells.bb, ...cells.rc123, cells.j96].filter(c => c.numbers.includes(draw)).length : 0;
+  // 首页两列视图已删除容错5行，中N格只数剩余可见格（保本类框+家谱16格）
+  const drawHitCount = draw ? [...(cells ? [...cells.row2, cells.bb] : []), ...familyAll].filter(c => c.numbers.includes(draw)).length : 0;
   const [myText, setMyText] = useState('');
   const myNumbers = useMemo(() => {
     const tokens = myText.split(/[\s,，、;；]+/).filter(t => /^\d{1,3}$/.test(t));
@@ -621,10 +663,10 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
   const myHit = draw ? myResult.includes(draw) : false;
   const calc = useMemo(() => {
     if (!cells) return null;
-    // 容错1~3六格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
-    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）；交集9滤除6框仅首页参与（下标15）
-    const base = [...cells.row1, ...cells.row2, cells.bb, ...cells.rc123];
-    const all = (twoCol ? [...base, cells.j96] : base).map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
+    // 家谱16格与已有模块同口径：倍数计入合计注数与投入，并随复制栏输出
+    // 首页两列视图不展示容错5行：其注数与号码也不进合计与复制栏（下标0-3即该行）；家谱16格仅首页参与（下标9-24）
+    const base = [...cells.row1, ...cells.row2, cells.bb, ...(twoCol ? familyAll : [])];
+    const all = base.map((c, i) => ({ c, i })).filter(x => !x.c.isHeader && !(twoCol && x.i < 4));
     const unitFen = moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2;
     let totalBets = 0;
     let totalFen = 0;
@@ -635,7 +677,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       const fen = bets * unitFen;
       totalBets += bets;
       totalFen += fen;
-      return { label: c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i] || c.accent, numbers: c.numbers };
+      return { label: c.calcLabel || c.label, count: c.count, bei, bets, money: fen / 100, isBb, accent: CALC_TINTS[i] || c.accent, numbers: c.numbers };
     });
     const ordered = [...rows.filter(r => !r.isBb), ...rows.filter(r => r.isBb)];
     const groups = [];
@@ -648,7 +690,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     const uniqSet = new Set();
     all.forEach(({ c }) => c.numbers.forEach(n => uniqSet.add(n)));
     return { rows: ordered, groups, totalBets, totalMoney: totalFen / 100, uniqueBets: uniqSet.size };
-  }, [cells, beiTexts, moneyMode, twoCol]);
+  }, [cells, beiTexts, moneyMode, twoCol, familyAll]);
   const betCopy = useMemo(() => (calc ? calc.rows.map(r => `${r.numbers.join(' ')}\n${r.label} ${r.count}注×${r.bei}倍=${r.money}元（${modeName}）`).join('\n') : ''), [calc, modeName]);
   const bbBei = Math.max(1, parseInt(beiTexts[8], 10) || 1);
   const bbMoney = cells ? cells.bb.count * bbBei * (moneyMode === 'yuan' ? 200 : moneyMode === 'jiao' ? 20 : 2) / 100 : 0;
@@ -730,32 +772,10 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 ))}
               </div>
             )}
-            {twoCol ? (
-              <div style={{ position: 'relative', border: '2px solid #1565c0', borderRadius: 8, background: 'linear-gradient(180deg, #f6faff 0%, #e8f1fd 100%)', padding: 6, boxShadow: '0 4px 12px rgba(21, 101, 192, .22), inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
-                <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #42a5f5, #1565c0)', borderRadius: 999, boxShadow: '0 2px 6px rgba(21, 101, 192, .45)' }}>交集类</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
-                  <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
-                    <div style={{ flex: 'none', display: 'flex' }}>
-                      <LevelCell cell={cells.row2[0]} accent={cells.row2[0].accent} hideZu showBei beiText={beiTexts[4]} onBeiText={v => setBeiAt(4, v)} verify={draw} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <LevelCell cell={cells.row2[3]} accent={cells.row2[3].accent} hideZu showBei beiText={beiTexts[7]} onBeiText={v => setBeiAt(7, v)} verify={draw} />
-                    </div>
-                  </div>
-                  <LevelCell cell={cells.j96} accent={cells.j96.accent} hideZu showBei beiText={beiTexts[15]} onBeiText={v => setBeiAt(15, v)} verify={draw} />
-                </div>
-              </div>
-            ) : (
+            {!twoCol && (
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
                 {cells.row2.map((cell, i) => (
                   <LevelCell key={i} cell={cell} accent={cell.accent} hideZu={twoCol} showBei={twoCol} beiText={beiTexts[4 + i]} onBeiText={v => setBeiAt(4 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
-                ))}
-              </div>
-            )}
-            {twoCol && (
-              <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 6 }}>
-                {cells.rc123.map((cell, i) => (
-                  <LevelCell key={i} cell={cell} accent={cell.accent} showBei beiText={beiTexts[9 + i]} onBeiText={v => setBeiAt(9 + i, v)} verify={twoCol ? draw : null} spanAll={cols === 1} />
                 ))}
               </div>
             )}
@@ -775,7 +795,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
               </div>
             )}
           </>
-        ) : (
+        ) : (!familyCells ? (
           <div style={{ fontSize: 13, color: '#999', textAlign: 'center', padding: 16 }}>
             {twoCol
               ? '联系作者：'
@@ -783,7 +803,17 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 ? `智取目标期 ${decompIssue || '—'} 与博众目标期 ${bozhongIssue || '—'} 不一致，暂停计算`
                 : '需智取与博众分解条件及直选高倍组六候选均已就绪后计算')}
           </div>
-        )}
+        ) : null)}
+        {twoCol && familyCells && familyCells.map((b, bi) => (
+          <div key={b.key} style={{ position: 'relative', border: `2px solid ${b.accent}`, borderRadius: 8, background: `linear-gradient(180deg, #ffffff 0%, ${b.accent}14 100%)`, padding: 6, boxShadow: `0 4px 12px ${b.accent}38, inset 0 1px 0 rgba(255, 255, 255, .85)` }}>
+            <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: `linear-gradient(90deg, ${b.accent}b3, ${b.accent})`, borderRadius: 999, boxShadow: `0 2px 6px ${b.accent}73` }}>{b.chip}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+              {b.layers.map((cell, li) => (
+                <LevelCell key={cell.label} cell={cell} accent={b.accent} hideZu showBei beiText={beiTexts[9 + bi * 4 + li]} onBeiText={v => setBeiAt(9 + bi * 4 + li, v)} verify={draw} spanAll={cols === 1} />
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
     {twoCol && (
@@ -836,6 +866,7 @@ export default function DecompRongCuoPanel({
   wuRongCuoNumbers = [],
   strategyExtraNumbers = [],
   reservedPools = { jiaoji: [], zonghe: [] },
+  familyTexts = {},
   strategyOnly = false,
   mergeKillNumbers = [],
 }) {
@@ -874,6 +905,7 @@ export default function DecompRongCuoPanel({
         bozhongResult={bz}
         strategyExtraNumbers={strategyExtraNumbers}
         reservedPools={reservedPools}
+        familyTexts={familyTexts}
         mergeKillNumbers={mergeKillNumbers}
       />
     );
@@ -889,6 +921,7 @@ export default function DecompRongCuoPanel({
         bozhongResult={bz}
         strategyExtraNumbers={strategyExtraNumbers}
         reservedPools={reservedPools}
+        familyTexts={familyTexts}
         mergeKillNumbers={mergeKillNumbers}
       />
       {/* 智取（黄）与博众（绿）并排等高贴边 */}
