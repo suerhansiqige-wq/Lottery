@@ -284,7 +284,22 @@ for (const app of dueApps) {
     }
 
     // 【写入闸门】新期号必须从 lastIssue 起连续递增，出现跳号说明源数据异常，放弃写入
-    const gap = fresh.filter((d, i) => Number(d.issue) !== Number(lastIssue) + i + 1);
+    // 【跨年特判】期号=两位年份+三位序号，元旦序号归零（如 26356 的下一期是 27001），
+    // "次年第1期"视为正常连续，否则每年跨年首期都会被误判跳号拒写、自动同步瘫痪
+    const isNextIssue = (prev, cur) => {
+      const py = Number(prev.slice(0, 2));
+      const ps = Number(prev.slice(2));
+      const cy = Number(cur.slice(0, 2));
+      const cs = Number(cur.slice(2));
+      if (cy === py) return cs === ps + 1;
+      return cy === py + 1 && cs === 1;
+    };
+    const gap = [];
+    let expected = lastIssue;
+    for (const d of fresh) {
+      if (!isNextIssue(expected, d.issue)) gap.push(d);
+      expected = d.issue;
+    }
     if (gap.length > 0) {
       console.log(`[${app.name}] 期号不连续（本地最新 ${lastIssue}，源给出 ${fresh.map(d => d.issue).join(',')}），为保护数据完整性放弃本次写入`);
       problems.push(`${app.name} 期号不连续（本地最新 ${lastIssue}，源给出 ${fresh.map(d => d.issue).join(',')}）`);

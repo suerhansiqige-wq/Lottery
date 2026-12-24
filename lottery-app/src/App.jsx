@@ -472,6 +472,112 @@ function App() {
   const decompIssue = nextIssue;
   const bozhongIssue = nextIssue;
 
+  // ============================================================
+  // 【跨年幽灵期号键迁移】期号=两位年份+三位序号，元旦序号归零（如26356的下一期是27001）。
+  // 年末最后一期当晚，预留行显示"加1"猜出的幽灵期号（如26357），用户当晚录入的
+  // 分解/博众/断组等条件全挂在幽灵键下；新年首期真实数据同步后键对不上，
+  // 该期筛选列与历史验证全部落空。这里用 localStorage 记录上次见到的最后一期，
+  // 发现年份跳变时把幽灵键下文本迁到新年首期键（幽灵键有内容且目标键为空才迁，不覆盖），
+  // 线上（数据文件更新后刷新页面）与本机（点同步后立即）两种时序都生效。
+  // ============================================================
+  useEffect(() => {
+    if (!lastIssueNum) return;
+    const cur = String(lastIssueNum);
+    let prevLast = null;
+    try { prevLast = localStorage.getItem('3d_lastSeenIssue'); } catch { /* 忽略 */ }
+    if (prevLast === cur) return;
+    const prevYear = prevLast ? Number(prevLast.slice(0, 2)) : NaN;
+    if (!prevLast || Number(cur.slice(0, 2)) <= prevYear) {
+      // 年内正常加1或首次记录：只记下最新最后一期
+      try { localStorage.setItem('3d_lastSeenIssue', cur); } catch { /* 忽略 */ }
+      return;
+    }
+    const ghost = String(Number(prevLast) + 1);
+    const target = baseData
+      .map(d => String(d.issue))
+      .filter(i => Number(i.slice(0, 2)) > prevYear)
+      .sort((a, b) => Number(a) - Number(b))[0];
+    if (!target) {
+      try { localStorage.setItem('3d_lastSeenIssue', cur); } catch { /* 忽略 */ }
+      return;
+    }
+    // 以 localStorage 为共享事实源先同步迁移，再把结果同步进 React 状态：
+    // 多个页签同时开着时，谁先触发谁完成迁移，不存在"标记被消费但内容没迁"的竞态
+    let migratedAny = false;
+    const migrateStore = (storageKey, setState) => {
+      let raw = {};
+      try { raw = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { raw = {}; }
+      const v = raw[ghost];
+      if (typeof v !== 'string' || !v.trim()) return;
+      const nextRaw = { ...raw };
+      delete nextRaw[ghost];
+      if (!(typeof raw[target] === 'string' && raw[target].trim())) {
+        nextRaw[target] = v; // 目标键已有用户内容时不覆盖
+        migratedAny = true;
+      }
+      safeSetItem(storageKey, JSON.stringify(nextRaw));
+      setState(prev => {
+        const n = { ...prev };
+        delete n[ghost];
+        if (nextRaw[target] !== undefined) n[target] = nextRaw[target];
+        return n;
+      });
+    };
+    migrateStore('3d_decompTexts', setDecompTextsState);
+    migrateStore('3d_bozhongTexts', setBozhongTextsState);
+    migrateStore('3d_lajiTexts', setLajiTextsState);
+    migrateStore('3d_duanZuZQTexts', setDuanZuZQTextsState);
+    migrateStore('3d_duanZuBZTexts', setDuanZuBZTextsState);
+    migrateStore('3d_selfPick', setSelfPickTextsState);
+    migrateStore('3d_selfPickJx', setSelfPickJxTextsState);
+    migrateStore('3d_zhiXuanGaoBei', setZhiXuanGaoBeiTextsState);
+    // 高倍运算表键为「期号|列名」，按前缀迁移
+    (() => {
+      let raw = {};
+      try { raw = JSON.parse(localStorage.getItem('3d_gaobeiEdits') || '{}'); } catch { raw = {}; }
+      const prefix = ghost + '|';
+      const keys = Object.keys(raw).filter(k => k.indexOf(prefix) === 0);
+      if (keys.length === 0) return;
+      const nextRaw = { ...raw };
+      keys.forEach(k => {
+        const nk = target + '|' + k.slice(prefix.length);
+        if (nextRaw[nk] === undefined && typeof nextRaw[k] === 'string' && nextRaw[k].trim()) {
+          nextRaw[nk] = nextRaw[k];
+          migratedAny = true;
+        }
+        delete nextRaw[k];
+      });
+      safeSetItem('3d_gaobeiEdits', JSON.stringify(nextRaw));
+      setGaobeiEditsState(prev => {
+        const n = { ...prev };
+        let touched = false;
+        keys.forEach(k => {
+          if (k in n) { delete n[k]; touched = true; }
+          const nk = target + '|' + k.slice(prefix.length);
+          if (n[nk] === undefined && nextRaw[nk] !== undefined) { n[nk] = nextRaw[nk]; touched = true; }
+        });
+        return touched ? n : prev;
+      });
+    })();
+    try { localStorage.setItem('3d_lastSeenIssue', cur); } catch { /* 忽略 */ }
+    // 迁移后向云端补推一次备份（等React重渲染后通过ref读最新值）
+    if (migratedAny && getGistToken()) {
+      setTimeout(() => {
+        saveToGist({
+          decompTexts: decompTextsRef.current,
+          bozhongTexts: bozhongTextsRef.current,
+          lajiTexts: lajiTextsRef.current,
+          duanZuZQTexts: duanZuZQTextsRef.current,
+          duanZuBZTexts: duanZuBZTextsRef.current,
+        });
+        try {
+          const g = JSON.parse(localStorage.getItem('3d_gaobeiEdits') || '{}');
+          if (Object.keys(g).length > 0) saveToGist({ gaobeiEdits: g });
+        } catch { /* 忽略 */ }
+      }, 500);
+    }
+  }, [lastIssueNum, baseData]);
+
   // 直选高倍组六号码（从 FullDataTable 计算结果中获取，排除组三）
   const [zhiXuanGaoBeiZuLiu, setZhiXuanGaoBeiZuLiu] = useState([]);
   const handleZhiXuanGaoBeiZuLiuChange = useCallback((numbers) => {
