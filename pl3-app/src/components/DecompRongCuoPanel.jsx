@@ -17,6 +17,11 @@ const ACCENT = {
   zq: { bg: '#fffde7', border: '#f9a825', head: '#f57f17', tag: '智取' },
   bz: { bg: '#e8f5e9', border: '#43a047', head: '#1b5e20', tag: '博众' },
 };
+// 首页模块主题色（2026-12-24 用户定同色系深浅六档）：福彩3D红系、排列三蓝系，六模块框各一档便於分辨
+const HUES = {
+  red: { bb: '#b71c1c', l3: '#e53935', zq: '#d84315', bz: '#ff7043', pzq: '#d81b60', pbz: '#ad1457', frame: '#c0392b', chipA: '#e74c3c', chipB: '#c0392b', bbBg: '#ffebee', total: '#c62828', myBg: '#fff5f4' },
+  blue: { bb: '#0d47a1', l3: '#1e88e5', zq: '#42a5f5', bz: '#283593', pzq: '#00838f', pbz: '#5e35b1', frame: '#1565c0', chipA: '#42a5f5', chipB: '#1565c0', bbBg: '#e8f1fd', total: '#1565c0', myBg: '#e3f2fd' },
+};
 
 /**
  * 把「无容错」号码和「容错1交集」号码从分解面板的容错1~8 展示中剔除。
@@ -493,7 +498,8 @@ function InterModule({ decompIssue, bozhongIssue, decompResult, bozhongResult })
 }
 
 /** 投注策略：容错1原样 + 智3博3交集 + 8滤3剩余 + 2滤双方1，各格独立复制 */
-function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false, mergeKillNumbers = [], familyTexts = {} }) {
+function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult, strategyExtraNumbers = [], reservedPools = { jiaoji: [], zonghe: [] }, twoCol = false, mergeKillNumbers = [], familyTexts = {}, appHue = 'red' }) {
+  const HUE = HUES[appHue === 'blue' ? 'blue' : 'red'];
   const sameIssue = !!decompIssue && decompIssue === bozhongIssue;
   const ready = !!decompResult && decompResult.valid && !!bozhongResult && bozhongResult.valid
     && decompResult.total > 0 && bozhongResult.total > 0;
@@ -568,10 +574,10 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     const tol4 = inter(4);
     const tol3 = inter(3);
     const branches = [
-      { key: 'zq', chip: '智取', accent: ACCENT.zq.head },
-      { key: 'bz', chip: '博众', accent: ACCENT.bz.head },
-      { key: 'pzq', chip: '前智', accent: ACCENT.zq.head },
-      { key: 'pbz', chip: '前博', accent: ACCENT.bz.head },
+      { key: 'zq', chip: '智取', accent: HUE.zq },
+      { key: 'bz', chip: '博众', accent: HUE.bz },
+      { key: 'pzq', chip: '前智', accent: HUE.pzq },
+      { key: 'pbz', chip: '前博', accent: HUE.pbz },
     ].map(b => ({
       ...b,
       layers: [
@@ -588,7 +594,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: '容3交', accent: '#283593', ...stat(tol3) },
     ];
     return { branches, level3 };
-  }, [sameIssue, reservedPools, familyTexts]);
+  }, [sameIssue, reservedPools, familyTexts, appHue]);
   const familyAll = familyCells ? [...familyCells.level3, ...familyCells.branches.flatMap(b => b.layers)] : [];
 
   const cells = useMemo(() => {
@@ -615,9 +621,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       { label: twoCol ? '交集5' : '容错5滤余交集', ...inter(remZ.numbers, remB.numbers), accent: '#1565c0' },
     ];
     // 保本格：保本投注 ∪（综合滤直选高倍后，仅组六按智取与博众容错9交集筛选，任意一边无容错也保留，组三不筛选），整行置顶
-    const bb = { label: '保本', ...stat(fExtra), accent: '#c62828' };
+    const bb = { label: '保本', ...stat(fExtra), accent: HUE.bb };
     return { row1, bb };
-  }, [ready, sameIssue, fzq, fbz, twoCol, fExtra]);
+  }, [ready, sameIssue, fzq, fbz, twoCol, fExtra, appHue]);
 
   const [moneyMode, setMoneyMode] = useState('fen');
   const modeName = moneyMode === 'yuan' ? '元模式' : moneyMode === 'jiao' ? '角模式' : '分模式';
@@ -687,9 +693,9 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
 
   return (
     <div ref={wrapRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-    <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', overflow: 'hidden' }}>
+    <div style={{ border: `2px solid ${HUE.frame}`, borderRadius: 6, background: HUE.myBg, overflow: 'hidden' }}>
       <div style={{
-        padding: '6px 10px', background: 'linear-gradient(135deg, #e74c3c, #c0392b)', color: '#fff',
+        padding: '6px 10px', background: `linear-gradient(135deg, ${HUE.chipA}, ${HUE.chipB})`, color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
       }}>
         {twoCol ? (
@@ -701,7 +707,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
                 onChange={e => setDrawText(e.target.value.replace(/\D/g, '').slice(0, 3))}
                 inputMode="numeric"
                 title="手动输入开奖号验证命中格数"
-                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: '#c0392b', outline: 'none', background: '#fff' }}
+                style={{ width: 96, fontSize: 18, fontWeight: 700, textAlign: 'center', border: 'none', borderRadius: 4, padding: '4px 6px', color: HUE.frame, outline: 'none', background: '#fff' }}
               />
               {draw && <span style={{ fontSize: 12, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>中{drawHitCount}格</span>}
             </span>
@@ -719,13 +725,13 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         {cells ? (
           <>
             {twoCol ? (
-              <div style={{ position: 'relative', border: '2px solid #c0392b', borderRadius: 8, background: 'linear-gradient(180deg, #fff7f6 0%, #ffe9e6 100%)', padding: 6, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 4px 12px rgba(192, 57, 43, .22), inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
-                <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #e74c3c, #c0392b)', borderRadius: 999, boxShadow: '0 2px 6px rgba(192, 57, 43, .45)' }}>保本类</span>
-                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei bg="#ffebee" verify={draw} amountText={bbAmountText} />
+              <div style={{ position: 'relative', border: `2px solid ${HUE.bb}`, borderRadius: 8, background: `linear-gradient(180deg, #ffffff 0%, ${HUE.bb}14 100%)`, padding: 6, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: `0 4px 12px ${HUE.bb}38, inset 0 1px 0 rgba(255, 255, 255, .85)` }}>
+                <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: `linear-gradient(90deg, ${HUE.bb}b3, ${HUE.bb})`, borderRadius: 999, boxShadow: `0 2px 6px ${HUE.bb}73` }}>保本类</span>
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} hideZu showBei bg={HUE.bbBg} verify={draw} amountText={bbAmountText} />
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
-                <LevelCell cell={cells.bb} accent={cells.bb.accent} bg="#ffebee" amountText={bbAmountText} />
+                <LevelCell cell={cells.bb} accent={cells.bb.accent} bg={HUE.bbBg} amountText={bbAmountText} />
               </div>
             )}
             {!twoCol && (
@@ -746,8 +752,8 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
           </div>
         ) : null)}
         {twoCol && familyCells && (
-          <div style={{ position: 'relative', border: '2px solid #455a64', borderRadius: 8, background: 'linear-gradient(180deg, #ffffff 0%, #455a6414 100%)', padding: 6, boxShadow: '0 4px 12px #455a6438, inset 0 1px 0 rgba(255, 255, 255, .85)' }}>
-            <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: 'linear-gradient(90deg, #455a64b3, #455a64)', borderRadius: 999, boxShadow: '0 2px 6px #455a6473' }}>三级</span>
+          <div style={{ position: 'relative', border: `2px solid ${HUE.l3}`, borderRadius: 8, background: `linear-gradient(180deg, #ffffff 0%, ${HUE.l3}14 100%)`, padding: 6, boxShadow: `0 4px 12px ${HUE.l3}38, inset 0 1px 0 rgba(255, 255, 255, .85)` }}>
+            <span style={{ position: 'absolute', top: -8, left: 12, padding: '1px 8px', fontSize: 10, fontWeight: 800, letterSpacing: 2, color: '#fff', background: `linear-gradient(90deg, ${HUE.l3}b3, ${HUE.l3})`, borderRadius: 999, boxShadow: `0 2px 6px ${HUE.l3}73` }}>三级</span>
             <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
               {familyCells.level3.map((cell, li) => (
                 <LevelCell key={cell.label} cell={cell} accent={cell.accent} hideZu showBei verify={draw} spanAll={cols === 1} />
@@ -768,12 +774,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
         {twoCol && calc && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-              <button onClick={() => setMoneyMode('fen')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'fen' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'fen' ? '#1565c0' : '#fff', color: moneyMode === 'fen' ? '#fff' : '#555' }}>分模式</button>
-              <button onClick={() => setMoneyMode('jiao')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'jiao' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'jiao' ? '#1565c0' : '#fff', color: moneyMode === 'jiao' ? '#fff' : '#555' }}>角模式</button>
-              <button onClick={() => setMoneyMode('yuan')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'yuan' ? '#1565c0' : '#bbb'}`, borderRadius: 3, background: moneyMode === 'yuan' ? '#1565c0' : '#fff', color: moneyMode === 'yuan' ? '#fff' : '#555' }}>元模式</button>
+              <button onClick={() => setMoneyMode('fen')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'fen' ? HUE.total : '#bbb'}`, borderRadius: 3, background: moneyMode === 'fen' ? HUE.total : '#fff', color: moneyMode === 'fen' ? '#fff' : '#555' }}>分模式</button>
+              <button onClick={() => setMoneyMode('jiao')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'jiao' ? HUE.total : '#bbb'}`, borderRadius: 3, background: moneyMode === 'jiao' ? HUE.total : '#fff', color: moneyMode === 'jiao' ? '#fff' : '#555' }}>角模式</button>
+              <button onClick={() => setMoneyMode('yuan')} style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', cursor: 'pointer', border: `1px solid ${moneyMode === 'yuan' ? HUE.total : '#bbb'}`, borderRadius: 3, background: moneyMode === 'yuan' ? HUE.total : '#fff', color: moneyMode === 'yuan' ? '#fff' : '#555' }}>元模式</button>
             </div>
-            <div style={{ border: '1px solid #c0392b', borderRadius: 4, background: '#fff', padding: 6 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: '#c62828' }}>
+            <div style={{ border: `1px solid ${HUE.total}`, borderRadius: 4, background: '#fff', padding: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, color: HUE.total }}>
               <span>合计 {calc.totalBets}注（20格去重）</span>
               <span>投入 {calc.totalMoney}元</span>
             </div>
@@ -783,7 +789,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       </div>
     </div>
     {twoCol && (
-      <div style={{ border: '2px solid #c0392b', borderRadius: 6, background: '#e3f2fd', padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
+      <div style={{ border: `2px solid ${HUE.frame}`, borderRadius: 6, background: HUE.myBg, padding: 8, display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
         <textarea
           value={myText}
           onChange={e => setMyText(e.target.value)}
@@ -835,6 +841,7 @@ export default function DecompRongCuoPanel({
   familyTexts = {},
   strategyOnly = false,
   mergeKillNumbers = [],
+  appHue = 'red',
 }) {
   // 无容错号码只进「保本投注」框：从两套结果的容错1~8 / 交集 / 合并频次中剔除
   const wuSet = useMemo(() => new Set(wuRongCuoNumbers), [wuRongCuoNumbers]);
@@ -873,6 +880,7 @@ export default function DecompRongCuoPanel({
         reservedPools={reservedPools}
         familyTexts={familyTexts}
         mergeKillNumbers={mergeKillNumbers}
+        appHue={appHue}
       />
     );
   }
@@ -889,6 +897,7 @@ export default function DecompRongCuoPanel({
         reservedPools={reservedPools}
         familyTexts={familyTexts}
         mergeKillNumbers={mergeKillNumbers}
+        appHue={appHue}
       />
       {/* 智取（黄）与博众（绿）并排等高贴边 */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>

@@ -1023,6 +1023,7 @@ function App() {
       wuRongCuoNumbers={wuRongCuoNumbers}
       strategyExtraNumbers={strategyExtraNumbers}
       reservedPools={reservedPools}
+      appHue="red"
       familyTexts={{
         zq: decompTexts[nextIssue] || '',
         bz: bozhongTexts[nextIssue] || '',

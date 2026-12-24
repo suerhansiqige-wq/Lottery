@@ -874,6 +874,7 @@ function App({ forceView } = {}) {
       wuRongCuoNumbers={wuRongCuoNumbers}
       strategyExtraNumbers={strategyExtraNumbers}
       reservedPools={reservedPools}
+      appHue="blue"
       familyTexts={{
         zq: decompTexts[nextIssue] || '',
         bz: bozhongTexts[nextIssue] || '',
