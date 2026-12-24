@@ -748,7 +748,7 @@ function FullDataTable({
 
   // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
   const chainCache = useMemo(() => ({
-    zonghe: new Map(), oldsi: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), liushai: new Map(), qishai: new Map(), kill150gl: new Map(), kjgl: new Map(), bashai: new Map(), xhd: new Map(),
+    zonghe: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), liushai: new Map(), qishai: new Map(), kill150gl: new Map(), kjgl: new Map(), bashai: new Map(), xhd: new Map(),
   }), [fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
   const cached = (map, issue, fn) => {
     const hit = map.get(issue);
@@ -862,6 +862,7 @@ function FullDataTable({
         n0: res.none ? res.none.numbers : null,
         n1: res.levels && res.levels[0] ? res.levels[0].numbers : null,
         n9: res.levels && res.levels[8] ? res.levels[8].numbers : null,
+        n7: res.levels && res.levels[6] ? res.levels[6].numbers : null,
         n4: res.levels && res.levels[3] ? res.levels[3].numbers : null,
         n3: res.levels && res.levels[2] ? res.levels[2].numbers : null,
       };
@@ -891,7 +892,9 @@ function FullDataTable({
       const b4 = bz && bz.n4 ? new Set(bz.n4) : null;
       const z3 = zq && zq.n3 ? new Set(zq.n3) : null;
       const b3 = bz && bz.n3 ? new Set(bz.n3) : null;
-      map.set(iss, { j0, j9, j1, j0j, z4, b4, z3, b3 });
+      const z7 = zq && zq.n7 ? new Set(zq.n7) : null;
+      const b7 = bz && bz.n7 ? new Set(bz.n7) : null;
+      map.set(iss, { j0, j9, j1, j0j, z4, b4, z3, b3, z7, b7 });
     }
     return map;
   }, [decompTexts, bozhongTexts]);
@@ -912,31 +915,29 @@ function FullDataTable({
     });
   };
 
-  // 旧链四筛（固定口径）：综合池依次滤断1-2杀6-5杀8-7、三筛规则、容错1交，仅为复刻页初筛池提取容错0号码服务，不随新初筛链变化
-  const computeSiShaiOldChainNumbers = (issue) => {
-    if (!issue) return [];
-    return cached(chainCache.oldsi, issue, () => {
-      const ci = ciShaiFromBase(computeZongHeNumbers(issue), issue);
-      const san = sanShaiFromBase(ci, issue);
-      const jiao = rcJiaoIndex.get(issue);
-      const j1 = jiao ? jiao.j1 : null;
-      if (!j1) return san;
-      return san.filter(n => !j1.has(n));
-    });
-  };
-
-  // 计算任意期号的复刻页初筛列候选池：当期综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）
+  // 计算任意期号的复刻页初筛列候选池：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错7三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众（2026-12-24 用户口径变更）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.chushai, issue, () => {
       const base = computeZongHeNumbers(issue);
       const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
       BAOZI_ALL.forEach(n => pool.add(n));
-      const jiao = rcJiaoIndex.get(issue);
-      if (jiao && jiao.j9) jiao.j9.forEach(n => pool.add(n));
-      if (jiao && jiao.j0) {
-        for (const n of computeSiShaiOldChainNumbers(issue)) if (jiao.j0.has(n)) pool.add(n);
-      }
+      const cur = rcJiaoIndex.get(issue);
+      const pre = rcJiaoIndex.get(String(Number(issue) - 1));
+      const z7c = cur ? cur.z7 : null;
+      const b7c = cur ? cur.b7 : null;
+      const z7p = pre ? pre.z7 : null;
+      const b7p = pre ? pre.b7 : null;
+      const addTri = (a, b, c) => {
+        if (!a || !b || !c) return;
+        const bs = new Set(b);
+        const cs = new Set(c);
+        for (const n of a) if (bs.has(n) && cs.has(n)) pool.add(n);
+      };
+      addTri(z7c, b7c, z7p);
+      addTri(z7c, b7c, b7p);
+      addTri(b7c, z7p, b7p);
+      addTri(z7c, z7p, b7p);
       return [...pool].sort();
     });
   };
@@ -1909,7 +1910,7 @@ function FullDataTable({
     );
   };
 
-  // 复刻页初筛列：综合池组三豹子加智取博众容错9交集号码再加旧链四筛容错0号码，验证开奖号是否在池内
+  // 复刻页初筛列：综合池组三豹子加四个容错7三交集合集，验证开奖号是否在池内
   const renderChuShaiFuKeCell = (issue) => {
     const filtered = computeChuShaiFuKeNumbers(issue);
 
@@ -2413,7 +2414,7 @@ function FullDataTable({
                 {SHOW_KILL150_GL_COL && <th title="杀150注列号码滤除组三与豹子后只留组六形态，再滤除智取分解容错3与博众分解容错3的号码（容错3候选池=杀150注列号码）；✓=奖号不在过滤后杀集(杀对)，✗=奖号被杀(误杀)">杀150注过滤</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
                 {SHOW_KJ_GL_COL && <th title="开奖号杀号列号码滤除组三与豹子后只留组六形态，再滤除智取分解容错3与博众分解容错3的号码（容错3候选池=开奖号杀号列号码）；✓=奖号不在过滤后杀集(杀对)，✗=奖号被杀(误杀)">开奖号过滤</th>}
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池中的组三号码与全部豹子号（000至999），加上智取分解容错9与博众分解容错9的交集号码，再加旧链四筛池中的容错0号码（智取或博众单边容错0）；✓=在池内，✗=不在池内">初筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错7三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
@@ -2680,7 +2681,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 初筛 - 预留行：复刻页在容错10左侧，下期综合池组三豹子加容错9交加旧链四筛容错0注数（尚未开奖，无对错） */}
+                  {/* 初筛 - 预留行：复刻页在容错10左侧，下期综合池组三豹子加四个容错7三交集合集注数（尚未开奖，无对错） */}
                   {forceShowAll && SHOW_ZONGHE_COL && (() => {
                     const filtered = computeChuShaiFuKeNumbers(appNextIssue);
                     return (
