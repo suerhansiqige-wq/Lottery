@@ -19,7 +19,7 @@ async function copyText(text) {
   }
 }
 
-function TreeNode({ name, sub, numbers, accent, bg, hideCopy = false }) {
+function TreeNode({ name, sub, numbers, accent, bg }) {
   const [copied, setCopied] = useState(false);
   const list = numbers || [];
   return (
@@ -28,7 +28,6 @@ function TreeNode({ name, sub, numbers, accent, bg, hideCopy = false }) {
       {sub ? <div style={{ fontSize: 10, color: '#777', lineHeight: 1.4 }}>{sub}</div> : null}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2 }}>
         <span style={{ fontSize: 11, fontWeight: 700, color: '#333' }}>{list.length}注</span>
-        {hideCopy ? null : (
         <button
           onClick={async () => {
             if (!list.length) return;
@@ -41,7 +40,6 @@ function TreeNode({ name, sub, numbers, accent, bg, hideCopy = false }) {
         >
           {copied ? '已复制✓' : '复制'}
         </button>
-        )}
       </div>
     </div>
   );
@@ -161,7 +159,7 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
       {/* 第四级四分支父级为第三级组六（五列均分，中心50%） */}
       <ChildRow parentX={50} children={data.branches.map(b => (
         <div key={b.key}>
-          <TreeNode name={`第四级 ${b.name}`} sub="以第三级组六为父级，四层合计" numbers={b.union} accent={b.accent} bg={b.bg} hideCopy />
+          <TreeNode name={`第四级 ${b.name}`} sub="以第三级组六为父级，四层合计" numbers={b.union} accent={b.accent} bg={b.bg} />
           {b.layers.map(l => (
             <React.Fragment key={l.name}>
               <Stub h={10} />
