@@ -905,7 +905,7 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的复刻页初筛列候选池：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（2026-12-24 用户口径变更）
+  // 计算任意期号的复刻页初筛列候选池：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码，加上同池四组分解容错4合并后出现1次或2次的号码（2026-12-24 用户口径变更）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.chushai, issue, () => {
@@ -939,8 +939,9 @@ function FullDataTable({
         for (const ch of n) if (danSet.has(Number(ch))) dc++;
         return dc === 1 || dc === 2;
       });
+      const fourTexts = [(decompTexts || {})[issue], (bozhongTexts || {})[issue], (decompTexts || {})[preIss], (bozhongTexts || {})[preIss]];
       const cnt0 = new Map();
-      [(decompTexts || {})[issue], (bozhongTexts || {})[issue], (decompTexts || {})[preIss], (bozhongTexts || {})[preIss]].forEach(t => {
+      fourTexts.forEach(t => {
         const g = parseDecompGroups(t || '');
         if (!g.length) return;
         const r = computeRongCuo(g, reduced);
@@ -948,6 +949,16 @@ function FullDataTable({
         for (const n of r.none.numbers) cnt0.set(n, (cnt0.get(n) || 0) + 1);
       });
       for (const [n, c] of cnt0) if (c === 1) pool.add(n);
+      // 容错4部分（2026-12-24 用户新增）：同一循环胆滤1-2胆并滤除初筛池组六后的池，四组做容错4分解（errorCount累计1至4），合并计数恰好出现1次或2次的号码入池
+      const cnt4 = new Map();
+      fourTexts.forEach(t => {
+        const g = parseDecompGroups(t || '');
+        if (!g.length) return;
+        const r = computeRongCuo(g, reduced);
+        if (!r || !r.levels || !r.levels[3]) return;
+        for (const n of r.levels[3].numbers) cnt4.set(n, (cnt4.get(n) || 0) + 1);
+      });
+      for (const [n, c] of cnt4) if (c === 1 || c === 2) pool.add(n);
       return [...pool].sort();
     });
   };
@@ -1882,7 +1893,7 @@ function FullDataTable({
     );
   };
 
-  // 复刻页初筛列：综合池组三豹子加四个容错5三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次号码，验证开奖号是否在池内
+  // 复刻页初筛列：综合池组三豹子加四个容错5三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次与四组容错4出现1-2次号码，验证开奖号是否在池内
   const renderChuShaiFuKeCell = (issue) => {
     const filtered = computeChuShaiFuKeNumbers(issue);
 
@@ -2388,7 +2399,7 @@ function FullDataTable({
                 {SHOW_KJ_GL_COL && <th title="开奖号杀号列号码滤除组三与豹子后只留组六形态，再滤除智取分解容错3与博众分解容错3的号码（容错3候选池=开奖号杀号列号码）；✓=奖号不在过滤后杀集(杀对)，✗=奖号被杀(误杀)">开奖号过滤</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码，加上同池四组分解容错4合并后出现1次或2次的号码（复刻页初筛）；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交取交集，加次筛中智取、博众单边容错0及组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
@@ -2695,7 +2706,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 初筛（复刻页）- 预留行：下期综合池组三豹子加四个容错5三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次号码注数（尚未开奖，无对错） */}
+                  {/* 初筛（复刻页）- 预留行：下期综合池组三豹子加四个容错5三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次与四组容错4出现1-2次号码注数（尚未开奖，无对错） */}
                   {forceShowAll && SHOW_ZONGHE_COL && (() => {
                     const filtered = computeChuShaiFuKeNumbers(appNextIssue);
                     return (
