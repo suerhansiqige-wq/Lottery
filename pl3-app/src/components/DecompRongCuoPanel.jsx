@@ -567,7 +567,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { count: nums.length, numbers: nums, zuLiu, zuSan: nums.length - zuLiu };
   };
 
-  // 家谱第三级三格+第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三与四组容错0交集），四分支各四层；含胆码口径2026-12-26改为开奖号杀号对应码三条件
+  // 家谱第三级三格+第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三与四组容错0交集），四分支各四层；含胆码口径2026-12-26改为开奖号杀号对应码三条件任一
   const familyCells = useMemo(() => {
     const base = (reservedPools || {}).bashai || [];
     if (!sameIssue || base.length === 0) return null;
