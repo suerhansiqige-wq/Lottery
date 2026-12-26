@@ -28,6 +28,33 @@ export const RONGCUO_NONE = 0;
 /** errorCount 超出容错9 即永久淘汰的阈值 */
 export const RONGCUO_MAX = 9;
 
+// ============================================================
+// 【第二级含胆码口径，2026-12-26 用户变更】不再用循环胆过滤：
+// 取开奖号杀号列号码的各位数字按加5模10映射成对应码集合（0对5、1对6、2对7、3对8、4对9），
+// 含胆码 = 基础池中同时满足三条件的号码：含对应码至少1个数字、和值尾（三位和模10）在对应码集合、跨度（最大位减最小位）在对应码集合；
+// 不含胆码 = 基础池其余号码。复刻页家谱模块、投注策略保本格、正页家谱格三处共用此口径
+// ============================================================
+export function yingMaSetOfKjSha(kjNumbers) {
+  const set = new Set();
+  for (const num of kjNumbers || []) {
+    for (const ch of String(num)) {
+      const d = Number(ch);
+      if (d >= 0 && d <= 9) set.add((d + 5) % 10);
+    }
+  }
+  return set;
+}
+
+export function isHanDanByYingMa(n, yingSet) {
+  if (!yingSet || yingSet.size === 0) return false;
+  const ds = String(n).split('').map(Number);
+  if (ds.length !== 3) return false;
+  const hasDan = ds.some(d => yingSet.has(d));
+  const sumWei = (ds[0] + ds[1] + ds[2]) % 10;
+  const span = Math.max(ds[0], ds[1], ds[2]) - Math.min(ds[0], ds[1], ds[2]);
+  return hasDan && yingSet.has(sumWei) && yingSet.has(span);
+}
+
 /**
  * 解析分解文本为 A/B 数字集合数组
  * @param {string} text textarea 内容，每组一行，形如 "72390,18546"

@@ -1160,7 +1160,7 @@ function App({ forceView } = {}) {
           <FamilyTreeModule
             issue={nextIssue}
             baseNumbers={reservedPools.bashai || []}
-            danDigits={reservedPools.xhdDigits || []}
+            kjNumbers={reservedPools.kjShaHao || []}
             texts={{
               zq: decompTexts[nextIssue] || '',
               bz: bozhongTexts[nextIssue] || '',

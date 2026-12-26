@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
+import { parseDecompGroups, computeRongCuo, yingMaSetOfKjSha, isHanDanByYingMa } from '../utils/decompRongCuo.js';
 
 // 复刻页家族家谱分级号码模块（2026-12-24 用户要求）：
-// 一级=预留行八筛；二级=含胆码/不含胆码（循环胆预留行胆码过滤）；三级=含胆码下组三/无容错/组六；
+// 一级=预留行八筛；二级=含胆码/不含胆码（开奖号杀号对应码三条件过滤，2026-12-26 口径变更）；三级=含胆码下组三/无容错/组六；
 // 四级=组六下四分支（智取/博众/智取前1期/博众前1期分解）各继承四层；每个节点带注数与复制按钮
 const LINE = '#90a4ae';
 
@@ -68,13 +68,12 @@ function ChildRow({ parentX, children }) {
   );
 }
 
-export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = [], texts = {} }) {
+export default function FamilyTreeModule({ issue, baseNumbers = [], kjNumbers = [], texts = {} }) {
   const data = useMemo(() => {
     const base = baseNumbers || [];
-    const danSet = new Set(danDigits || []);
-    const hasDan = n => n.split('').some(ch => danSet.has(Number(ch)));
-    const hanDan = base.filter(hasDan);
-    const buHan = base.filter(n => !hasDan(n));
+    const yingSet = yingMaSetOfKjSha(kjNumbers);
+    const hanDan = base.filter(n => isHanDanByYingMa(n, yingSet));
+    const buHan = base.filter(n => !isHanDanByYingMa(n, yingSet));
     const isZu3 = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
     const zu3 = hanDan.filter(isZu3);
     const keys = ['zq', 'bz', 'pzq', 'pbz'];
@@ -130,14 +129,14 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
       return { ...b, layers, union: [...new Set(layers.flatMap(l => l.numbers))].sort() };
     });
     return { hanDan, buHan, zu3, wuRC, zu6, branches, tol4, tol3 };
-  }, [baseNumbers, danDigits, texts]);
+  }, [baseNumbers, kjNumbers, texts]);
 
   return (
     <div style={{ background: '#fff', border: '2px solid #607d8b', borderRadius: 8, padding: 10 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 14, fontWeight: 800, color: '#37474f' }}>家族家谱分级号码</span>
         <span style={{ fontSize: 12, color: '#666' }}>期号：{issue || '--'}</span>
-        <span style={{ fontSize: 11, color: '#888' }}>基础池=预留行八筛；含胆码=基础池中含循环胆预留行胆码至少1个的号码；无容错=预留行智取、博众、前1期智取、前1期博众四组分解容错0交集</span>
+        <span style={{ fontSize: 11, color: '#888' }}>基础池=预留行八筛；含胆码=基础池中满足开奖号杀号对应码三条件（含对应码至少1个、和值尾在对应码、跨度在对应码）的号码；无容错=预留行智取、博众、前1期智取、前1期博众四组分解容错0交集</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <div style={{ width: 280 }}>
@@ -145,8 +144,8 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], danDigits = 
         </div>
       </div>
       <ChildRow parentX={50} children={[
-        <TreeNode key="hd" name="第二级 含胆码" sub="基础池含循环胆预留行胆码至少1个" numbers={data.hanDan} accent="#1565c0" bg="#e3f2fd" />,
-        <TreeNode key="bh" name="第二级 不含胆码" sub="基础池不含循环胆预留行胆码的号码" numbers={data.buHan} accent="#546e7a" bg="#eceff1" />,
+        <TreeNode key="hd" name="第二级 含胆码" sub="基础池满足对应码三条件：含对应码、和值尾在对应码、跨度在对应码" numbers={data.hanDan} accent="#1565c0" bg="#e3f2fd" />,
+        <TreeNode key="bh" name="第二级 不含胆码" sub="基础池不满足对应码三条件的号码" numbers={data.buHan} accent="#546e7a" bg="#eceff1" />,
       ]} />
       {/* 第三级五节点独立整行均分平铺；父级为第二级含胆码（两列均分，中心25%） */}
       <ChildRow parentX={25} children={[

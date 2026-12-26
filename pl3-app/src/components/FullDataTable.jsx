@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount } from '../utils/decompRongCuo.js'
+import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount, yingMaSetOfKjSha, isHanDanByYingMa } from '../utils/decompRongCuo.js'
 import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
@@ -2010,17 +2010,16 @@ function FullDataTable({
   // 通知父组件预留行池变化（含八筛与循环胆胆码组，供复刻页家族家谱分级模块）
   useEffect(() => {
     if (onReservedPoolsChange) {
-      onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6, bashai: tailBashaiNumbers, xhdDigits: tailXhdDigits });
+      onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6, bashai: tailBashaiNumbers, xhdDigits: tailXhdDigits, kjShaHao: tailKjShaHaoNumbers });
     }
-  }, [tailReservedPools, tailWushaiZu6, tailBashaiNumbers, tailXhdDigits, onReservedPoolsChange]);
+  }, [tailReservedPools, tailWushaiZu6, tailBashaiNumbers, tailXhdDigits, tailKjShaHaoNumbers, onReservedPoolsChange]);
 
-  // 投注策略新增框（保本格，2026-12-24 用户口径变更）：复刻页家族家谱第二级不含胆码 + 第三级组三 +（第三级组六滤除第四级四分支四层合计四组号码所剩）；与家谱模块同口径同输入（预留行八筛池、循环胆胆码、智取/博众当期与前1期分解）
+  // 投注策略新增框（保本格，2026-12-24 用户口径变更）：复刻页家族家谱第二级不含胆码 + 第三级组三 +（第三级组六滤除第四级四分支四层合计四组号码所剩）；与家谱模块同口径同输入（预留行八筛池、开奖号杀号对应码、智取/博众当期与前1期分解）；含胆码口径2026-12-26改为对应码三条件
   const tailStrategyExtraNumbers = useMemo(() => {
     const base = tailBashaiNumbers || [];
-    const danSet = new Set(tailXhdDigits || []);
-    const hasDan = n => n.split('').some(ch => danSet.has(Number(ch)));
-    const hanDan = base.filter(hasDan);
-    const buHan = base.filter(n => !hasDan(n));
+    const yingSet = yingMaSetOfKjSha(tailKjShaHaoNumbers);
+    const hanDan = base.filter(n => isHanDanByYingMa(n, yingSet));
+    const buHan = base.filter(n => !isHanDanByYingMa(n, yingSet));
     const isZu3 = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
     const zu3 = hanDan.filter(isZu3);
     const preIss = String(Number(appNextIssue) - 1);
@@ -2061,7 +2060,7 @@ function FullDataTable({
     });
     const rest = diff(zu6, fourGroups.flat());
     return [...new Set([...buHan, ...zu3, ...rest])].sort();
-  }, [appNextIssue, tailBashaiNumbers, tailXhdDigits, decompTexts, bozhongTexts]);
+  }, [appNextIssue, tailBashaiNumbers, tailKjShaHaoNumbers, decompTexts, bozhongTexts]);
 
   // 通知父组件投注策略新增框号码变化
   useEffect(() => {

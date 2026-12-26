@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useLayoutEffect } from 'react';
-import { parseDecompGroups, computeRongCuo } from '../utils/decompRongCuo.js';
+import { parseDecompGroups, computeRongCuo, yingMaSetOfKjSha, isHanDanByYingMa } from '../utils/decompRongCuo.js';
 
 // ============================================================
 // 分解容错结果面板：智取分解（黄）/ 博众分解（绿）并排 + 本期容错（交集）
@@ -567,12 +567,12 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { count: nums.length, numbers: nums, zuLiu, zuSan: nums.length - zuLiu };
   };
 
-  // 家谱第三级三格+第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三与四组容错0交集），四分支各四层
+  // 家谱第三级三格+第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三与四组容错0交集），四分支各四层；含胆码口径2026-12-26改为开奖号杀号对应码三条件
   const familyCells = useMemo(() => {
     const base = (reservedPools || {}).bashai || [];
     if (!sameIssue || base.length === 0) return null;
-    const danSet = new Set((reservedPools || {}).xhdDigits || []);
-    const hanDan = base.filter(n => n.split('').some(ch => danSet.has(Number(ch))));
+    const yingSet = yingMaSetOfKjSha((reservedPools || {}).kjShaHao);
+    const hanDan = base.filter(n => isHanDanByYingMa(n, yingSet));
     const isZu3 = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
     const zu3Set = new Set(hanDan.filter(isZu3));
     const keys = ['zq', 'bz', 'pzq', 'pbz'];
