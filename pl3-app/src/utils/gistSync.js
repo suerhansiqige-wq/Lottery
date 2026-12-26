@@ -47,6 +47,23 @@ export async function testGistToken(token) {
   }
 }
 
+// 云端格式防护：Gist JSON 的值可能是数组（老版本写入或手工编辑），
+// 表格渲染层对其调用 .trim()/.split() 会直接抛错整页白屏；
+// 读取时统一规范化：数组按换行拼接成字符串，非字符串置空（与 App.jsx normalizeTexts 同口径）
+const GIST_TEXT_KEYS = ['decompTexts', 'bozhongTexts', 'lajiTexts', 'duanZuZQTexts', 'duanZuBZTexts', 'gaobeiEdits'];
+export function normalizeGistPayload(out) {
+  for (const key of GIST_TEXT_KEYS) {
+    const obj = out && out[key];
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) continue;
+    const fixed = {};
+    for (const [k, v] of Object.entries(obj)) {
+      fixed[k] = Array.isArray(v) ? v.join('\n') : (typeof v === 'string' ? v : '');
+    }
+    out[key] = fixed;
+  }
+  return out;
+}
+
 export async function loadFromGist() {
   try {
     const cfg = getConfig();
@@ -84,7 +101,7 @@ export async function loadFromGist() {
       try { out[k.replace('.json', '')] = JSON.parse(v.content); } catch {}
     }
     console.log('[Gist] 加载成功，文件:', Object.keys(out).join(', '));
-    return out;
+    return normalizeGistPayload(out);
   } catch (e) {
     console.error('[Gist] 加载失败:', e.message);
     return null;
