@@ -8790,6 +8790,7 @@ export const lotteryData = [
   { issue: '26344', d1: 9, d2: 5, d3: 2 },
   { issue: '26345', d1: 3, d2: 5, d3: 3 },
   { issue: '26346', d1: 8, d2: 2, d3: 4 },
+  { issue: '26347', d1: 3, d2: 3, d3: 3 },
 ];
 
 export function enrichData(data) {
