@@ -132,6 +132,25 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], kjNumbers = 
   }, [baseNumbers, kjNumbers, texts]);
 
   return (
+    <>
+    {/* 上方新模块（2026-12-29 用户新增）：同款家谱分级，一级=基础池，二级=组六/不含胆码/组三三卡，三级待定 */}
+    <div style={{ background: '#fff', border: '2px solid #607d8b', borderRadius: 8, padding: 10, marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 14, fontWeight: 800, color: '#37474f' }}>家族家谱分级号码</span>
+        <span style={{ fontSize: 12, color: '#666' }}>期号：{issue || '--'}</span>
+        <span style={{ fontSize: 11, color: '#888' }}>基础池=预留行八筛；二级三卡=组六（含胆码滤除组三后剩余含无容错）、不含胆码（基础池对应码三条件均不满足）、组三（含胆码中的组三）；三级待定</span>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div style={{ width: 280 }}>
+          <TreeNode name="第一级 基础号码池" sub="预留行八筛里的号码" numbers={baseNumbers} accent="#5d4037" bg="#efebe9" />
+        </div>
+      </div>
+      <ChildRow parentX={50} children={[
+        <TreeNode key="z6" name="第二级 组六" sub="含胆码滤除组三后剩余（含无容错号码）" numbers={data.zu6} accent="#2e7d32" bg="#e8f5e9" />,
+        <TreeNode key="bh" name="第二级 不含胆码" sub="基础池对应码三条件均不满足的号码" numbers={data.buHan} accent="#546e7a" bg="#eceff1" />,
+        <TreeNode key="z3" name="第二级 组三" sub="含胆码中的组三号码" numbers={data.zu3} accent="#ef6c00" bg="#fff3e0" />,
+      ]} />
+    </div>
     <div style={{ background: '#fff', border: '2px solid #607d8b', borderRadius: 8, padding: 10 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 14, fontWeight: 800, color: '#37474f' }}>家族家谱分级号码</span>
@@ -168,5 +187,6 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], kjNumbers = 
         </div>
       ))} />
     </div>
+    </>
   );
 }
