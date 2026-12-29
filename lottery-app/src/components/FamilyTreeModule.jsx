@@ -96,8 +96,8 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], kjNumbers = 
       wuRC = intersect(wuRC, bucketsOf(k, hanDan)[0] || []);
     });
     const zu3Set = new Set(zu3);
-    const wuSet = new Set(wuRC);
-    const zu6 = hanDan.filter(n => !zu3Set.has(n) && !wuSet.has(n));
+    // 组六池保留无容错号码（2026-12-26 用户变更：组六模块不再滤除无容错）
+    const zu6 = hanDan.filter(n => !zu3Set.has(n));
     // 四层统一以第三级组六（父级号码）为号码池，再用四组分解容错重新分解（2026-12-24 用户澄清）
     const B = {};
     keys.forEach(k => { B[k] = bucketsOf(k, zu6); });
@@ -151,7 +151,7 @@ export default function FamilyTreeModule({ issue, baseNumbers = [], kjNumbers = 
       <ChildRow parentX={25} children={[
         <TreeNode key="z3" name="第三级 组三" sub="含胆码中的组三号码" numbers={data.zu3} accent="#ef6c00" bg="#fff3e0" />,
         <TreeNode key="wu" name="第三级 无容错" sub="含胆码中四组分解容错0交集" numbers={data.wuRC} accent="#00838f" bg="#e0f7fa" />,
-        <TreeNode key="z6" name="第三级 组六" sub="含胆码滤除组三与无容错后剩余" numbers={data.zu6} accent="#2e7d32" bg="#e8f5e9" />,
+        <TreeNode key="z6" name="第三级 组六" sub="含胆码滤除组三后剩余（含无容错号码）" numbers={data.zu6} accent="#2e7d32" bg="#e8f5e9" />,
         <TreeNode key="t4" name="第三级 四组容错4交集" sub="组六父池内四组分解容错4的交集" numbers={data.tol4} accent="#6a1b9a" bg="#f3e5f5" />,
         <TreeNode key="t3" name="第三级 四组容错3交集" sub="组六父池内四组分解容错3的交集" numbers={data.tol3} accent="#283593" bg="#e8eaf6" />,
       ]} />

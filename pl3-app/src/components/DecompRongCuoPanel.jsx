@@ -567,7 +567,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
     return { count: nums.length, numbers: nums, zuLiu, zuSan: nums.length - zuLiu };
   };
 
-  // 家谱第三级三格+第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三与四组容错0交集），四分支各四层；含胆码口径2026-12-26改为开奖号杀号对应码三条件任一
+  // 家谱第三级三格+第四级16组（与复刻页 FamilyTreeModule 同公式）：池=第三级组六（预留行八筛含胆码滤除组三、含无容错号码，2026-12-26用户变更），四分支各四层；含胆码口径2026-12-26改为开奖号杀号对应码三条件任一
   const familyCells = useMemo(() => {
     const base = (reservedPools || {}).bashai || [];
     if (!sameIssue || base.length === 0) return null;
@@ -592,10 +592,7 @@ function StrategyModule({ decompIssue, bozhongIssue, decompResult, bozhongResult
       const s = new Set(b || []);
       return a.filter(n => !s.has(n));
     };
-    let wuRC = hanDan.slice();
-    keys.forEach(k => { wuRC = intersect(wuRC, bucketsOf(k, hanDan)[0] || []); });
-    const wuSet = new Set(wuRC);
-    const zu6 = hanDan.filter(n => !zu3Set.has(n) && !wuSet.has(n));
+    const zu6 = hanDan.filter(n => !zu3Set.has(n));
     const B = {};
     keys.forEach(k => { B[k] = bucketsOf(k, zu6); });
     const inter = idx => keys.reduce((acc, k) => intersect(acc, cum(B[k], idx)), zu6.slice());
