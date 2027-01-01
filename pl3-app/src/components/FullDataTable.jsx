@@ -2237,9 +2237,9 @@ function FullDataTable({
   const pl3BozhongBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.bozhong, decompIssues), [pl3Texts.bozhong, decompIssues]);
   const pl3UnifiedBoxW = useMemo(() => Math.max(pl3DecompBoxW, pl3BozhongBoxW), [pl3DecompBoxW, pl3BozhongBoxW]);
 
-  // 组六列预测池：当期一行 8 列分解数据各自取容错5组六号码集（错1至5组），70 种四列组合逐个求交集，
-  //   统计每个号码在所有交集中的出现次数，出现最多的号码合成本期预测池（2027-01-01 用户要求，仅分解页）
-  const zuLiuJiaoPoolCache = useMemo(() => new Map(), [displayData, decompTexts, bozhongTexts, pl3Texts, fullData]);
+  // 组六列预测池：当期一行 8 列分解数据各自取容错5含无容错组六号码集（错0至5组），容错徽章（当期开奖对本列分解的错组数）大于5的列不参与交集（空集跳过含该列组合）；
+  //   70 种四列组合逐个求交集，统计每个号码在所有交集中的出现次数，出现最多的号码合成本期预测池（2027-01-01 用户要求，2027-01-02 用户改 V7 徽章行剔列口径；预留行无徽章八列全参与；仅分解页）
+  const zuLiuJiaoPoolCache = useMemo(() => new Map(), [displayData, decompTexts, bozhongTexts, pl3Texts, fullData, verifyMaps]);
   const zuLiuJiaoPoolOf = (issue) => {
     if (zuLiuJiaoPoolCache.has(issue)) return zuLiuJiaoPoolCache.get(issue);
     const prevIssue = prevIssueOf(issue, fullData);
@@ -2253,12 +2253,15 @@ function FullDataTable({
       (pl3Texts.decomp && pl3Texts.decomp[prevIssue]) || '',
       (pl3Texts.bozhong && pl3Texts.bozhong[prevIssue]) || '',
     ];
-    const sets = texts.map(t => {
+    const badgeMaps = [verifyMaps.dm, verifyMaps.bz, verifyMaps.pdm, verifyMaps.pbz, verifyMaps.p3dm, verifyMaps.p3bz, verifyMaps.p3pdm, verifyMaps.p3pbz];
+    const badges = badgeMaps.map(m => { const v = m.get(issue); return v ? v.level : undefined; });
+    const sets = texts.map((t, ci) => {
       const g = parseDecompGroups(t);
       if (g.length === 0) return new Set();
+      if (badges[ci] !== undefined && badges[ci] > 5) return new Set();
       const r = computeRongCuo(g, ZU6_ALL);
       const lv5 = r.levels && r.levels[4];
-      return new Set(lv5 ? lv5.numbers : []);
+      return new Set(lv5 ? lv5.numbers.concat(r.none.numbers) : []);
     });
     const occ = new Map();
     for (const cb of ZU6_JIAO_COMBOS) {
