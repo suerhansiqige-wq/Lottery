@@ -865,7 +865,7 @@ function FullDataTable({
         n0: res.none ? res.none.numbers : null,
         n1: res.levels && res.levels[0] ? res.levels[0].numbers : null,
         n9: res.levels && res.levels[8] ? res.levels[8].numbers : null,
-        n5: res.levels && res.levels[4] ? res.levels[4].numbers : null,
+        n7: res.levels && res.levels[6] ? res.levels[6].numbers : null,
         n4: res.levels && res.levels[3] ? res.levels[3].numbers : null,
         n3: res.levels && res.levels[2] ? res.levels[2].numbers : null,
       };
@@ -895,9 +895,9 @@ function FullDataTable({
       const b4 = bz && bz.n4 ? new Set(bz.n4) : null;
       const z3 = zq && zq.n3 ? new Set(zq.n3) : null;
       const b3 = bz && bz.n3 ? new Set(bz.n3) : null;
-      const z5 = zq && zq.n5 ? new Set(zq.n5) : null;
-      const b5 = bz && bz.n5 ? new Set(bz.n5) : null;
-      map.set(iss, { j0, j9, j1, j0j, z4, b4, z3, b3, z5, b5 });
+      const z7 = zq && zq.n7 ? new Set(zq.n7) : null;
+      const b7 = bz && bz.n7 ? new Set(bz.n7) : null;
+      map.set(iss, { j0, j9, j1, j0j, z4, b4, z3, b3, z7, b7 });
     }
     return map;
   }, [decompTexts, bozhongTexts]);
@@ -918,7 +918,7 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的复刻页初筛列候选池：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（2026-12-24 用户口径变更）
+  // 计算任意期号的复刻页初筛列候选池：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错7三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（2026-12-24 用户口径变更）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.chushai, issue, () => {
@@ -927,20 +927,20 @@ function FullDataTable({
       BAOZI_ALL.forEach(n => pool.add(n));
       const cur = rcJiaoIndex.get(issue);
       const pre = rcJiaoIndex.get(prevIssueOf(issue, fullData));
-      const z5c = cur ? cur.z5 : null;
-      const b5c = cur ? cur.b5 : null;
-      const z5p = pre ? pre.z5 : null;
-      const b5p = pre ? pre.b5 : null;
+      const z7c = cur ? cur.z7 : null;
+      const b7c = cur ? cur.b7 : null;
+      const z7p = pre ? pre.z7 : null;
+      const b7p = pre ? pre.b7 : null;
       const addTri = (a, b, c) => {
         if (!a || !b || !c) return;
         const bs = new Set(b);
         const cs = new Set(c);
         for (const n of a) if (bs.has(n) && cs.has(n)) pool.add(n);
       };
-      addTri(z5c, b5c, z5p);
-      addTri(z5c, b5c, b5p);
-      addTri(b5c, z5p, b5p);
-      addTri(z5c, z5p, b5p);
+      addTri(z7c, b7c, z7p);
+      addTri(z7c, b7c, b7p);
+      addTri(b7c, z7p, b7p);
+      addTri(z7c, z7p, b7p);
       // 四组分解容错0号码池（2026-12-24 用户口径再变更）：先720注组六用当期循环胆列胆码过滤，只留含1个或2个胆码的（含3个胆码剔除、不含胆码也不留），再滤除初筛池内已有组六号码，之后四组（智取、博众、前1期智取、前1期博众）做容错0分解，合并计数恰好出现1次的号码入池；胆码组不可用时不做胆码过滤
       const preIss = prevIssueOf(issue, fullData);
       const xhd = computeXunHuanDanGroup(issue);
@@ -1901,7 +1901,7 @@ function FullDataTable({
     );
   };
 
-  // 复刻页初筛列：综合池组三豹子加四个容错5三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次号码，验证开奖号是否在池内
+  // 复刻页初筛列：综合池组三豹子加四个容错7三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次号码，验证开奖号是否在池内
   const renderChuShaiFuKeCell = (issue) => {
     const filtered = computeChuShaiFuKeNumbers(issue);
 
@@ -2457,7 +2457,7 @@ function FullDataTable({
                 {SHOW_KILL150_GL_COL && <th title="杀150注列号码滤除组三与豹子后只留组六形态，再滤除智取分解容错3与博众分解容错3的号码（容错3候选池=杀150注列号码）；✓=奖号不在过滤后杀集(杀对)，✗=奖号被杀(误杀)">杀150注过滤</th>}
                 {SHOW_KAIJIANG_SHAHAO_COL && <th title="上期开奖号三位+和值各位+跨度组成数字池，池内组六组三展开直选（不含豹子）作本期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">开奖号杀号</th>}
                 {SHOW_KJ_GL_COL && <th title="开奖号杀号列号码滤除组三与豹子后只留组六形态，再滤除智取分解容错3与博众分解容错3的号码（容错3候选池=开奖号杀号列号码）；✓=奖号不在过滤后杀集(杀对)，✗=奖号被杀(误杀)">开奖号过滤</th>}
-                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错5三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码；✓=在池内，✗=不在池内">初筛</th>}
+                {forceShowAll && SHOW_ZONGHE_COL && <th title="综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错7三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码；✓=在池内，✗=不在池内">初筛</th>}
                 {SHOW_RC10_COL && <th title="智取分解容错10 ∪ 博众分解容错10（包含组三）；✓=在池内，✗=不在池内">容错10</th>}
                 {SHOW_RC_COL && <th title="(智取∪博众)−(智取∩博众)=对称差集；✓=在池内，✗=不在池内">容错</th>}
                 {SHOW_FENJIE_CHA_COLS && FENJIE_CHA_COLS.map(col => (
@@ -2727,7 +2727,7 @@ function FullDataTable({
                       </td>
                     );
                   })()}
-                  {/* 初筛 - 预留行：复刻页在容错10左侧，下期综合池组三豹子加四个容错5三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次号码注数（尚未开奖，无对错） */}
+                  {/* 初筛 - 预留行：复刻页在容错10左侧，下期综合池组三豹子加四个容错7三交集加循环胆滤1-2胆再滤初筛组六后四组容错0出现1次号码注数（尚未开奖，无对错） */}
                   {forceShowAll && SHOW_ZONGHE_COL && (() => {
                     const filtered = computeChuShaiFuKeNumbers(appNextIssue);
                     return (
