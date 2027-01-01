@@ -892,39 +892,6 @@ function App() {
   // 【性能锁定】只计算末尾窗口（showCount+3）+未开奖期：每期组号仅依赖上一期开奖号，
   // 窗口内结果与全量计算完全一致（全量8651期约5秒，窗口约7ms）
   
-  // 清空分解数据（智取 + 博众 + 垃圾复式 + 智取断组 + 博众断组）
-  const clearDecompData = () => {
-    const pwd = prompt('请输入密码：');
-    if (pwd !== '265047') { alert('密码错误'); return; }
-    if (!confirm('确定要清空所有智取分解、博众分解、垃圾复式、智取断组和博众断组数据吗？此操作不可恢复。')) return;
-    setDecompTextsState({});
-    setBozhongTextsState({});
-    setLajiTextsState({});
-    setDuanZuZQTextsState({});
-    setDuanZuBZTextsState({});
-    setLockedDecomp(new Set());
-    setLockedBozhong(new Set());
-    setLockedLaji(new Set());
-    setLockedDuanZuZQ(new Set());
-    setLockedDuanZuBZ(new Set());
-    safeSetItem('3d_decompTexts', '{}');
-    safeSetItem('3d_bozhongTexts', '{}');
-    safeSetItem('3d_lajiTexts', '{}');
-    safeSetItem('3d_duanZuZQTexts', '{}');
-    safeSetItem('3d_duanZuBZTexts', '{}');
-    safeSetItem('3d_lockedDecomp', '[]');
-    safeSetItem('3d_lockedBozhong', '[]');
-    safeSetItem('3d_lockedLaji', '[]');
-    safeSetItem('3d_lockedDuanZuZQ', '[]');
-    safeSetItem('3d_lockedDuanZuBZ', '[]');
-    if (getGistToken()) {
-      saveToGist({ decompTexts: {}, bozhongTexts: {}, lajiTexts: {}, duanZuZQTexts: {}, duanZuBZTexts: {} }).then(ok => {
-        setGistSyncStatus(ok ? '✅ 已清空并同步到云端' : ' 清空失败');
-        setTimeout(() => setGistSyncStatus(''), 3000);
-      });
-    }
-  };
-
   // 首页半区 iframe 专用视图：只渲染投注策略模块；表格隐藏挂载以保留号码计算链
   const strategyOnly = new URLSearchParams(window.location.search).get('view') === 'strategy';
   const zongheOnly = new URLSearchParams(window.location.search).get('view') === 'zonghe100';
@@ -1142,22 +1109,6 @@ function App() {
             }}
           >
             同步最新
-          </button>
-          <button
-            onClick={clearDecompData}
-            style={{
-              padding: '6px 12px',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: '1px solid rgba(255,255,255,0.5)',
-              borderRadius: 4,
-              background: 'transparent',
-              color: '#fff'
-            }}
-            title="清空所有智取分解和博众分解数据"
-          >
-            清空分解数据
           </button>
           <button
             id="appGistSync"

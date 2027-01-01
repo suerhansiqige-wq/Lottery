@@ -743,39 +743,6 @@ function App({ forceView } = {}) {
     return () => clearInterval(timer)
   }, [])
 
-  // 清空分解数据（智取 + 博众 + 垃圾复式 + 断组）
-  const clearDecompData = () => {
-    const pwd = prompt('请输入密码：');
-    if (pwd !== '265047') { alert('密码错误'); return; }
-    if (!confirm('确定要清空所有智取分解、博众分解、垃圾复式、智取断组和博众断组数据吗？此操作不可恢复。')) return;
-    setDecompTextsState({});
-    setBozhongTextsState({});
-    setLajiTextsState({});
-    setDuanZuZQTextsState({});
-    setDuanZuBZTextsState({});
-    setLockedDecomp(new Set());
-    setLockedBozhong(new Set());
-    setLockedLaji(new Set());
-    setLockedDuanZuZQ(new Set());
-    setLockedDuanZuBZ(new Set());
-    safeSetItem('pl3_decompTexts', '{}');
-    safeSetItem('pl3_bozhongTexts', '{}');
-    safeSetItem('pl3_lajiTexts', '{}');
-    safeSetItem('pl3_duanZuZQTexts', '{}');
-    safeSetItem('pl3_duanZuBZTexts', '{}');
-    safeSetItem('pl3_lockedDecomp', '[]');
-    safeSetItem('pl3_lockedBozhong', '[]');
-    safeSetItem('pl3_lockedLaji', '[]');
-    safeSetItem('pl3_lockedDuanZuZQ', '[]');
-    safeSetItem('pl3_lockedDuanZuBZ', '[]');
-    if (getGistToken()) {
-      saveToGist({ decompTexts: {}, bozhongTexts: {}, lajiTexts: {}, duanZuZQTexts: {}, duanZuBZTexts: {} }).then(ok => {
-        setGistSyncStatus(ok ? '✅ 已清空并同步到云端' : ' 清空失败');
-        setTimeout(() => setGistSyncStatus(''), 3000);
-      });
-    }
-  };
-
   // 首页半区 iframe 专用视图：只渲染投注策略模块；表格隐藏挂载以保留号码计算链
   const viewParam = forceView || new URLSearchParams(window.location.search).get('view');
   const strategyOnly = viewParam === 'strategy';
@@ -982,22 +949,6 @@ function App({ forceView } = {}) {
             }}
           >
             同步最新
-          </button>
-          <button
-            onClick={clearDecompData}
-            style={{
-              padding: '6px 12px',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: '1px solid rgba(255,255,255,0.5)',
-              borderRadius: 4,
-              background: 'transparent',
-              color: '#fff'
-            }}
-            title="清空所有智取分解和博众分解数据"
-          >
-            清空分解数据
           </button>
           <button
             id="appGistSync"

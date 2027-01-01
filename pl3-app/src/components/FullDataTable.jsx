@@ -2468,6 +2468,28 @@ function FullDataTable({
                   </tr>
                   );
                 })}
+                {/* 下期预留行：与复刻页主表同口径，分解/断组文本框可录入下期预测数据，前1期与3字头列显示末期数据 */}
+                {(() => {
+                  const lastItem = data[data.length - 1];
+                  const localNext = nextIssueOf(lastItem.issue);
+                  const reservedIssue = appNextIssue || localNext;
+                  const isSynced = data.some(d => d.issue === reservedIssue && !isTrialRow(d));
+                  return (
+                  <tr style={{ background: '#f0f8ff' }}>
+                    <td className="issue" style={{ color: isSynced ? '#000' : '#e74c3c', fontWeight: 700 }}>{'20' + reservedIssue}</td>
+                    <td style={{ background: '#e8f4fd' }}>-</td>
+                    <td style={{ fontWeight: 700, color: '#000' }}>-</td>
+                    <td style={{ fontWeight: 700, color: '#000' }}>-</td>
+                    <td style={{ fontWeight: 700, color: '#000' }}>-</td>
+                    <td style={{ fontWeight: 700, color: '#000' }}>-</td>
+                    {simpleCols.flatMap(c => [
+                      renderDecompCell(c.kind, reservedIssue, c.title),
+                      ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, reservedIssue)) : []),
+                      ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, reservedIssue)) : []),
+                    ])}
+                  </tr>
+                  );
+                })()}
               </tbody>
               </table>
             </div>
