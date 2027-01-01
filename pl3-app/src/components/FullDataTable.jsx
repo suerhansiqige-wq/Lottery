@@ -404,6 +404,31 @@ const PREV_DECOMP_COLS = [
   { kind: 'prevBozhong', srcKind: 'bozhong', th: '前1期博众', title: '前1期博众：调用上一期博众分解数据来分解当期，徽章=当期开奖对上一期分解的最小容错等级' },
 ];
 
+// 3智取分解/3博众分解/3前1期智取/3前1期博众 四列（仅复刻页，2027-01-01 用户要求）：
+//   插在前1期博众右侧，调用福彩3D应用的智取分解、博众分解数据作为分解条件来分解排列三当期开奖；
+//   只读展示（数据在福彩3D应用内维护）；福彩3D应用的 JSON 基线被其 DECOMP_BLANK 开关置空，
+//   生效数据即本站数据键 3d_decompTexts / 3d_bozhongTexts（线上两应用同域名共享）
+const PL3_DECOMP_COLS = [
+  { kind: 'pl3Decomp', src: 'decomp', prev: false, th: '3智取分解', title: '3智取分解：调用福彩3D同期智取分解数据来分解排列三当期，徽章=排列三当期开奖对福彩3D智取分解的最小容错等级' },
+  { kind: 'pl3Bozhong', src: 'bozhong', prev: false, th: '3博众分解', title: '3博众分解：调用福彩3D同期博众分解数据来分解排列三当期，徽章=排列三当期开奖对福彩3D博众分解的最小容错等级' },
+  { kind: 'pl3PrevDecomp', src: 'decomp', prev: true, th: '3前1期智取', title: '3前1期智取：调用福彩3D前1期智取分解数据来分解排列三当期，徽章=排列三当期开奖对福彩3D前1期智取分解的最小容错等级' },
+  { kind: 'pl3PrevBozhong', src: 'bozhong', prev: true, th: '3前1期博众', title: '3前1期博众：调用福彩3D前1期博众分解数据来分解排列三当期，徽章=排列三当期开奖对福彩3D前1期博众分解的最小容错等级' },
+];
+
+// 读取福彩3D应用生效分解数据：值可能是数组（每期 20 个字符串）或已拼接字符串，统一归一化为换行拼接字符串
+const loadPl3Texts = () => {
+  const read = (key) => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : {}; } catch { return {}; } };
+  const norm = (obj) => {
+    const out = {};
+    for (const k of Object.keys(obj || {})) {
+      const v = obj[k];
+      out[k] = Array.isArray(v) ? v.join('\n') : (typeof v === 'string' ? v : '');
+    }
+    return out;
+  };
+  return { decomp: norm(read('3d_decompTexts')), bozhong: norm(read('3d_bozhongTexts')) };
+};
+
 // 【格宽随内容自适应】用户要求“每一个格宽度要与数据参数紧挨着”：
 //   文本框宽 = 该列最长一行字符数 × 等宽字体单字宽 + 边框内边距，
 //   列宽由「文本框 + 4px 间隙 + 徽章」的 max-content 自然决定，
@@ -602,6 +627,8 @@ function FullDataTable({
   zonghe100Only = false,
   // 复刻页（?view=tablepage）强制显示初筛、次筛、三筛、四筛列，隐藏直选高倍列与右侧面板
   forceShowAll = false,
+  // 精简页视图（2027-01-01 用户要求，替代高倍页与研究页）：'decomp'=分解页（开奖期号/开奖号/和值/跨度 + 复刻页8列分解数据），'duanzu'=断组页（同前四列 + 智取断组/博众断组两列）；装饰与复刻页主表一致，其余列与模块与预留行均不渲染
+  simpleView = null,
 }) {
 
   // 复刻页视图开关：与福彩3D复刻页同构
@@ -2131,6 +2158,14 @@ function FullDataTable({
     );
   };
 
+  // 福彩3D生效分解数据（3智取分解四列用）：挂载时读取，其他页签改动本站数据时自动刷新（storage 事件）
+  const [pl3Texts, setPl3Texts] = useState(loadPl3Texts);
+  useEffect(() => {
+    const onStorage = (e) => { if (!e.key || e.key === '3d_decompTexts' || e.key === '3d_bozhongTexts') setPl3Texts(loadPl3Texts()); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // 往期各期「最小容错等级」徽章数据源：仅对已开奖行（d1/d2/d3 有值）且该期分解非空时计算；
   //   下期预留行尚无开奖号 → 不产出徽章，等开奖数据更新、该行转为正常已开奖行后才显示
   const verifyMaps = useMemo(() => {
@@ -2140,6 +2175,10 @@ function FullDataTable({
     const dzbz = new Map();
     const pdm = new Map();
     const pbz = new Map();
+    const p3dm = new Map();
+    const p3bz = new Map();
+    const p3pdm = new Map();
+    const p3pbz = new Map();
     for (const item of displayData) {
       if (item.d1 === undefined || item.d2 === undefined || item.d3 === undefined) continue;
       const gd = parseDecompGroups((decompTexts && decompTexts[item.issue]) || '');
@@ -2152,13 +2191,22 @@ function FullDataTable({
       if (gpd.length > 0) { const v = verifyDraw(item, gpd); if (v) pdm.set(item.issue, v); }
       const gpb = parseDecompGroups((bozhongTexts && bozhongTexts[prevIssue]) || '');
       if (gpb.length > 0) { const v = verifyDraw(item, gpb); if (v) pbz.set(item.issue, v); }
+      // 3智取分解/3博众分解/3前1期智取/3前1期博众：用福彩3D应用的分解数据验证排列三当期开奖
+      const g3d = parseDecompGroups((pl3Texts.decomp && pl3Texts.decomp[item.issue]) || '');
+      if (g3d.length > 0) { const v = verifyDraw(item, g3d); if (v) p3dm.set(item.issue, v); }
+      const g3b = parseDecompGroups((pl3Texts.bozhong && pl3Texts.bozhong[item.issue]) || '');
+      if (g3b.length > 0) { const v = verifyDraw(item, g3b); if (v) p3bz.set(item.issue, v); }
+      const g3pd = parseDecompGroups((pl3Texts.decomp && pl3Texts.decomp[prevIssue]) || '');
+      if (g3pd.length > 0) { const v = verifyDraw(item, g3pd); if (v) p3pdm.set(item.issue, v); }
+      const g3pb = parseDecompGroups((pl3Texts.bozhong && pl3Texts.bozhong[prevIssue]) || '');
+      if (g3pb.length > 0) { const v = verifyDraw(item, g3pb); if (v) p3pbz.set(item.issue, v); }
       const gdzq = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[item.issue]) || '');
       if (gdzq.length > 0 && gdzq[0].groups.length > 0) { const v = verifyDuanZuDraw(item, gdzq); if (v) dzq.set(item.issue, v); }
       const gdzbz = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[item.issue]) || '');
       if (gdzbz.length > 0 && gdzbz[0].groups.length > 0) { const v = verifyDuanZuDraw(item, gdzbz); if (v) dzbz.set(item.issue, v); }
     }
-    return { dm, bz, dzq, dzbz, pdm, pbz };
-  }, [displayData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
+    return { dm, bz, dzq, dzbz, pdm, pbz, p3dm, p3bz, p3pdm, p3pbz };
+  }, [displayData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, pl3Texts]);
 
   // 参与列宽计算的期号：所有数据期号（确保切换期数视图时宽度稳定）
   const decompIssues = useMemo(() => {
@@ -2174,6 +2222,10 @@ function FullDataTable({
   // 智取/博众分解取最大宽度保持一致，智取/博众断组取最大宽度保持一致
   const decompUnifiedBoxW = useMemo(() => Math.max(decompBoxW, bozhongBoxW), [decompBoxW, bozhongBoxW]);
   const duanZuUnifiedBoxW = useMemo(() => Math.max(duanZuZQBoxW, duanZuBZBoxW), [duanZuZQBoxW, duanZuBZBoxW]);
+  // 3智取分解四列取福彩3D智取/博众分解的最大宽度保持一致
+  const pl3DecompBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.decomp, decompIssues), [pl3Texts.decomp, decompIssues]);
+  const pl3BozhongBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.bozhong, decompIssues), [pl3Texts.bozhong, decompIssues]);
+  const pl3UnifiedBoxW = useMemo(() => Math.max(pl3DecompBoxW, pl3BozhongBoxW), [pl3DecompBoxW, pl3BozhongBoxW]);
 
   // 渲染一个分解文本框单元格；hasData 决定白底/灰底
   const renderDecompCell = (kind, issue, title) => {
@@ -2257,6 +2309,48 @@ function FullDataTable({
     );
   }
 
+  // 3智取分解/3博众分解/3前1期智取/3前1期博众单元格（仅复刻页）：文本框=福彩3D应用对应期分解数据（只读，数据在福彩3D应用内维护），
+  //   徽章=排列三当期开奖对该福彩3D分解数据的最小容错等级
+  const renderPl3DecompCell = (kind, issue) => {
+    const col = PL3_DECOMP_COLS.find(p => p.kind === kind);
+    const srcTexts = col.src === 'decomp' ? pl3Texts.decomp : pl3Texts.bozhong;
+    const textIssue = col.prev ? prevIssueOf(issue, fullData) : issue;
+    const value = (srcTexts && srcTexts[textIssue]) || '';
+    const hasData = value.trim().length > 0;
+    const v = (kind === 'pl3Decomp' ? verifyMaps.p3dm : (kind === 'pl3Bozhong' ? verifyMaps.p3bz : (kind === 'pl3PrevDecomp' ? verifyMaps.p3pdm : verifyMaps.p3pbz))).get(issue);
+    const boxW = pl3UnifiedBoxW;
+    const tdWidth = boxW + 82;
+    return (
+      <td key={'dc_' + kind} style={{ padding: 2, background: hasData ? '#fff' : '#e0e0e0', width: tdWidth, minWidth: tdWidth, maxWidth: tdWidth }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%' }}>
+        <textarea
+          readOnly
+          value={value}
+          title={col.title}
+          style={{
+            width: boxW, minWidth: boxW, flex: '0 0 auto', height: 40, resize: 'none', overflow: 'hidden', display: 'block',
+            fontSize: 11, lineHeight: '19px', fontFamily: 'Consolas,Menlo,monospace',
+            padding: '0 3px', boxSizing: 'border-box', borderRadius: 3,
+            border: `1px solid ${hasData ? '#90caf9' : '#bdbdbd'}`,
+            background: hasData ? '#fff' : '#eee',
+            color: '#222', cursor: 'default', whiteSpace: 'pre',
+          }}
+        />
+        {v && (
+          <span style={{
+            fontSize: 15, padding: '2px 6px', borderRadius: 3, border: '1px solid #e0e0e0',
+            background: '#fff', whiteSpace: 'nowrap', minWidth: 70, textAlign: 'left',
+            color: v.type === '组三' ? '#c62828' : '#000',
+            fontWeight: v.type === '组三' ? 700 : 600,
+          }} title={`${issue} 期排列三开奖对福彩3D${col.prev ? '上一期' : '当期'}${col.src === 'decomp' ? '智取' : '博众'}分解的最小容错等级（${v.type}）`}>
+            {`容错${v.level}`}
+          </span>
+        )}
+        </div>
+      </td>
+    );
+  }
+
   // 首页中间数据带视图：只出近100期 期号/开奖号/综合注数，无表头
   const zongheScrollRef = useRef(null);
   useEffect(() => {
@@ -2294,6 +2388,90 @@ function FullDataTable({
             })}
           </tbody>
         </table>
+        </div>
+      </div>
+    );
+  }
+
+  // 分解页/断组页精简视图：仅开奖期号、开奖号（百十个）、和值、跨度 + 分解8列或断组2列；
+  //   筛选期号按钮组、表格样式、文本框与徽章装饰与复刻页主表完全一致；导航栏与导航标签由 App 外层原样组装
+  if (simpleView === 'decomp' || simpleView === 'duanzu') {
+    const simpleCols = simpleView === 'decomp'
+      ? DECOMP_COLS.filter(c => c.kind === 'decomp' || c.kind === 'bozhong')
+      : DECOMP_COLS.filter(c => c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ');
+    const thColor = (k) => (k === 'decomp' || k === 'duanzuZQ' ? '#f9a825' : '#43a047');
+    return (
+      <div>
+        <div className="card">
+          <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: '0.33em', fontSize: 'clamp(9px, 1.2vw, 18px)' }}>
+              <span style={{ fontSize: '1em', fontWeight: 800, whiteSpace: 'nowrap' }}>筛选期号：</span>
+              {SHOW_COUNT_OPTIONS.map(opt => {
+                const isAll = opt === 'all';
+                const val = isAll ? data.length : opt;
+                const active = showCount === val;
+                return (
+                  <button key={isAll ? 'all' : opt} type="button" onClick={() => setShowCount(val)}
+                    style={{ padding: '0.33em 0.9em', fontSize: '1em', fontWeight: 700, cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', border: '1px solid ' + (active ? '#2196f3' : '#ccc'), background: active ? '#2196f3' : '#fff', color: active ? '#fff' : '#333' }}>
+                    {isAll ? '全部' : (active ? '近' + opt + '期' : opt)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <style>{`input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; } input[type=number] { -moz-appearance: textfield; } textarea::-webkit-scrollbar { width: 0; height: 0; } textarea { scrollbar-width: none; -ms-overflow-style: none; } .data-table tbody tr:hover td { background: #e3f2fd !important; }`}</style>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
+            <div className="table-container" style={{ maxHeight: '700px', display: 'inline-block', overflowX: 'auto' }}>
+              <table className="data-table" style={{ fontSize: 17 }}>
+              <thead style={{ fontSize: 13 }}>
+                <tr>
+                  <th>期数</th>
+                  <th style={{ borderBottom: '3px solid #a8d8ea' }}>百</th>
+                  <th style={{ borderBottom: '3px solid #a8d8ea' }}>十</th>
+                  <th style={{ borderBottom: '3px solid #a8d8ea' }}>个</th>
+                  <th>和值</th>
+                  <th>跨度</th>
+                  {simpleCols.map(c => (
+                    <React.Fragment key={'dcTh_' + c.kind}>
+                      <th title={c.title} style={{ borderBottom: `3px solid ${thColor(c.kind)}` }}>{c.th}</th>
+                      {simpleView === 'decomp' && c.kind === 'bozhong' && PREV_DECOMP_COLS.map(p => (
+                        <th key={'dcTh_' + p.kind} title={p.title} style={{ borderBottom: `3px solid ${thColor(p.srcKind)}` }}>{p.th}</th>
+                      ))}
+                      {simpleView === 'decomp' && c.kind === 'bozhong' && PL3_DECOMP_COLS.map(p => (
+                        <th key={'dcTh_' + p.kind} title={p.title} style={{ borderBottom: `3px solid ${thColor(p.src)}` }}>{p.th}</th>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {displayData.map((item, idx) => {
+                  const isZuSan = item.d1 === item.d2 || item.d2 === item.d3 || item.d1 === item.d3;
+                  const digitStyle = isZuSan ? { color: 'red', fontWeight: 700, fontSize: 20 } : { color: '#000', fontSize: 20 };
+                  const prevItem = idx > 0 ? displayData[idx - 1] : null;
+                  const nextItem = idx < displayData.length - 1 ? displayData[idx + 1] : null;
+                  const sumColor = ((prevItem && item.sum === prevItem.sum) || (nextItem && item.sum === nextItem.sum)) ? '#3498db' : '#000';
+                  const spanColor = ((prevItem && item.span === prevItem.span) || (nextItem && item.span === nextItem.span)) ? '#3498db' : '#000';
+                  return (
+                  <tr key={item.issue}>
+                    <td className="issue" style={{ color: '#000', fontWeight: 400 }}>{'20' + item.issue}</td>
+                    <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d1}</td>
+                    <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d2}</td>
+                    <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d3}</td>
+                    <td style={{ fontWeight: 700, color: sumColor }}>{item.sum}</td>
+                    <td style={{ fontWeight: 700, color: spanColor }}>{item.span}</td>
+                    {simpleCols.flatMap(c => [
+                      renderDecompCell(c.kind, item.issue, c.title),
+                      ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
+                      ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, item.issue)) : []),
+                    ])}
+                  </tr>
+                  );
+                })}
+              </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -2398,6 +2576,12 @@ function FullDataTable({
                     {forceShowAll && c.kind === 'bozhong' && PREV_DECOMP_COLS.map(p => (
                       <th key={'dcTh_' + p.kind} title={p.title}
                         style={{ borderBottom: `3px solid ${p.srcKind === 'decomp' ? '#f9a825' : '#43a047'}` }}>
+                        {p.th}
+                      </th>
+                    ))}
+                    {forceShowAll && c.kind === 'bozhong' && PL3_DECOMP_COLS.map(p => (
+                      <th key={'dcTh_' + p.kind} title={p.title}
+                        style={{ borderBottom: `3px solid ${p.src === 'decomp' ? '#f9a825' : '#43a047'}` }}>
                         {p.th}
                       </th>
                     ))}
@@ -2546,6 +2730,7 @@ function FullDataTable({
                   {DECOMP_COLS.filter(c => !(forceShowAll && (c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ'))).flatMap(c => [
                     renderDecompCell(c.kind, item.issue, c.title),
                     ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
+                    ...(forceShowAll && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, item.issue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列已彻底删除 - 用户要求 */}
                 </tr>
@@ -2816,6 +3001,7 @@ function FullDataTable({
                   {DECOMP_COLS.filter(c => !(forceShowAll && (c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ'))).flatMap(c => [
                     renderDecompCell(c.kind, reservedIssue, c.title),
                     ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, reservedIssue)) : []),
+                    ...(forceShowAll && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, reservedIssue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
                 </tr>

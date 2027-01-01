@@ -636,6 +636,8 @@ function FullDataTable({
   onReservedPoolsChange,
   zonghe100Only = false,
   forceShowAll = false,
+  // 精简页视图（2027-01-01 用户要求，替代高倍页与研究页）：'decomp'=分解页（开奖期号/开奖号/和值/跨度 + 复刻页8列分解数据），'duanzu'=断组页（同前四列 + 智取断组/博众断组两列）；装饰与复刻页主表一致，其余列与模块与预留行均不渲染
+  simpleView = null,
 }) {
   // 列显示规则（2026-12-22 用户要求）：正页隐藏增强93.1%/交集容错/杀150注/杀150注过滤/开奖号杀号/开奖号过滤/容错10/容错/次筛/三筛/四筛/遗漏/断组杀号1-2/分解杀6-5至9-8/合并杀号各列（数据照常计算）；复刻页保持原口径（次筛/三筛/四筛仍显示）；五筛列已于2027-01-01整体删除
   const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE;
@@ -2435,6 +2437,90 @@ function FullDataTable({
             })}
           </tbody>
         </table>
+        </div>
+      </div>
+    );
+  }
+
+  // 分解页/断组页精简视图：仅开奖期号、开奖号（百十个）、和值、跨度 + 分解8列或断组2列；
+  //   筛选期号按钮组、表格样式、文本框与徽章装饰与复刻页主表完全一致；导航栏与导航标签由 App 外层原样组装
+  if (simpleView === 'decomp' || simpleView === 'duanzu') {
+    const simpleCols = simpleView === 'decomp'
+      ? DECOMP_COLS.filter(c => c.kind === 'decomp' || c.kind === 'bozhong')
+      : DECOMP_COLS.filter(c => c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ');
+    const thColor = (k) => (k === 'decomp' || k === 'duanzuZQ' ? '#f9a825' : '#43a047');
+    return (
+      <div>
+        <div className="card">
+          <div className="card-title" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: '0.33em', fontSize: 'clamp(9px, 1.2vw, 18px)' }}>
+              <span style={{ fontSize: '1em', fontWeight: 800, whiteSpace: 'nowrap' }}>筛选期号：</span>
+              {SHOW_COUNT_OPTIONS.map(opt => {
+                const isAll = opt === 'all';
+                const val = isAll ? data.length : opt;
+                const active = showCount === val;
+                return (
+                  <button key={isAll ? 'all' : opt} type="button" onClick={() => setShowCount(val)}
+                    style={{ padding: '0.33em 0.9em', fontSize: '1em', fontWeight: 700, cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap', border: '1px solid ' + (active ? '#2196f3' : '#ccc'), background: active ? '#2196f3' : '#fff', color: active ? '#fff' : '#333' }}>
+                    {isAll ? '全部' : (active ? '近' + opt + '期' : opt)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <style>{`input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; } input[type=number] { -moz-appearance: textfield; } textarea::-webkit-scrollbar { width: 0; height: 0; } textarea { scrollbar-width: none; -ms-overflow-style: none; } .data-table tbody tr:hover td { background: #e3f2fd !important; }`}</style>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
+            <div className="table-container" style={{ maxHeight: '700px', display: 'inline-block', overflowX: 'auto' }}>
+              <table className="data-table" style={{ fontSize: 17 }}>
+              <thead style={{ fontSize: 13 }}>
+                <tr>
+                  <th>期数</th>
+                  <th style={{ borderBottom: '3px solid #a8d8ea' }}>百</th>
+                  <th style={{ borderBottom: '3px solid #a8d8ea' }}>十</th>
+                  <th style={{ borderBottom: '3px solid #a8d8ea' }}>个</th>
+                  <th>和值</th>
+                  <th>跨度</th>
+                  {simpleCols.map(c => (
+                    <React.Fragment key={'dcTh_' + c.kind}>
+                      <th title={c.title} style={{ borderBottom: `3px solid ${thColor(c.kind)}` }}>{c.th}</th>
+                      {simpleView === 'decomp' && c.kind === 'bozhong' && PREV_DECOMP_COLS.map(p => (
+                        <th key={'dcTh_' + p.kind} title={p.title} style={{ borderBottom: `3px solid ${thColor(p.srcKind)}` }}>{p.th}</th>
+                      ))}
+                      {simpleView === 'decomp' && c.kind === 'bozhong' && PL3_DECOMP_COLS.map(p => (
+                        <th key={'dcTh_' + p.kind} title={p.title} style={{ borderBottom: `3px solid ${thColor(p.src)}` }}>{p.th}</th>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {displayData.map((item, idx) => {
+                  const isZuSan = item.d1 === item.d2 || item.d2 === item.d3 || item.d1 === item.d3;
+                  const digitStyle = isZuSan ? { color: 'red', fontWeight: 700, fontSize: 20 } : { color: '#000', fontSize: 20 };
+                  const prevItem = idx > 0 ? displayData[idx - 1] : null;
+                  const nextItem = idx < displayData.length - 1 ? displayData[idx + 1] : null;
+                  const sumColor = ((prevItem && item.sum === prevItem.sum) || (nextItem && item.sum === nextItem.sum)) ? '#3498db' : '#000';
+                  const spanColor = ((prevItem && item.span === prevItem.span) || (nextItem && item.span === nextItem.span)) ? '#3498db' : '#000';
+                  return (
+                  <tr key={item.issue}>
+                    <td className="issue" style={{ color: '#000', fontWeight: 400 }}>{'20' + item.issue}</td>
+                    <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d1}</td>
+                    <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d2}</td>
+                    <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d3}</td>
+                    <td style={{ fontWeight: 700, color: sumColor }}>{item.sum}</td>
+                    <td style={{ fontWeight: 700, color: spanColor }}>{item.span}</td>
+                    {simpleCols.flatMap(c => [
+                      renderDecompCell(c.kind, item.issue, c.title),
+                      ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
+                      ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, item.issue)) : []),
+                    ])}
+                  </tr>
+                  );
+                })}
+              </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     );

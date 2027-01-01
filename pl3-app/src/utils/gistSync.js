@@ -50,7 +50,7 @@ export async function testGistToken(token) {
 // 云端格式防护：Gist JSON 的值可能是数组（老版本写入或手工编辑），
 // 表格渲染层对其调用 .trim()/.split() 会直接抛错整页白屏；
 // 读取时统一规范化：数组按换行拼接成字符串，非字符串置空（与 App.jsx normalizeTexts 同口径）
-const GIST_TEXT_KEYS = ['decompTexts', 'bozhongTexts', 'lajiTexts', 'duanZuZQTexts', 'duanZuBZTexts', 'gaobeiEdits'];
+const GIST_TEXT_KEYS = ['decompTexts', 'bozhongTexts', 'lajiTexts', 'duanZuZQTexts', 'duanZuBZTexts'];
 export function normalizeGistPayload(out) {
   for (const key of GIST_TEXT_KEYS) {
     const obj = out && out[key];

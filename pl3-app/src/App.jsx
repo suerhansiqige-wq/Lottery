@@ -11,8 +11,6 @@ import FullDataTable, { parsePickNumbers, expandZuxuanToZhixuan } from './compon
 import DecompRongCuo09Module, { RongCuoJiaoJi09Module, JiaoJi6DuanZu8Module, DuanZu119Module, FenJieYuDuanZuModule, ShaHaoChaJiModule, ShaiLogicModule } from './components/DecompRongCuo09Module.jsx'
 import FamilyTreeModule from './components/FamilyTreeModule.jsx'
 import DecompRongCuoPanel from './components/DecompRongCuoPanel.jsx'
-import ResearchView from './components/ResearchView.jsx'
-import GaoBeiPage from './components/GaoBeiPage.jsx'
 import { loadFromGist, saveToGist, setGistToken, getGistToken, clearGistToken, testGistToken } from './utils/gistSync.js'
 
 // ============================================================
@@ -212,31 +210,6 @@ function App({ forceView } = {}) {
     });
   }, []);
 
-  // 高倍运算表用户输入：键为「期号|列名」，localStorage 键 pl3_gaobeiEdits（仅存非空项），配置 Gist 时同步保存 gaobeiEdits.json
-  const [gaobeiEdits, setGaobeiEditsState] = useState(() => loadOverrides('pl3_gaobeiEdits'));
-  // 防抖上传：逐键 PATCH 同一 Gist 易 409 冲突丢最后一次值，停键1.2秒后批量上传
-  const gaobeiGistTimer = useRef(null);
-  const setGaobeiEdit = useCallback((key, val) => {
-    if (!key) return;
-    setGaobeiEditsState(prev => {
-      const has = !!(val && val.trim());
-      if (has && prev[key] === val) return prev;
-      if (!has && !(key in prev)) return prev;
-      const next = { ...prev };
-      if (has) next[key] = val; else delete next[key];
-      safeSetItem('pl3_gaobeiEdits', JSON.stringify(next));
-      if (getGistToken()) {
-        clearTimeout(gaobeiGistTimer.current);
-        gaobeiGistTimer.current = setTimeout(() => {
-          saveToGist({ gaobeiEdits: next }).then(ok => {
-            if (ok) { setGistSyncStatus('✅ 已同步到云端'); setTimeout(() => setGistSyncStatus(''), 2000); }
-          });
-        }, 1200);
-      }
-      return next;
-    });
-  }, []);
-
   // 自选号码：按「最新未开奖期」存储，键 pl3_selfPick（仅存非空期）
   // 这是右侧「直选大底」框，同时也是分解容错与直选高倍/保本投注的号码源
   const [selfPickTexts, setSelfPickTextsState] = useState(() => loadOverrides('pl3_selfPick'));
@@ -408,34 +381,6 @@ function App({ forceView } = {}) {
     migrateStore('pl3_selfPick', setSelfPickTextsState);
     migrateStore('pl3_selfPickJx', setSelfPickJxTextsState);
     migrateStore('pl3_zhiXuanGaoBei', setZhiXuanGaoBeiTextsState);
-    // 高倍运算表键为「期号|列名」，按前缀迁移
-    (() => {
-      let raw = {};
-      try { raw = JSON.parse(localStorage.getItem('pl3_gaobeiEdits') || '{}'); } catch { raw = {}; }
-      const prefix = ghost + '|';
-      const keys = Object.keys(raw).filter(k => k.indexOf(prefix) === 0);
-      if (keys.length === 0) return;
-      const nextRaw = { ...raw };
-      keys.forEach(k => {
-        const nk = target + '|' + k.slice(prefix.length);
-        if (nextRaw[nk] === undefined && typeof nextRaw[k] === 'string' && nextRaw[k].trim()) {
-          nextRaw[nk] = nextRaw[k];
-          migratedAny = true;
-        }
-        delete nextRaw[k];
-      });
-      safeSetItem('pl3_gaobeiEdits', JSON.stringify(nextRaw));
-      setGaobeiEditsState(prev => {
-        const n = { ...prev };
-        let touched = false;
-        keys.forEach(k => {
-          if (k in n) { delete n[k]; touched = true; }
-          const nk = target + '|' + k.slice(prefix.length);
-          if (n[nk] === undefined && nextRaw[nk] !== undefined) { n[nk] = nextRaw[nk]; touched = true; }
-        });
-        return touched ? n : prev;
-      });
-    })();
     try { localStorage.setItem('pl3_lastSeenIssue', cur); } catch { /* 忽略 */ }
     // 迁移后向云端补推一次备份（等React重渲染后通过ref读最新值）
     if (migratedAny && getGistToken()) {
@@ -447,10 +392,6 @@ function App({ forceView } = {}) {
           duanZuZQTexts: duanZuZQTextsRef.current,
           duanZuBZTexts: duanZuBZTextsRef.current,
         });
-        try {
-          const g = JSON.parse(localStorage.getItem('pl3_gaobeiEdits') || '{}');
-          if (Object.keys(g).length > 0) saveToGist({ gaobeiEdits: g });
-        } catch { /* 忽略 */ }
       }, 500);
     }
   }, [lastIssueNow, baseData]);
@@ -620,15 +561,6 @@ function App({ forceView } = {}) {
           return next;
         });
         console.log('[Gist] ✓ 博众断组数据已同步到本地');
-      }
-      if (data.gaobeiEdits && Object.keys(data.gaobeiEdits).length > 0) {
-        setGaobeiEditsState(prev => {
-          // 本机已填值优先：云端可能是限流失败的旧值，远程优先会回滚本机新输入
-          const merged = { ...data.gaobeiEdits, ...prev };
-          safeSetItem('pl3_gaobeiEdits', JSON.stringify(merged));
-          console.log('[Gist] ✓ 高倍输入数据已合并');
-          return merged;
-        });
       }
     }).catch(err => {
       console.error('[Gist] 同步出错:', err);
@@ -848,9 +780,11 @@ function App({ forceView } = {}) {
   const viewParam = forceView || new URLSearchParams(window.location.search).get('view');
   const strategyOnly = viewParam === 'strategy';
   const zongheOnly = viewParam === 'zonghe100';
-  const researchOnly = viewParam === 'yanjiu';
   // 复刻页（?view=tablepage）：布局/内容/逻辑与福彩3D复刻页一致，数据用排列三自己的
   const tablePageOnly = viewParam === 'tablepage';
+  // 分解页/断组页（2027-01-01 用户要求，替代高倍页与研究页）：精简表+原样导航栏与筛选期号
+  const fenjieOnly = viewParam === 'fenjie';
+  const duanzuOnly = viewParam === 'duanzu';
   const [vpWidth, setVpWidth] = useState(window.innerWidth);
   useEffect(() => {
     const onResize = () => setVpWidth(window.innerWidth);
@@ -858,7 +792,7 @@ function App({ forceView } = {}) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const replicaZoom = Math.min(1.15, Math.max(0.62, vpWidth / 1500));
-  // Gist同步：验证Token后合并云端与本地分解/断组/垃圾复式并上传；无Token打开设置对话框（首页与高倍页按钮共用）
+  // Gist同步：验证Token后合并云端与本地分解/断组/垃圾复式并上传；无Token打开设置对话框
   const handleGistSyncClick = async () => {
     const token = getGistToken();
     console.log('[Gist 按钮] 点击同步，Token:', token ? '✓' : '✗');
@@ -880,7 +814,6 @@ function App({ forceView } = {}) {
       let mergedL = { ...lajiTexts };
       let mergedDZQ = { ...duanZuZQTexts };
       let mergedDZB = { ...duanZuBZTexts };
-      let mergedG = { ...gaobeiEdits };
       if (data) {
         if (data.decompTexts && Object.keys(data.decompTexts).length > 0) {
           mergedD = { ...mergedD, ...data.decompTexts };
@@ -907,14 +840,9 @@ function App({ forceView } = {}) {
           console.log('[Gist 按钮] 合并博众断组:', Object.keys(data.duanZuBZTexts).length, '期');
           setDuanZuBZTextsState(prev => { const m = { ...prev, ...data.duanZuBZTexts }; safeSetItem('pl3_duanZuBZTexts', JSON.stringify(m)); return m; });
         }
-        if (data.gaobeiEdits && Object.keys(data.gaobeiEdits).length > 0) {
-          mergedG = { ...data.gaobeiEdits, ...mergedG };
-          console.log('[Gist 按钮] 合并高倍输入:', Object.keys(data.gaobeiEdits).length, '项');
-          setGaobeiEditsState(prev => { const m = { ...data.gaobeiEdits, ...prev }; safeSetItem('pl3_gaobeiEdits', JSON.stringify(m)); return m; });
-        }
       }
-      console.log('[Gist 按钮] 准备上传到云端，智取:', Object.keys(mergedD).length, '期，博众:', Object.keys(mergedB).length, '期，垃圾复式:', Object.keys(mergedL).length, '期，智取断组:', Object.keys(mergedDZQ).length, '期，博众断组:', Object.keys(mergedDZB).length, '期，高倍输入:', Object.keys(mergedG).length, '项');
-      const ok = await saveToGist({ decompTexts: mergedD, bozhongTexts: mergedB, lajiTexts: mergedL, duanZuZQTexts: mergedDZQ, duanZuBZTexts: mergedDZB, gaobeiEdits: mergedG });
+      console.log('[Gist 按钮] 准备上传到云端，智取:', Object.keys(mergedD).length, '期，博众:', Object.keys(mergedB).length, '期，垃圾复式:', Object.keys(mergedL).length, '期，智取断组:', Object.keys(mergedDZQ).length, '期，博众断组:', Object.keys(mergedDZB).length, '期');
+      const ok = await saveToGist({ decompTexts: mergedD, bozhongTexts: mergedB, lajiTexts: mergedL, duanZuZQTexts: mergedDZQ, duanZuBZTexts: mergedDZB });
       console.log('[Gist 按钮] 上传结果:', ok ? '✓ 成功' : '✗ 失败');
       setGistSyncStatus(ok ? '✅ 同步完成' : '❌ 同步失败');
       setGistTesting(false);
@@ -925,10 +853,8 @@ function App({ forceView } = {}) {
     }
   };
 
-  // 高倍运算表独立页：?view=gaobei
-  const gaobeiOnly = viewParam === 'gaobei';
-  // 研究页/复刻页标签标题：书签取名自页面标题，设置后书签名与标签一致
-  const viewDocTitle = researchOnly ? '排三研究' : (tablePageOnly ? '排三复刻' : '排列三数据页');
+  // 复刻页/分解页/断组页标签标题：书签取名自页面标题，设置后书签名与标签一致
+  const viewDocTitle = tablePageOnly ? '排三复刻' : (fenjieOnly ? '排三分解' : (duanzuOnly ? '排三断组' : '排列三数据页'));
   useEffect(() => {
     if (!viewDocTitle) return undefined;
     const prev = document.title;
@@ -940,6 +866,7 @@ function App({ forceView } = {}) {
     <FullDataTable
       zonghe100Only={zongheOnly}
       forceShowAll={tablePageOnly}
+      simpleView={fenjieOnly ? 'decomp' : (duanzuOnly ? 'duanzu' : undefined)}
       data={enrichedData}
       fullData={baseData}
       showCount={showCount}
@@ -995,21 +922,6 @@ function App({ forceView } = {}) {
       mergeKillNumbers={mergeKillNumbers}
     />
   );
-  if (researchOnly) {
-    return (
-      <ResearchView
-        fullData={baseData}
-        decompTexts={decompTexts}
-        bozhongTexts={bozhongTexts}
-        duanZuZQTexts={duanZuZQTexts}
-        duanZuBZTexts={duanZuBZTexts}
-        accent="#1565c0"
-      />
-    );
-  }
-  if (gaobeiOnly) {
-    return <GaoBeiPage fullData={baseData} accent="#1565c0" nextIssue={nextIssue} edits={gaobeiEdits} setEdit={setGaobeiEdit} docTitle="排三高倍过滤" onGistSync={() => { if (!getGistToken()) { setGistSyncStatus('❌ 先到首页设置Gist Token'); setTimeout(() => setGistSyncStatus(''), 3000); return; } handleGistSyncClick(); }} gistSyncStatus={gistSyncStatus} decompTexts={decompTexts} bozhongTexts={bozhongTexts} duanZuZQTexts={duanZuZQTexts} duanZuBZTexts={duanZuBZTexts} />;
-  }
   if (zongheOnly) {
     return (
       <div style={{ minHeight: '100vh', background: '#fff' }}>
@@ -1048,9 +960,12 @@ function App({ forceView } = {}) {
           {!tablePageOnly && (
             <a href="?view=tablepage" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>复刻页</a>
           )}
-          {/* 高倍运算表入口：新标签打开 ?view=gaobei */}
-          {!tablePageOnly && (
-            <a href="?view=gaobei" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>高倍</a>
+          {/* 分解页/断组页入口：新标签打开 ?view=fenjie / ?view=duanzu（2027-01-01 替代高倍与研究页，原位置嵌入） */}
+          {!fenjieOnly && (
+            <a href="?view=fenjie" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>分解</a>
+          )}
+          {!duanzuOnly && (
+            <a href="?view=duanzu" target="_blank" style={{ color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', padding: '4px 10px', border: '1px solid rgba(255,255,255,0.5)', borderRadius: 4 }}>断组</a>
           )}
           <span style={{ fontSize: 15, color: '#fff', fontWeight: 600 }}>共 {baseData.length} 期数据</span>
           <button
@@ -1146,6 +1061,23 @@ function App({ forceView } = {}) {
       </select>
     </div>
   );
+  // 分解页/断组页：仅期数/开奖号/和值/跨度+分解(8列)或断组(2列)精简表，导航栏、筛选期号与复刻页装饰一致，其余复刻页模块全部不带
+  if (fenjieOnly || duanzuOnly) {
+    return (
+      <div className="app">
+        {controlsNode}
+        {headerNode}
+        <div style={{ zoom: replicaZoom }}>
+        <div style={{ display: 'flex', gap: 0, alignItems: 'stretch', marginTop: 20 }}>
+          <main className="main-content" style={{ flex: 1, minWidth: 0 }}>
+            {tableNode}
+          </main>
+        </div>
+        </div>
+      </div>
+    );
+  }
+
   if (tablePageOnly) {
     return (
       <div className="app">
