@@ -45,8 +45,10 @@ const BOZHONG_BASE = normalizeTexts(bozhongData);
 //   544 期数据完整保留；需要恢复预载时把本开关改为 false 即可。
 // 注意：开关为 true 时，即使重跑 export_decomp.cjs / export_bozhong.cjs 刷新了 JSON，
 //   页面也不会加载（因为基线被本开关屏蔽），需同时改回 false。
+// 2027-01-02 用户要求本地分解数据按期填入：基线已并入 Gist 云端 160 期（合计 703 期，
+//   25001 至 27002），开关回置 false 恢复预载，localStorage 改动仍覆盖在基线之上。
 // ============================================================
-const DECOMP_BLANK = true;
+const DECOMP_BLANK = false;
 
 // 实际生效的基线：开关为 true 时为空对象（两列空白），为 false 时为归一化后的 JSON 数据
 const DECOMP_BASELINE = DECOMP_BLANK ? {} : DECOMP_BASE;

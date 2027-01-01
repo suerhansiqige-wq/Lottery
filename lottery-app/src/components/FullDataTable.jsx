@@ -5,6 +5,8 @@ import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../ut
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
 import { computeMergeKillNumbers, computeMergeKillFromCand } from '../utils/mergeKill.js'
+import DECOMPPL3_BASE from '../data/decompPl3Data.json'
+import BOZHONGPL3_BASE from '../data/bozhongPl3Data.json'
 
 // 可点击注数组件：独立管理复制状态，避免点击时整个表格重渲染
 export function ClickableCount({ count, hit, numbers, color, fontSize = 13, label }) {
@@ -423,7 +425,9 @@ const PREV_DECOMP_COLS = [
 // 排智取分解/排博众分解/排前1期智取/排前1期博众 四列（仅复刻页，2027-01-01 用户要求）：
 //   插在前1期博众右侧，调用排列三应用的智取分解、博众分解数据作为分解条件来分解福彩3D当期开奖；
 //   只读展示（数据在排列三应用内维护）；排列三应用的 JSON 基线被其 DECOMP_BLANK 开关置空，
-//   生效数据即本站数据键 pl3_decompTexts / pl3_bozhongTexts（线上两应用同域名共享）
+//   生效数据即本站数据键 pl3_decompTexts / pl3_bozhongTexts（线上两应用同域名共享）；
+//   本地端口隔离读不到对方 localStorage，故以排列三基线副本（decompPl3Data/bozhongPl3Data，
+//   2027-01-02 由排列三 Gist 云端 130 期复制）作兜底：LS 有值时 LS 覆盖基线
 const PL3_DECOMP_COLS = [
   { kind: 'pl3Decomp', src: 'decomp', prev: false, th: '排智取分解', title: '排智取分解：调用排列三同期智取分解数据来分解福彩3D当期，徽章=福彩3D当期开奖对排列三智取分解的最小容错等级' },
   { kind: 'pl3Bozhong', src: 'bozhong', prev: false, th: '排博众分解', title: '排博众分解：调用排列三同期博众分解数据来分解福彩3D当期，徽章=福彩3D当期开奖对排列三博众分解的最小容错等级' },
@@ -433,7 +437,7 @@ const PL3_DECOMP_COLS = [
 
 // 读取排列三应用生效分解数据：值可能是数组（每期 20 个字符串）或已拼接字符串，统一归一化为换行拼接字符串
 const loadPl3Texts = () => {
-  const read = (key) => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : {}; } catch { return {}; } };
+  const read = (key, base) => { try { const s = localStorage.getItem(key); const o = s ? JSON.parse(s) : {}; return Object.assign({}, base || {}, o); } catch { return base || {}; } };
   const norm = (obj) => {
     const out = {};
     for (const k of Object.keys(obj || {})) {
@@ -442,7 +446,7 @@ const loadPl3Texts = () => {
     }
     return out;
   };
-  return { decomp: norm(read('pl3_decompTexts')), bozhong: norm(read('pl3_bozhongTexts')) };
+  return { decomp: norm(read('pl3_decompTexts', DECOMPPL3_BASE)), bozhong: norm(read('pl3_bozhongTexts', BOZHONGPL3_BASE)) };
 };
 
 // 【格宽随内容自适应】用户要求“每一个格宽度要与数据参数紧挨着”：

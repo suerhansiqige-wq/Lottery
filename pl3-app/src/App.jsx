@@ -33,8 +33,10 @@ const BOZHONG_BASE = normalizeTexts(bozhongData);
 // ============================================================
 // 【数据开关】与福彩3D 同一开关机制、同一当前取值：true = 智取/博众两列全表空白（对齐福彩3D 现状）；
 //   改为 false 则显示 JSON 预载数据。JSON 文件始终保留在磁盘未删改（无损开关）
+// 2027-01-02 用户要求本地分解数据按期填入：基线已换为排列三 Gist 云端 130 期真数据
+//   （26225 至 27002；原基线系福彩3D 基线的字节级副本、血统错标），开关回置 false 恢复预载
 // ============================================================
-const DECOMP_BLANK = true;
+const DECOMP_BLANK = false;
 const DECOMP_BASELINE = DECOMP_BLANK ? {} : DECOMP_BASE;
 const BOZHONG_BASELINE = DECOMP_BLANK ? {} : BOZHONG_BASE;
 
