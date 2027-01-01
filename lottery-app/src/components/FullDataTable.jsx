@@ -2282,7 +2282,7 @@ function FullDataTable({
   const pl3BozhongBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.bozhong, decompIssues), [pl3Texts.bozhong, decompIssues]);
   const pl3UnifiedBoxW = useMemo(() => Math.max(pl3DecompBoxW, pl3BozhongBoxW), [pl3DecompBoxW, pl3BozhongBoxW]);
 
-  // 组六列预测池：当期一行 8 列分解数据各自取无容错组六号码集，70 种四列组合逐个求交集，
+  // 组六列预测池：当期一行 8 列分解数据各自取容错5组六号码集（错1至5组），70 种四列组合逐个求交集，
   //   统计每个号码在所有交集中的出现次数，出现最多与最少的号码合成本期预测池（2027-01-01 用户要求，仅分解页）
   const zuLiuJiaoPoolCache = useMemo(() => new Map(), [displayData, decompTexts, bozhongTexts, pl3Texts, fullData]);
   const zuLiuJiaoPoolOf = (issue) => {
@@ -2302,7 +2302,8 @@ function FullDataTable({
       const g = parseDecompGroups(t);
       if (g.length === 0) return new Set();
       const r = computeRongCuo(g, ZU6_ALL);
-      return new Set(r.none ? r.none.numbers : []);
+      const lv5 = r.levels && r.levels[4];
+      return new Set(lv5 ? lv5.numbers : []);
     });
     const occ = new Map();
     for (const cb of ZU6_JIAO_COMBOS) {
@@ -2528,7 +2529,7 @@ function FullDataTable({
                   <th>和值</th>
                   <th>跨度</th>
                   {simpleView === 'decomp' && (
-                    <th title="组六：当期一行8列分解数据（智取/博众/前1期智取/前1期博众/排字头四列）各取无容错组六号码集，全部70种四列组合求交集，统计每个号码出现次数，出现最多与最少的号码合成本期预测池；点击注数复制号码，打勾=当期开奖号在池内" style={{ borderBottom: '3px solid #8e44ad' }}>组六</th>
+                    <th title="组六：当期一行8列分解数据（智取/博众/前1期智取/前1期博众/排字头四列）各取容错5组六号码集（错1至5组），全部70种四列组合求交集，统计每个号码出现次数，出现最多与最少的号码合成本期预测池；点击注数复制号码，打勾=当期开奖号在池内" style={{ borderBottom: '3px solid #8e44ad' }}>组六</th>
                   )}
                   {simpleCols.map(c => (
                     <React.Fragment key={'dcTh_' + c.kind}>
