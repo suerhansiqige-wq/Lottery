@@ -2283,7 +2283,7 @@ function FullDataTable({
   const pl3UnifiedBoxW = useMemo(() => Math.max(pl3DecompBoxW, pl3BozhongBoxW), [pl3DecompBoxW, pl3BozhongBoxW]);
 
   // 组六列预测池：当期一行 8 列分解数据各自取容错5组六号码集（错1至5组），70 种四列组合逐个求交集，
-  //   统计每个号码在所有交集中的出现次数，出现最多与最少的号码合成本期预测池（2027-01-01 用户要求，仅分解页）
+  //   统计每个号码在所有交集中的出现次数，出现最多的号码合成本期预测池（2027-01-01 用户要求，仅分解页）
   const zuLiuJiaoPoolCache = useMemo(() => new Map(), [displayData, decompTexts, bozhongTexts, pl3Texts, fullData]);
   const zuLiuJiaoPoolOf = (issue) => {
     if (zuLiuJiaoPoolCache.has(issue)) return zuLiuJiaoPoolCache.get(issue);
@@ -2316,9 +2316,9 @@ function FullDataTable({
     }
     let pool = [];
     if (occ.size > 0) {
-      let mx = 0; let mn = Infinity;
-      occ.forEach(v => { if (v > mx) mx = v; if (v < mn) mn = v; });
-      pool = [...occ.keys()].filter(n => occ.get(n) === mx || occ.get(n) === mn).sort();
+      let mx = 0;
+      occ.forEach(v => { if (v > mx) mx = v; });
+      pool = [...occ.keys()].filter(n => occ.get(n) === mx).sort();
     }
     zuLiuJiaoPoolCache.set(issue, pool);
     return pool;
@@ -2529,7 +2529,7 @@ function FullDataTable({
                   <th>和值</th>
                   <th>跨度</th>
                   {simpleView === 'decomp' && (
-                    <th title="组六：当期一行8列分解数据（智取/博众/前1期智取/前1期博众/排字头四列）各取容错5组六号码集（错1至5组），全部70种四列组合求交集，统计每个号码出现次数，出现最多与最少的号码合成本期预测池；点击注数复制号码，打勾=当期开奖号在池内" style={{ borderBottom: '3px solid #8e44ad' }}>组六</th>
+                    <th title="组六：当期一行8列分解数据（智取/博众/前1期智取/前1期博众/排字头四列）各取容错5组六号码集（错1至5组），全部70种四列组合求交集，统计每个号码出现次数，出现最多的号码合成本期预测池；点击注数复制号码，打勾=当期开奖号在池内" style={{ borderBottom: '3px solid #8e44ad' }}>组六</th>
                   )}
                   {simpleCols.map(c => (
                     <React.Fragment key={'dcTh_' + c.kind}>
