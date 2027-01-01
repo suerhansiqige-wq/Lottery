@@ -299,7 +299,7 @@ const SHOW_JJRONGCUO_COL_BASE = false;
 // 综合列开关：1000注 - 杀150注列 - 开奖号杀号列 - 容错10列 - 容错列
 const SHOW_ZONGHE_COL = true;
 
-// 次筛列开关：初筛池 - 断1-2 - 杀6-5 - 杀8-7，仅复刻页显示
+// 次筛列开关：初筛池 - 杀6-5 - 杀8-7，仅复刻页显示
 const SHOW_CISHAI_COL_BASE = true;
 
 // 复刻页期数筛选按钮组取值：选中项显示为"近N期"，全部保持原文
@@ -343,7 +343,7 @@ const FENJIE_CHA_COLS = [
 ];
 
 // 杀号模块列开关：复刻页表下三个杀号模块（断组1-2/容错6减5差集交集/容错8减7差集交集）以列形式嵌入合并杀号列右侧；模块本体不动
-const SHOW_SHA_MOD_COLS = false; // 断1-2/杀6-5/杀8-7杀号组列：正页隐藏（2026-12-22 用户要求），数据照常计算（次筛池依赖）
+const SHOW_SHA_MOD_COLS = false; // 断1-2/杀6-5/杀8-7杀号组列：正页隐藏（2026-12-22 用户要求），数据照常计算（次筛池依赖杀6-5、杀8-7）
 
 // 杀号模块列配置：口径与复刻页表下同名模块完全一致；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)
 const SHA_MOD_COLS = [
@@ -836,10 +836,9 @@ function FullDataTable({
     });
   };
 
-  // 次筛过滤：基础池滤除断1-2、杀6-5、杀8-7三列号码，作用于任意基础池
+  // 次筛过滤：基础池滤除杀6-5、杀8-7两列号码，作用于任意基础池（断1-2滤除按用户要求2027-01-01删除）
   const ciShaiFromBase = (base, issue) => {
     const kill = new Set([
-      ...getDuanZuSha12Numbers(issue),
       ...getFenJieChaNumbers(issue, 6, 5),
       ...getFenJieChaNumbers(issue, 8, 7),
     ]);
@@ -966,7 +965,7 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的次筛列候选池：当期初筛池 - 断1-2 - 杀6-5 - 杀8-7
+  // 计算任意期号的次筛列候选池：当期初筛池 - 杀6-5 - 杀8-7
   const computeCiShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.cishai, issue, () => ciShaiFromBase(computeChuShaiFuKeNumbers(issue), issue));
@@ -1882,7 +1881,7 @@ function FullDataTable({
     );
   };
 
-  // 次筛列：当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，验证开奖号是否在池内
+  // 次筛列：当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池，验证开奖号是否在池内
   const renderCiShaiCell = (issue) => {
     const filtered = computeCiShaiNumbers(issue);
 
@@ -2470,7 +2469,7 @@ function FullDataTable({
                 {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => (
                   <th key={col.key} title={col.title}>{col.th}</th>
                 ))}
-                {SHOW_CISHAI_COL && <th title="当期初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
+                {SHOW_CISHAI_COL && <th title="当期初筛池滤除杀6-5、杀8-7两列号码后的剩余池；✓=在池内，✗=不在池内">次筛</th>}
                 {SHOW_SANSHAI_COL && <th title="次筛组六形态号码与智取博众同档容错9交的交集，加次筛中的智取、博众单边容错0、组三、豹子号码原样并入，再滤除智取容错0与博众容错0的交集号码；✓=在池内，✗=不在池内">三筛</th>}
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_YILOU2300_COL && <th title="3D开奖以来全部历史数据中，当期开奖前遗漏已达2300期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
@@ -2607,7 +2606,7 @@ function FullDataTable({
                   {!forceShowAll && SHOW_MERGE_KILL_COL && renderMergeKillCell(item.issue)}
                   {/* 杀号模块列：复刻页五个杀号模块同口径列形式，✓=杀对，✗=误杀 */}
                   {SHOW_SHA_MOD_COLS && SHA_MOD_COLS_VIEW.map(col => renderShaModCell(item.issue, col))}
-                  {/* 次筛：初筛池滤除断1-2、杀6-5、杀8-7三列号码后的剩余池，✓=在池内，✗=不在池内 */}
+                  {/* 次筛：初筛池滤除杀6-5、杀8-7两列号码后的剩余池，✓=在池内，✗=不在池内 */}
                   {SHOW_CISHAI_COL && renderCiShaiCell(item.issue)}
                   {/* 三筛：次筛组六与容错9交的交集加次筛单边容错0、组三、豹子再滤除容错0交，✓=在池内，✗=不在池内 */}
                   {SHOW_SANSHAI_COL && renderSanShaiCell(item.issue)}
