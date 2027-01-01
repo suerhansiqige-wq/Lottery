@@ -414,6 +414,31 @@ const PREV_DECOMP_COLS = [
   { kind: 'prevBozhong', srcKind: 'bozhong', th: '前1期博众', title: '前1期博众：调用上一期博众分解数据来分解当期，徽章=当期开奖对上一期分解的最小容错等级' },
 ];
 
+// 排智取分解/排博众分解/排前1期智取/排前1期博众 四列（仅复刻页，2027-01-01 用户要求）：
+//   插在前1期博众右侧，调用排列三应用的智取分解、博众分解数据作为分解条件来分解福彩3D当期开奖；
+//   只读展示（数据在排列三应用内维护）；排列三应用的 JSON 基线被其 DECOMP_BLANK 开关置空，
+//   生效数据即本站数据键 pl3_decompTexts / pl3_bozhongTexts（线上两应用同域名共享）
+const PL3_DECOMP_COLS = [
+  { kind: 'pl3Decomp', src: 'decomp', prev: false, th: '排智取分解', title: '排智取分解：调用排列三同期智取分解数据来分解福彩3D当期，徽章=福彩3D当期开奖对排列三智取分解的最小容错等级' },
+  { kind: 'pl3Bozhong', src: 'bozhong', prev: false, th: '排博众分解', title: '排博众分解：调用排列三同期博众分解数据来分解福彩3D当期，徽章=福彩3D当期开奖对排列三博众分解的最小容错等级' },
+  { kind: 'pl3PrevDecomp', src: 'decomp', prev: true, th: '排前1期智取', title: '排前1期智取：调用排列三前1期智取分解数据来分解福彩3D当期，徽章=福彩3D当期开奖对排列三前1期智取分解的最小容错等级' },
+  { kind: 'pl3PrevBozhong', src: 'bozhong', prev: true, th: '排前1期博众', title: '排前1期博众：调用排列三前1期博众分解数据来分解福彩3D当期，徽章=福彩3D当期开奖对排列三前1期博众分解的最小容错等级' },
+];
+
+// 读取排列三应用生效分解数据：值可能是数组（每期 20 个字符串）或已拼接字符串，统一归一化为换行拼接字符串
+const loadPl3Texts = () => {
+  const read = (key) => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : {}; } catch { return {}; } };
+  const norm = (obj) => {
+    const out = {};
+    for (const k of Object.keys(obj || {})) {
+      const v = obj[k];
+      out[k] = Array.isArray(v) ? v.join('\n') : (typeof v === 'string' ? v : '');
+    }
+    return out;
+  };
+  return { decomp: norm(read('pl3_decompTexts')), bozhong: norm(read('pl3_bozhongTexts')) };
+};
+
 // 【格宽随内容自适应】用户要求“每一个格宽度要与数据参数紧挨着”：
 //   文本框宽 = 该列最长一行字符数 × 等宽字体单字宽 + 边框内边距，
 //   列宽由「文本框 + 4px 间隙 + 徽章」的 max-content 自然决定，
@@ -2180,6 +2205,14 @@ function FullDataTable({
     );
   };
 
+  // 排列三生效分解数据（排智取分解四列用）：挂载时读取，其他页签改动本站数据时自动刷新（storage 事件）
+  const [pl3Texts, setPl3Texts] = useState(loadPl3Texts);
+  useEffect(() => {
+    const onStorage = (e) => { if (!e.key || e.key === 'pl3_decompTexts' || e.key === 'pl3_bozhongTexts') setPl3Texts(loadPl3Texts()); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // 往期各期「最小容错等级」徽章数据源：仅对已开奖行（d1/d2/d3 有值）且该期分解非空时计算；
   //   下期预留行尚无开奖号 → 不产出徽章，等开奖数据更新、该行转为正常已开奖行后才显示
   const verifyMaps = useMemo(() => {
@@ -2189,6 +2222,10 @@ function FullDataTable({
     const dzbz = new Map();
     const pdm = new Map();
     const pbz = new Map();
+    const p3dm = new Map();
+    const p3bz = new Map();
+    const p3pdm = new Map();
+    const p3pbz = new Map();
     for (const item of displayData) {
       if (item.d1 === undefined || item.d2 === undefined || item.d3 === undefined) continue;
       const gd = parseDecompGroups((decompTexts && decompTexts[item.issue]) || '');
@@ -2201,13 +2238,22 @@ function FullDataTable({
       if (gpd.length > 0) { const v = verifyDraw(item, gpd); if (v) pdm.set(item.issue, v); }
       const gpb = parseDecompGroups((bozhongTexts && bozhongTexts[prevIssue]) || '');
       if (gpb.length > 0) { const v = verifyDraw(item, gpb); if (v) pbz.set(item.issue, v); }
+      // 排智取分解/排博众分解/排前1期智取/排前1期博众：用排列三应用的分解数据验证福彩3D当期开奖
+      const g3d = parseDecompGroups((pl3Texts.decomp && pl3Texts.decomp[item.issue]) || '');
+      if (g3d.length > 0) { const v = verifyDraw(item, g3d); if (v) p3dm.set(item.issue, v); }
+      const g3b = parseDecompGroups((pl3Texts.bozhong && pl3Texts.bozhong[item.issue]) || '');
+      if (g3b.length > 0) { const v = verifyDraw(item, g3b); if (v) p3bz.set(item.issue, v); }
+      const g3pd = parseDecompGroups((pl3Texts.decomp && pl3Texts.decomp[prevIssue]) || '');
+      if (g3pd.length > 0) { const v = verifyDraw(item, g3pd); if (v) p3pdm.set(item.issue, v); }
+      const g3pb = parseDecompGroups((pl3Texts.bozhong && pl3Texts.bozhong[prevIssue]) || '');
+      if (g3pb.length > 0) { const v = verifyDraw(item, g3pb); if (v) p3pbz.set(item.issue, v); }
       const gdzq = parseDuanZuGroups((duanZuZQTexts && duanZuZQTexts[item.issue]) || '');
       if (gdzq.length > 0 && gdzq[0].groups.length > 0) { const v = verifyDuanZuDraw(item, gdzq); if (v) dzq.set(item.issue, v); }
       const gdzbz = parseDuanZuGroups((duanZuBZTexts && duanZuBZTexts[item.issue]) || '');
       if (gdzbz.length > 0 && gdzbz[0].groups.length > 0) { const v = verifyDuanZuDraw(item, gdzbz); if (v) dzbz.set(item.issue, v); }
     }
-    return { dm, bz, dzq, dzbz, pdm, pbz };
-  }, [displayData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
+    return { dm, bz, dzq, dzbz, pdm, pbz, p3dm, p3bz, p3pdm, p3pbz };
+  }, [displayData, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts, pl3Texts]);
 
   // 参与列宽计算的期号：所有数据期号（确保切换期数视图时宽度稳定）
   const decompIssues = useMemo(() => {
@@ -2223,6 +2269,10 @@ function FullDataTable({
   // 智取/博众分解取最大宽度保持一致，智取/博众断组取最大宽度保持一致
   const decompUnifiedBoxW = useMemo(() => Math.max(decompBoxW, bozhongBoxW), [decompBoxW, bozhongBoxW]);
   const duanZuUnifiedBoxW = useMemo(() => Math.max(duanZuZQBoxW, duanZuBZBoxW), [duanZuZQBoxW, duanZuBZBoxW]);
+  // 排智取分解四列取排列三智取/博众分解的最大宽度保持一致
+  const pl3DecompBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.decomp, decompIssues), [pl3Texts.decomp, decompIssues]);
+  const pl3BozhongBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.bozhong, decompIssues), [pl3Texts.bozhong, decompIssues]);
+  const pl3UnifiedBoxW = useMemo(() => Math.max(pl3DecompBoxW, pl3BozhongBoxW), [pl3DecompBoxW, pl3BozhongBoxW]);
 
   // 渲染一个分解文本框单元格；hasData 决定白底/灰底
   const renderDecompCell = (kind, issue, title) => {
@@ -2298,6 +2348,48 @@ function FullDataTable({
             color: v.type === '组三' ? '#c62828' : '#000',
             fontWeight: v.type === '组三' ? 700 : 600,
           }} title={`${issue} 期开奖对上一期${srcKind === 'decomp' ? '智取' : '博众'}分解的最小容错等级（${v.type}）`}>
+            {`容错${v.level}`}
+          </span>
+        )}
+        </div>
+      </td>
+    );
+  }
+
+  // 排智取分解/排博众分解/排前1期智取/排前1期博众单元格（仅复刻页）：文本框=排列三应用对应期分解数据（只读，数据在排列三应用内维护），
+  //   徽章=福彩3D当期开奖对该排列三分解数据的最小容错等级
+  const renderPl3DecompCell = (kind, issue) => {
+    const col = PL3_DECOMP_COLS.find(p => p.kind === kind);
+    const srcTexts = col.src === 'decomp' ? pl3Texts.decomp : pl3Texts.bozhong;
+    const textIssue = col.prev ? prevIssueOf(issue, fullData) : issue;
+    const value = (srcTexts && srcTexts[textIssue]) || '';
+    const hasData = value.trim().length > 0;
+    const v = (kind === 'pl3Decomp' ? verifyMaps.p3dm : (kind === 'pl3Bozhong' ? verifyMaps.p3bz : (kind === 'pl3PrevDecomp' ? verifyMaps.p3pdm : verifyMaps.p3pbz))).get(issue);
+    const boxW = pl3UnifiedBoxW;
+    const tdWidth = boxW + 82;
+    return (
+      <td key={'dc_' + kind} style={{ padding: 2, background: hasData ? '#fff' : '#e0e0e0', width: tdWidth, minWidth: tdWidth, maxWidth: tdWidth }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%' }}>
+        <textarea
+          readOnly
+          value={value}
+          title={col.title}
+          style={{
+            width: boxW, minWidth: boxW, flex: '0 0 auto', height: 40, resize: 'none', overflow: 'hidden', display: 'block',
+            fontSize: 11, lineHeight: '19px', fontFamily: 'Consolas,Menlo,monospace',
+            padding: '0 3px', boxSizing: 'border-box', borderRadius: 3,
+            border: `1px solid ${hasData ? '#90caf9' : '#bdbdbd'}`,
+            background: hasData ? '#fff' : '#eee',
+            color: '#222', cursor: 'default', whiteSpace: 'pre',
+          }}
+        />
+        {v && (
+          <span style={{
+            fontSize: 15, padding: '2px 6px', borderRadius: 3, border: '1px solid #e0e0e0',
+            background: '#fff', whiteSpace: 'nowrap', minWidth: 70, textAlign: 'left',
+            color: v.type === '组三' ? '#c62828' : '#000',
+            fontWeight: v.type === '组三' ? 700 : 600,
+          }} title={`${issue} 期福彩3D开奖对排列三${col.prev ? '上一期' : '当期'}${col.src === 'decomp' ? '智取' : '博众'}分解的最小容错等级（${v.type}）`}>
             {`容错${v.level}`}
           </span>
         )}
@@ -2453,6 +2545,12 @@ function FullDataTable({
                         {p.th}
                       </th>
                     ))}
+                    {forceShowAll && c.kind === 'bozhong' && PL3_DECOMP_COLS.map(p => (
+                      <th key={'dcTh_' + p.kind} title={p.title}
+                        style={{ borderBottom: `3px solid ${p.src === 'decomp' ? '#f9a825' : '#43a047'}` }}>
+                        {p.th}
+                      </th>
+                    ))}
                   </React.Fragment>
                 ))}
               </tr>
@@ -2598,6 +2696,7 @@ function FullDataTable({
                   {DECOMP_COLS.filter(c => !(forceShowAll && (c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ'))).flatMap(c => [
                     renderDecompCell(c.kind, item.issue, c.title),
                     ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
+                    ...(forceShowAll && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, item.issue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列已彻底删除 - 用户要求 */}
                 </tr>
@@ -2878,6 +2977,7 @@ function FullDataTable({
                   {DECOMP_COLS.filter(c => !(forceShowAll && (c.kind === 'duanzuZQ' || c.kind === 'duanzuBZ'))).flatMap(c => [
                     renderDecompCell(c.kind, reservedIssue, c.title),
                     ...(forceShowAll && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, reservedIssue)) : []),
+                    ...(forceShowAll && c.kind === 'bozhong' ? PL3_DECOMP_COLS.map(p => renderPl3DecompCell(p.kind, reservedIssue)) : []),
                   ])}
                   {/* 杀百十合、杀百个合、杀十个合三列预留行已彻底删除 - 用户要求 */}
                 </tr>
