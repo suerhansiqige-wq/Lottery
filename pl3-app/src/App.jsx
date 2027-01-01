@@ -3,6 +3,7 @@ import { lotteryData as staticLotteryData, enrichData } from './data/lotteryData
 import decompositionData from './data/decompositionData.json'
 import bozhongData from './data/bozhongData.json'
 import { parseDecompGroups, computeRongCuo } from './utils/decompRongCuo.js'
+import { nextIssueOf, prevIssueOf } from './utils/issueRoll.js'
 import { getAddSubNumbersPro } from './utils/addSubPool.js'
 import { buildKill150Index } from './utils/kill150.js'
 import { computeMergeKillNumbers } from './utils/mergeKill.js'
@@ -317,7 +318,7 @@ function App({ forceView } = {}) {
       return enrichData(baseData)
     }
     const lastIssue = baseData[baseData.length - 1].issue
-    const nextIssue = String(Number(lastIssue) + 1)
+    const nextIssue = nextIssueOf(lastIssue)
     const trialRow = { issue: nextIssue, d1: Number(d1), d2: Number(d2), d3: Number(d3) }
     return enrichData([...baseData, trialRow])
   }, [baseData, trialDigits])
@@ -338,7 +339,9 @@ function App({ forceView } = {}) {
   // ============================================================
   // 分解容错目标期 / 候选集 / 结果 / 往期验证（与福彩3D 同一套逻辑）
   // ============================================================
-  const nextIssue = baseData.length > 0 ? String(Number(baseData[baseData.length - 1].issue) + 1) : '';
+  const nextIssue = baseData.length > 0 ? nextIssueOf(baseData[baseData.length - 1].issue) : '';
+  // 前1期口径跨年进位：27001 的前1期是上一年末期（如26365），不是 27000
+  const prevOfNext = prevIssueOf(nextIssue, baseData);
 
   // 分解容错目标期固定为下期预留行，与表格预留行同源；未录入即无分解条件，
   // 不回退旧期数据（历史踩坑：回退导致表格预留行空、容错模块却用旧期分解出结果）
@@ -985,8 +988,8 @@ function App({ forceView } = {}) {
       familyTexts={{
         zq: decompTexts[nextIssue] || '',
         bz: bozhongTexts[nextIssue] || '',
-        pzq: decompTexts[String(Number(nextIssue) - 1)] || '',
-        pbz: bozhongTexts[String(Number(nextIssue) - 1)] || '',
+        pzq: decompTexts[prevOfNext] || '',
+        pbz: bozhongTexts[prevOfNext] || '',
       }}
       strategyOnly={strategyOnly}
       mergeKillNumbers={mergeKillNumbers}
@@ -1164,8 +1167,8 @@ function App({ forceView } = {}) {
             texts={{
               zq: decompTexts[nextIssue] || '',
               bz: bozhongTexts[nextIssue] || '',
-              pzq: decompTexts[String(Number(nextIssue) - 1)] || '',
-              pbz: bozhongTexts[String(Number(nextIssue) - 1)] || '',
+              pzq: decompTexts[prevOfNext] || '',
+              pbz: bozhongTexts[prevOfNext] || '',
             }}
           />
         </div>
@@ -1201,14 +1204,14 @@ function App({ forceView } = {}) {
             title="前一期智取分解容错0-9"
             accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
             issue={nextIssue}
-            text={decompTexts[String(Number(nextIssue) - 1)]}
+            text={decompTexts[prevOfNext]}
             pool={reservedPools.wushaiZu6}
           />
           <DecompRongCuo09Module
             title="前一期博众分解容错0-9"
             accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
             issue={nextIssue}
-            text={bozhongTexts[String(Number(nextIssue) - 1)]}
+            text={bozhongTexts[prevOfNext]}
             pool={reservedPools.wushaiZu6}
           />
         </div>
@@ -1217,8 +1220,8 @@ function App({ forceView } = {}) {
             title="前一期智取博众同档容错交集0-9"
             accent={{ bg: '#e3f2fd', border: '#1976d2', head: '#1565c0' }}
             issue={nextIssue}
-            zqText={decompTexts[String(Number(nextIssue) - 1)]}
-            bzText={bozhongTexts[String(Number(nextIssue) - 1)]}
+            zqText={decompTexts[prevOfNext]}
+            bzText={bozhongTexts[prevOfNext]}
             pool={reservedPools.wushaiZu6}
           />
         </div>

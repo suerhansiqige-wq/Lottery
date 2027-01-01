@@ -1,3 +1,5 @@
+import { nextIssueOf } from './issueRoll.js';
+
 // 福彩3D 动量+均值回归混合算法（VI号）
 // 位置独立多因子评分 → 每位选top9 → 笛卡尔积729注 → 排序取前700注
 // 验证命中率: 77.93% (25101-26193期), 最大连续未中: 3期
@@ -150,7 +152,7 @@ export function generateSmartNumbers(draws, targetCount = 700) {
 
   // 计算下期期号
   const lastIssue = draws[draws.length - 1].issue;
-  const nextIssue = String(Number(lastIssue) + 1);
+  const nextIssue = nextIssueOf(lastIssue);
 
   return {
     numbers: topNums,

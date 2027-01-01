@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { parseDecompGroups, verifyDraw, computeRongCuo, computeErrorCount, yingMaSetOfKjSha, isHanDanByYingMa } from '../utils/decompRongCuo.js'
+import { nextIssueOf, prevIssueOf } from '../utils/issueRoll.js'
 import { verifyDuanZuDraw, computeDuanZuRongCuo, parseDuanZuGroups } from '../utils/duanZuRongCuo.js'
 import { buildAddSubIndexPro, getAddSubNumbersPro } from '../utils/addSubPool.js'
 import { buildKill150Index, getKill150Numbers, killMaskToNumbers } from '../utils/kill150.js'
@@ -913,7 +914,7 @@ function FullDataTable({
       const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
       BAOZI_ALL.forEach(n => pool.add(n));
       const cur = rcJiaoIndex.get(issue);
-      const pre = rcJiaoIndex.get(String(Number(issue) - 1));
+      const pre = rcJiaoIndex.get(prevIssueOf(issue, fullData));
       const z5c = cur ? cur.z5 : null;
       const b5c = cur ? cur.b5 : null;
       const z5p = pre ? pre.z5 : null;
@@ -929,7 +930,7 @@ function FullDataTable({
       addTri(b5c, z5p, b5p);
       addTri(z5c, z5p, b5p);
       // 四组分解容错0号码池（2026-12-24 用户口径再变更）：先720注组六用当期循环胆列胆码过滤，只留含1个或2个胆码的（含3个胆码剔除、不含胆码也不留），再滤除初筛池内已有组六号码，之后四组（智取、博众、前1期智取、前1期博众）做容错0分解，合并计数恰好出现1次的号码入池；胆码组不可用时不做胆码过滤
-      const preIss = String(Number(issue) - 1);
+      const preIss = prevIssueOf(issue, fullData);
       const xhd = computeXunHuanDanGroup(issue);
       const danSet = xhd && xhd.digits ? new Set(xhd.digits) : null;
       const reduced = ZU6_ALL.filter(n => {
@@ -1039,7 +1040,7 @@ function FullDataTable({
         const r = computeRongCuo(parseDecompGroups(texts[iss] || ''), pool6);
         return r.valid ? r.none.numbers : [];
       };
-      const prev = String(Number(issue) - 1);
+      const prev = prevIssueOf(issue, fullData);
       const a = new Set([...zeroOf(decompTexts, issue), ...zeroOf(bozhongTexts, issue)]);
       const b = new Set([...zeroOf(decompTexts, prev), ...zeroOf(bozhongTexts, prev)]);
       const kill = new Set([...a].filter(n => b.has(n)));
@@ -2022,7 +2023,7 @@ function FullDataTable({
     const buHan = base.filter(n => !isHanDanByYingMa(n, yingSet));
     const isZu3 = n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2];
     const zu3 = hanDan.filter(isZu3);
-    const preIss = String(Number(appNextIssue) - 1);
+    const preIss = prevIssueOf(appNextIssue, fullData);
     const keys = ['zq', 'bz', 'pzq', 'pbz'];
     const groups = {
       zq: parseDecompGroups((decompTexts || {})[appNextIssue] || ''),
@@ -2185,7 +2186,7 @@ function FullDataTable({
       const gb = parseDecompGroups((bozhongTexts && bozhongTexts[item.issue]) || '');
       if (gb.length > 0) { const v = verifyDraw(item, gb); if (v) bz.set(item.issue, v); }
       // 前1期智取/前1期博众：用上一期的分解数据验证当期开奖
-      const prevIssue = String(Number(item.issue) - 1);
+      const prevIssue = prevIssueOf(item.issue, fullData);
       const gpd = parseDecompGroups((decompTexts && decompTexts[prevIssue]) || '');
       if (gpd.length > 0) { const v = verifyDraw(item, gpd); if (v) pdm.set(item.issue, v); }
       const gpb = parseDecompGroups((bozhongTexts && bozhongTexts[prevIssue]) || '');
@@ -2201,7 +2202,7 @@ function FullDataTable({
   // 参与列宽计算的期号：所有数据期号（确保切换期数视图时宽度稳定）
   const decompIssues = useMemo(() => {
     const arr = data.map(i => i.issue);
-    const nx = appNextIssue || (data.length ? String(Number(data[data.length - 1].issue) + 1) : null);
+    const nx = appNextIssue || (data.length ? nextIssueOf(data[data.length - 1].issue) : null);
     if (nx && !arr.includes(nx)) arr.push(nx);
     return arr;
   }, [data, appNextIssue]);
@@ -2259,7 +2260,7 @@ function FullDataTable({
     const srcKind = kind === 'prevDecomp' ? 'decomp' : 'bozhong';
     const srcTexts = srcKind === 'decomp' ? decompTexts : bozhongTexts;
     const srcSetText = srcKind === 'decomp' ? setDecompText : setBozhongText;
-    const prevIssue = String(Number(issue) - 1);
+    const prevIssue = prevIssueOf(issue, fullData);
     const value = (srcTexts && srcTexts[prevIssue]) || '';
     const hasData = value.trim().length > 0;
     const v = (kind === 'prevDecomp' ? verifyMaps.pdm : verifyMaps.pbz).get(issue);
@@ -2595,7 +2596,7 @@ function FullDataTable({
               {/* 下期预留行 */}
               {(() => {
                 const lastItem = data[data.length - 1];
-                const nextIssue = String(Number(lastItem.issue) + 1);
+                const nextIssue = nextIssueOf(lastItem.issue);
                 // 试验行激活时 data 末行是试验期（期号=appNextIssue），本地 nextIssue 会多算一期；
                 // 预留行整行统一按 appNextIssue 口径（与分解录入框、断组杀、合并杀号等列一致）
                 const reservedIssue = appNextIssue || nextIssue;

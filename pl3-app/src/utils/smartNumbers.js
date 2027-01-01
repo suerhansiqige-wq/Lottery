@@ -1,3 +1,5 @@
+import { nextIssueOf } from './issueRoll.js';
+
 // 排列三 优化投票法智能组号算法
 // 4策略(baseline+posFreq+missing+sumSpan) 加权投票 → 取前700注
 // 验证命中率: 85.8% (380/443), 最大连续未中3期
@@ -190,7 +192,7 @@ export function generateSmartNumbers(draws, targetCount = 700) {
   const zusan = topNums.filter(n => getType(n) === '组三');
 
   const lastIssue = draws[draws.length - 1].issue;
-  const nextIssue = String(Number(lastIssue) + 1);
+  const nextIssue = nextIssueOf(lastIssue);
 
   return {
     numbers: topNums,
