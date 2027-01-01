@@ -322,11 +322,8 @@ const YILOU_2300 = 2300;
 // 000至999全部号码（预生成，供遗漏列逐期扫描）
 const NUMS_1000 = Array.from({ length: 1000 }, (_, n) => String(n).padStart(3, '0'));
 
-// 遗漏列开关：四筛右侧，仅复刻页显示；用户要求隐藏(2026-12-18)，数据照常计算（五筛池依赖）
+// 遗漏列开关：四筛右侧，仅复刻页显示；用户要求隐藏(2026-12-18)，数据照常计算（遗漏列自身显示用）
 const SHOW_YILOU2300_COL_BASE = false;
-
-// 五筛列开关：四筛池滤除遗漏列与合并杀号列号码的交集号，合并杀号右侧，仅复刻页显示
-const SHOW_WUSHAI_COL_BASE = true;
 
 // 断组杀号1-2列开关：杀掉智取断组容错1到2的号码（约32注）；列隐藏，杀号仍参与直选高倍列滤除
 const SHOW_DUANZU_SHA12_COL_BASE = false;
@@ -346,8 +343,8 @@ const FENJIE_CHA_COLS = [
 const SHOW_ZHIXUAN_GAOBEI_COL_BASE = true;
 
 // 合并杀号列开关：容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=杀对，✗=误杀
-const SHOW_MERGE_KILL_COL = false; // 正页合并杀号列：用户要求隐藏（2026-12-22），数据照常计算（五筛池依赖）
-// 复刻页合并杀号列开关：用户要求隐藏(2026-12-18)，数据照常计算（五筛池依赖）；首页合并杀号列仍用 SHOW_MERGE_KILL_COL
+const SHOW_MERGE_KILL_COL = false; // 正页合并杀号列：用户要求隐藏（2026-12-22），数据照常计算（合并杀号列自身显示用）
+// 复刻页合并杀号列开关：用户要求隐藏(2026-12-18)，数据照常计算（合并杀号列自身显示用）；首页合并杀号列仍用 SHOW_MERGE_KILL_COL
 const SHOW_MERGE_KILL_COL_FUKE = false;
 
 // 断组容错列开关：2026-11-04 用户要求新增（智取断组+博众断组容错2合并）
@@ -613,14 +610,13 @@ function FullDataTable({
   const SHOW_SANSHAI_COL = forceShowAll; // 三筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
   const SHOW_SISHAI_COL = forceShowAll; // 四筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
   const SHOW_YILOU2300_COL = false; // 遗漏列：正页隐藏（2026-12-22 用户要求）
-  const SHOW_WUSHAI_COL = forceShowAll; // 五筛列：正页隐藏（2026-12-22 用户要求），仅复刻页显示
-  // 六筛列（2026-12-20 用户要求）：仅复刻页显示，五筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码
+  // 六筛列（2026-12-20 用户要求）：仅复刻页显示，四筛列右侧；号码=容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加四筛列组三号码和豹子号码
   const SHOW_LIUSHAI_COL = forceShowAll;
   const SHOW_QISHAI_COL = forceShowAll;
   const SHOW_BASHAI_COL = forceShowAll;
   // 循环胆列（2026-12-20 用户要求）：仅复刻页显示，六筛列右侧；胆码组=该期之前12期（不含本期，开奖前口径，2026-12-24 用户锁定）开奖号为一个周期扫出的5数字组（预留行与已开奖行同口径），预留行随同步自动推下期组
   const SHOW_XUNHUANDAN_COL = forceShowAll;
-  // 列显示规则（2026-12-22 用户要求）：正页隐藏增强93.1%/交集容错/杀150注/杀150注过滤/开奖号杀号/开奖号过滤/容错10/容错/次筛/三筛/四筛/遗漏/五筛/断组杀号1-2/分解杀6-5至9-8/合并杀号各列（数据照常计算）；复刻页保持原口径仍隐藏
+  // 列显示规则（2026-12-22 用户要求）：正页隐藏增强93.1%/交集容错/杀150注/杀150注过滤/开奖号杀号/开奖号过滤/容错10/容错/次筛/三筛/四筛/遗漏/断组杀号1-2/分解杀6-5至9-8/合并杀号各列（数据照常计算）；复刻页保持原口径仍隐藏；五筛列已于2027-01-01整体删除
   const SHOW_HJS_COLS = SHOW_HJS_COLS_BASE;
   const SHOW_SLBC_COLS = SHOW_SLBC_COLS_BASE;
   const SHOW_ADDSUB_PRO_COL = false; // 增强93.1%列：正页隐藏（2026-12-22 用户要求），数据照常计算（直选高倍基础池依赖）
@@ -742,7 +738,7 @@ function FullDataTable({
 
   // 链计算按期缓存：同一数据与分解文本下每期只算一次，窗口或文本变化时随useMemo依赖整体清空
   const chainCache = useMemo(() => ({
-    zonghe: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), wushai: new Map(), liushai: new Map(), qishai: new Map(), kill150gl: new Map(), kjgl: new Map(), bashai: new Map(), xhd: new Map(),
+    zonghe: new Map(), chushai: new Map(), cishai: new Map(), sanshai: new Map(), sishai: new Map(), liushai: new Map(), qishai: new Map(), kill150gl: new Map(), kjgl: new Map(), bashai: new Map(), xhd: new Map(),
   }), [fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]);
   const cached = (map, issue, fn) => {
     const hit = map.get(issue);
@@ -978,31 +974,15 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的五筛列候选池：当期四筛池滤除遗漏池（开奖前遗漏达2300期及以上）与合并杀号池的交集号码
-  const computeWuShaiNumbers = (issue) => {
-    if (!issue) return [];
-    return cached(chainCache.wushai, issue, () => {
-      const base = computeSiShaiNumbers(issue);
-      const yilou = issue === appNextIssue ? omission2300Index.pool : omission2300Index.byIssue.get(issue);
-      if (!yilou || yilou.length === 0) return base;
-      const kill = computeMergeKillFromCand(issue, decompTexts, bozhongTexts, computeChuShaiFuKeNumbers(issue));
-      if (kill.length === 0) return base;
-      const killSet = new Set(kill);
-      const remove = new Set(yilou.filter(n => killSet.has(n)));
-      if (remove.size === 0) return base;
-      return base.filter(n => !remove.has(n));
-    });
-  };
-
   // 计算任意期号的六筛列候选池：容错9交小模块号码，加上（智取容错0 并 博众容错0 与 分解与断组号码模块号码 的交集），
-  // 再加上五筛列组三号码与豹子号码；容错9交 = 智取容错9 与 博众容错9 交集（候选池=当期五筛组六），
+  // 再加上四筛列组三号码与豹子号码；容错9交 = 智取容错9 与 博众容错9 交集（候选池=当期四筛组六），
   // 分解与断组号码 = 四枚容错6乘断组8交集与智取交集博众11-9 五源并集
   const computeLiuShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.liushai, issue, () => {
-      const wushai = computeWuShaiNumbers(issue);
-      const zu3 = wushai.filter(n => new Set(n.split('')).size === 2);
-      const pool6 = wushai.filter(n => new Set(n.split('')).size === 3);
+      const sishai = computeSiShaiNumbers(issue);
+      const zu3 = sishai.filter(n => new Set(n.split('')).size === 2);
+      const pool6 = sishai.filter(n => new Set(n.split('')).size === 3);
       const rc = (texts) => computeRongCuo(parseDecompGroups(texts[issue] || ''), pool6);
       const dz = (texts) => computeDuanZuRongCuo(parseDuanZuGroups(texts[issue] || ''), null);
       const inter = (a, b) => { const s = new Set(b); return a.filter(n => s.has(n)); };
@@ -1028,14 +1008,14 @@ function FullDataTable({
   };
 
   // 七筛列：六筛列号码滤除［（智取容错0 并 博众容错0）与（前一期智取容错0 并 前一期博众容错0）的交集］；
-  // 容错0口径与分解容错0-9模块容错0档相同（候选池=当期五筛组六），前一期=上一期分解文本同池计算
+  // 容错0口径与分解容错0-9模块容错0档相同（候选池=当期四筛组六），前一期=上一期分解文本同池计算
   const computeQiShaiNumbers = (issue) => {
     if (!issue) return [];
     return cached(chainCache.qishai, issue, () => {
       const liu = computeLiuShaiNumbers(issue);
       if (liu.length === 0) return [];
-      const wushai = computeWuShaiNumbers(issue);
-      const pool6 = wushai.filter(n => new Set(n.split('')).size === 3);
+      const sishai = computeSiShaiNumbers(issue);
+      const pool6 = sishai.filter(n => new Set(n.split('')).size === 3);
       const zeroOf = (texts, iss) => {
         const r = computeRongCuo(parseDecompGroups(texts[iss] || ''), pool6);
         return r.valid ? r.none.numbers : [];
@@ -1706,10 +1686,10 @@ function FullDataTable({
     return [...a].filter(n => b.has(n)).sort();
   };
 
-  // 五筛预留行的组六形态号码：复刻页分解容错0-9三模块的基础候选池
-  // 必须在 getDuanZuSha12Numbers 与 getFenJieChaNumbers 定义之后计算，否则五筛链在渲染期触发未初始化引用
-  const tailWushaiZu6 = useMemo(
-    () => computeWuShaiNumbers(appNextIssue).filter(n => new Set(n.split('')).size === 3),
+  // 四筛预留行的组六形态号码：复刻页分解容错0-9三模块的基础候选池（2027-01-01 五筛列删除后由五筛预留行换接四筛）
+  // 必须在 getDuanZuSha12Numbers 与 getFenJieChaNumbers 定义之后计算，否则筛链在渲染期触发未初始化引用
+  const tailSishaiZu6 = useMemo(
+    () => computeSiShaiNumbers(appNextIssue).filter(n => new Set(n.split('')).size === 3),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [appNextIssue, poolData, fullData, trialDigits, decompTexts, bozhongTexts, duanZuZQTexts, duanZuBZTexts]
   );
@@ -1927,26 +1907,7 @@ function FullDataTable({
     );
   };
 
-  // 五筛列：四筛池滤除遗漏列与合并杀号列号码的交集号后的池，验证开奖号是否在池内
-  const renderWuShaiCell = (issue) => {
-    const filtered = computeWuShaiNumbers(issue);
-
-    if (filtered.length === 0) {
-      return <td key="wushai" style={{ color: '#999', background: '#f5f5f5' }}>-</td>;
-    }
-
-    const item = displayData.find(d => d.issue === issue);
-    const drawNum = item ? `${item.d1}${item.d2}${item.d3}` : null;
-    const hit = drawNum ? filtered.includes(drawNum) : null;
-
-    return (
-      <td key="wushai" style={{ padding: '2px 4px', background: hit ? '#e8f5e9' : (hit === false ? '#ffebee' : '#f5f5f5') }}>
-        {<ClickableCount count={filtered.length} hit={hit} numbers={filtered} />}
-      </td>
-    );
-  };
-
-  // 六筛列：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛组三 加豹子号码，验证开奖号是否在池内
+  // 六筛列：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加四筛组三 加豹子号码，验证开奖号是否在池内
   const renderLiuShaiCell = (issue) => {
     const filtered = computeLiuShaiNumbers(issue);
 
@@ -2011,9 +1972,9 @@ function FullDataTable({
   // 通知父组件预留行池变化（含八筛与循环胆胆码组，供复刻页家族家谱分级模块）
   useEffect(() => {
     if (onReservedPoolsChange) {
-      onReservedPoolsChange({ ...tailReservedPools, wushaiZu6: tailWushaiZu6, bashai: tailBashaiNumbers, xhdDigits: tailXhdDigits, kjShaHao: tailKjShaHaoNumbers });
+      onReservedPoolsChange({ ...tailReservedPools, sishaiZu6: tailSishaiZu6, bashai: tailBashaiNumbers, xhdDigits: tailXhdDigits, kjShaHao: tailKjShaHaoNumbers });
     }
-  }, [tailReservedPools, tailWushaiZu6, tailBashaiNumbers, tailXhdDigits, tailKjShaHaoNumbers, onReservedPoolsChange]);
+  }, [tailReservedPools, tailSishaiZu6, tailBashaiNumbers, tailXhdDigits, tailKjShaHaoNumbers, onReservedPoolsChange]);
 
   // 投注策略新增框（保本格，2026-12-24 用户口径变更）：复刻页家族家谱第二级不含胆码 + 第三级组三 +（第三级组六[含无容错]滤除第四级四分支四层合计四组号码所剩）；与家谱模块同口径同输入（预留行八筛池、开奖号杀号对应码、智取/博众当期与前1期分解）；含胆码口径2026-12-26改为对应码三条件任一
   const tailStrategyExtraNumbers = useMemo(() => {
@@ -2415,8 +2376,7 @@ function FullDataTable({
                 {SHOW_SISHAI_COL && <th title="三筛池滤除智取博众同档容错1交号码后的剩余池，再并入全部豹子号；✓=在池内，✗=不在池内">四筛</th>}
                 {SHOW_YILOU2300_COL && <th title="排列三开奖以来全部历史数据中，当期开奖前遗漏已达2300期及以上的号码，随最新开奖期自动加减，开出的号码自动从下期统计中去除；✓=在池内，✗=不在池内">遗漏</th>}
                 {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && <th title="候选池=初筛列当期号码；在其上重算双方容错桶，容错1智取+博众合并去重，滤除智取2与博众2交集号码=当期杀号；✓=奖号不在杀集(杀对)，✗=奖号被杀(误杀)">合并杀号</th>}
-                {SHOW_WUSHAI_COL && <th title="四筛池滤除遗漏列与合并杀号列号码的交集号后的剩余池；✓=在池内，✗=不在池内">五筛</th>}
-                {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
+                {SHOW_LIUSHAI_COL && <th title="容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加四筛列组三号码和豹子号码；✓=在池内，✗=不在池内">六筛</th>}
                 {SHOW_QISHAI_COL && <th title="六筛列号码滤除（智取分解容错0 加 博众分解容错0）与（前一期智取分解容错0 加 前一期博众分解容错0）的交集；✓=在池内，✗=不在池内">七筛</th>}
                 {SHOW_BASHAI_COL && <th title="七筛号码滤除杀150注过滤列与开奖号过滤列号码；✓=在池内，✗=不在池内">八筛</th>}
                 {SHOW_XUNHUANDAN_COL && <th title="该期之前12期（不含本期，开奖前口径，预留行与已开奖行同口径）开奖号为一个周期扫出的5数字胆码组（周期内期期至少中1个、组内无死数字、多组取命中频率最高）；✓=开奖号含组中数字；★=开奖号全部数字都在组内（组三按去重后两数字算）；点击复制胆码组">循环胆</th>}
@@ -2553,9 +2513,7 @@ function FullDataTable({
                   {SHOW_YILOU2300_COL && renderYiLouCell(item.issue)}
                   {/* 合并杀号（复刻页，紧跟四筛）：容错1智取+博众合并去重滤除智取2博众2交集，✓=杀对，✗=误杀 */}
                   {forceShowAll && SHOW_MERGE_KILL_COL_FUKE && renderMergeKillCell(item.issue, true)}
-                  {/* 五筛：四筛池滤除遗漏与合并杀号交集号，✓=在池内，✗=不在池内 */}
-                  {SHOW_WUSHAI_COL && renderWuShaiCell(item.issue)}
-                  {/* 六筛：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加五筛组三加豹子，✓=在池内，✗=不在池内 */}
+                  {/* 六筛：容错9交 加（智取容错0并博众容错0 与 分解与断组号码 的交集）加四筛组三加豹子，✓=在池内，✗=不在池内 */}
                   {SHOW_LIUSHAI_COL && renderLiuShaiCell(item.issue)}
                   {/* 七筛：六筛滤除（当期容错0并集 与 前一期容错0并集 的交集），✓=在池内，✗=不在池内 */}
                   {SHOW_QISHAI_COL && renderQiShaiCell(item.issue)}
@@ -2770,15 +2728,6 @@ function FullDataTable({
                     return (
                       <td key="mergekillNextFuKe" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
                         {kill.length > 0 ? <ClickableCount count={kill.length} hit={null} numbers={kill} color="#1b5e20" /> : '-'}
-                      </td>
-                    );
-                  })()}
-                  {/* 五筛 - 预留行：下期五筛注数（尚未开奖，无对错） */}
-                  {SHOW_WUSHAI_COL && (() => {
-                    const filtered = computeWuShaiNumbers(appNextIssue);
-                    return (
-                      <td key="wushaiNext" style={{ padding: '2px 4px', background: '#f0f8ff' }}>
-                        {<ClickableCount count={filtered.length} hit={null} numbers={filtered} color="#1b5e20" />}
                       </td>
                     );
                   })()}

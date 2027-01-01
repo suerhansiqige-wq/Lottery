@@ -468,7 +468,7 @@ function App({ forceView } = {}) {
   }, []);
 
   // 首页我的号码交集模块：交集号码与综合列预留行池
-  const [reservedPools, setReservedPools] = useState({ jiaoji: [], zonghe: [], wushaiZu6: [] });
+  const [reservedPools, setReservedPools] = useState({ jiaoji: [], zonghe: [], sishaiZu6: [] });
   const handleReservedPoolsChange = useCallback((pools) => {
     setReservedPools(pools);
   }, []);
@@ -1178,14 +1178,14 @@ function App({ forceView } = {}) {
             accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
             issue={nextIssue}
             text={decompTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
           <DecompRongCuo09Module
             title="博众分解容错0-9"
             accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
             issue={nextIssue}
             text={bozhongTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
         </div>
         <div style={{ marginTop: 12 }}>
@@ -1195,24 +1195,24 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             zqText={decompTexts[nextIssue]}
             bzText={bozhongTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
         </div>
-        {/* 前一期三模块：候选池仍为五筛预留行组六形态，分解条件改用上一期（前1期智取/前1期博众两列同源） */}
+        {/* 前一期三模块：候选池仍为四筛预留行组六形态，分解条件改用上一期（前1期智取/前1期博众两列同源） */}
         <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'stretch' }}>
           <DecompRongCuo09Module
             title="前一期智取分解容错0-9"
             accent={{ bg: '#fffde7', border: '#f9a825', head: '#f57f17' }}
             issue={nextIssue}
             text={decompTexts[prevOfNext]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
           <DecompRongCuo09Module
             title="前一期博众分解容错0-9"
             accent={{ bg: '#e8f5e9', border: '#43a047', head: '#1b5e20' }}
             issue={nextIssue}
             text={bozhongTexts[prevOfNext]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
         </div>
         <div style={{ marginTop: 12 }}>
@@ -1222,7 +1222,7 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             zqText={decompTexts[prevOfNext]}
             bzText={bozhongTexts[prevOfNext]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
         </div>
         {/* 分解容错6 × 断组容错8 交集模块（2排2列） */}
@@ -1233,7 +1233,7 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             decompText={decompTexts[nextIssue]}
             duanText={duanZuZQTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
           <JiaoJi6DuanZu8Module
             title="智取6博众断组8"
@@ -1241,7 +1241,7 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             decompText={decompTexts[nextIssue]}
             duanText={duanZuBZTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
           <JiaoJi6DuanZu8Module
             title="博众6智取断组8"
@@ -1249,7 +1249,7 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             decompText={bozhongTexts[nextIssue]}
             duanText={duanZuZQTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
           <JiaoJi6DuanZu8Module
             title="博众6博众断组8"
@@ -1257,7 +1257,7 @@ function App({ forceView } = {}) {
             issue={nextIssue}
             decompText={bozhongTexts[nextIssue]}
             duanText={duanZuBZTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
         </div>
         {/* 断组容错11滤除容错9差集模块两枚 + 两差集交集模块一枚 */}
@@ -1291,7 +1291,7 @@ function App({ forceView } = {}) {
             bzText={bozhongTexts[nextIssue]}
             zqDuanText={duanZuZQTexts[nextIssue]}
             bzDuanText={duanZuBZTexts[nextIssue]}
-            pool={reservedPools.wushaiZu6}
+            pool={reservedPools.sishaiZu6}
           />
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'stretch' }}>
