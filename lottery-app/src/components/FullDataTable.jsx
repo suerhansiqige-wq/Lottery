@@ -311,13 +311,6 @@ const SHOW_COUNT_OPTIONS = [10, 20, 30, 50, 70, 100, 150, 200, 250, 300, 365, 40
 const BAOZI_ALL = ['000', '111', '222', '333', '444', '555', '666', '777', '888', '999'];
 const ZU6_ALL = [];
 for (let za = 0; za < 10; za++) for (let zb = 0; zb < 10; zb++) for (let zc = 0; zc < 10; zc++) if (za !== zb && zb !== zc && za !== zc) ZU6_ALL.push('' + za + zb + zc);
-// 组六列：8 列分解数据取四列交集的全部组合 C(8,4)=70（列序=智取/博众/前1期智取/前1期博众/排字头四列）
-const ZU6_JIAO_COMBOS = (() => {
-  const out = [];
-  for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) for (let c = b + 1; c < 8; c++) for (let d = c + 1; d < 8; d++) out.push([a, b, c, d]);
-  return out;
-})();
-
 // 三筛列开关：次筛组六 ∩ 智取博众容错9交，加次筛单边容错0、组三、豹子原样并入，再滤除容错0交，仅复刻页显示
 const SHOW_SANSHAI_COL_BASE = true;
 
@@ -950,52 +943,55 @@ function FullDataTable({
     });
   };
 
-  // 计算任意期号的复刻页初筛列候选池：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错7三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（2026-12-24 用户口径变更）
+  // 初筛池共用口径：综合池（1000注滤除杀150注、开奖号杀号、容错10、容错四列）中的组三号码与全部豹子号（000至999），加上四个容错7三交集的合集：智取&博众&前1期智取、智取&博众&前1期博众、博众&前1期智取&前1期博众、智取&前1期智取&前1期博众，加上四组分解容错0（720注组六先用当期循环胆胆码过滤只留含1或2个胆码的、含3胆剔除，再滤除初筛池内组六号码后分解，智取、博众、前1期智取、前1期博众）合并后出现1次的号码（2026-12-24用户口径变更）
+  const chushaiPoolOf = (issue) => {
+    const base = computeZongHeNumbers(issue);
+    const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
+    BAOZI_ALL.forEach(n => pool.add(n));
+    const cur = rcJiaoIndex.get(issue);
+    const pre = rcJiaoIndex.get(prevIssueOf(issue, fullData));
+    const z7c = cur ? cur.z7 : null;
+    const b7c = cur ? cur.b7 : null;
+    const z7p = pre ? pre.z7 : null;
+    const b7p = pre ? pre.b7 : null;
+    const addTri = (a, b, c) => {
+      if (!a || !b || !c) return;
+      const bs = new Set(b);
+      const cs = new Set(c);
+      for (const n of a) if (bs.has(n) && cs.has(n)) pool.add(n);
+    };
+    addTri(z7c, b7c, z7p);
+    addTri(z7c, b7c, b7p);
+    addTri(b7c, z7p, b7p);
+    addTri(z7c, z7p, b7p);
+    // 四组分解容错0号码池（2026-12-24 用户口径再变更）：先720注组六用当期循环胆列胆码过滤，只留含1个或2个胆码的（含3个胆码剔除、不含胆码也不留），再滤除初筛池内已有组六号码，之后四组（智取、博众、前1期智取、前1期博众）做容错0分解，合并计数恰好出现1次的号码入池；胆码组不可用时不做胆码过滤
+    const preIss = prevIssueOf(issue, fullData);
+    const xhd = computeXunHuanDanGroup(issue);
+    const danSet = xhd && xhd.digits ? new Set(xhd.digits) : null;
+    const reduced = ZU6_ALL.filter(n => {
+      if (pool.has(n)) return false;
+      if (!danSet) return true;
+      let dc = 0;
+      for (const ch of n) if (danSet.has(Number(ch))) dc++;
+      return dc === 1 || dc === 2;
+    });
+    const fourTexts = [(decompTexts || {})[issue], (bozhongTexts || {})[issue], (decompTexts || {})[preIss], (bozhongTexts || {})[preIss]];
+    const cnt0 = new Map();
+    fourTexts.forEach(t => {
+      const g = parseDecompGroups(t || '');
+      if (!g.length) return;
+      const r = computeRongCuo(g, reduced);
+      if (!r || !r.none) return;
+      for (const n of r.none.numbers) cnt0.set(n, (cnt0.get(n) || 0) + 1);
+    });
+    for (const [n, c] of cnt0) if (c === 1) pool.add(n);
+    return [...pool].sort();
+  };
+
+  // 计算任意期号的复刻页初筛列候选池（本彩种容错7三交集口径）
   const computeChuShaiFuKeNumbers = (issue) => {
     if (!issue) return [];
-    return cached(chainCache.chushai, issue, () => {
-      const base = computeZongHeNumbers(issue);
-      const pool = new Set(base.filter(n => n[0] === n[1] || n[1] === n[2] || n[0] === n[2]));
-      BAOZI_ALL.forEach(n => pool.add(n));
-      const cur = rcJiaoIndex.get(issue);
-      const pre = rcJiaoIndex.get(prevIssueOf(issue, fullData));
-      const z7c = cur ? cur.z7 : null;
-      const b7c = cur ? cur.b7 : null;
-      const z7p = pre ? pre.z7 : null;
-      const b7p = pre ? pre.b7 : null;
-      const addTri = (a, b, c) => {
-        if (!a || !b || !c) return;
-        const bs = new Set(b);
-        const cs = new Set(c);
-        for (const n of a) if (bs.has(n) && cs.has(n)) pool.add(n);
-      };
-      addTri(z7c, b7c, z7p);
-      addTri(z7c, b7c, b7p);
-      addTri(b7c, z7p, b7p);
-      addTri(z7c, z7p, b7p);
-      // 四组分解容错0号码池（2026-12-24 用户口径再变更）：先720注组六用当期循环胆列胆码过滤，只留含1个或2个胆码的（含3个胆码剔除、不含胆码也不留），再滤除初筛池内已有组六号码，之后四组（智取、博众、前1期智取、前1期博众）做容错0分解，合并计数恰好出现1次的号码入池；胆码组不可用时不做胆码过滤
-      const preIss = prevIssueOf(issue, fullData);
-      const xhd = computeXunHuanDanGroup(issue);
-      const danSet = xhd && xhd.digits ? new Set(xhd.digits) : null;
-      const reduced = ZU6_ALL.filter(n => {
-        if (pool.has(n)) return false;
-        if (!danSet) return true;
-        let dc = 0;
-        for (const ch of n) if (danSet.has(Number(ch))) dc++;
-        return dc === 1 || dc === 2;
-      });
-      const fourTexts = [(decompTexts || {})[issue], (bozhongTexts || {})[issue], (decompTexts || {})[preIss], (bozhongTexts || {})[preIss]];
-      const cnt0 = new Map();
-      fourTexts.forEach(t => {
-        const g = parseDecompGroups(t || '');
-        if (!g.length) return;
-        const r = computeRongCuo(g, reduced);
-        if (!r || !r.none) return;
-        for (const n of r.none.numbers) cnt0.set(n, (cnt0.get(n) || 0) + 1);
-      });
-      for (const [n, c] of cnt0) if (c === 1) pool.add(n);
-      return [...pool].sort();
-    });
+    return cached(chainCache.chushai, issue, () => chushaiPoolOf(issue));
   };
 
   // 计算任意期号的次筛列候选池：当期初筛池 - 杀6-5 - 杀8-7
@@ -2219,6 +2215,7 @@ function FullDataTable({
 
   // 排列三生效分解数据（排智取分解四列用）：挂载时读取，其他页签改动本站数据时自动刷新（storage 事件）
   const [pl3Texts, setPl3Texts] = useState(loadPl3Texts);
+
   useEffect(() => {
     const onStorage = (e) => { if (!e.key || e.key === 'pl3_decompTexts' || e.key === 'pl3_bozhongTexts') setPl3Texts(loadPl3Texts()); };
     window.addEventListener('storage', onStorage);
@@ -2285,51 +2282,6 @@ function FullDataTable({
   const pl3DecompBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.decomp, decompIssues), [pl3Texts.decomp, decompIssues]);
   const pl3BozhongBoxW = useMemo(() => calcDecompBoxWidth(pl3Texts.bozhong, decompIssues), [pl3Texts.bozhong, decompIssues]);
   const pl3UnifiedBoxW = useMemo(() => Math.max(pl3DecompBoxW, pl3BozhongBoxW), [pl3DecompBoxW, pl3BozhongBoxW]);
-
-  // 组六列预测池：当期一行 8 列分解数据各自取容错5含无容错组六号码集（错0至5组），容错徽章（当期开奖对本列分解的错组数）大于5的列不参与交集（空集跳过含该列组合）；
-  //   70 种四列组合逐个求交集，统计每个号码在所有交集中的出现次数，出现最多的号码合成本期预测池（2027-01-01 用户要求，2027-01-02 用户改 V7 徽章行剔列口径；预留行无徽章八列全参与；仅分解页）
-  const zuLiuJiaoPoolCache = useMemo(() => new Map(), [displayData, decompTexts, bozhongTexts, pl3Texts, fullData, verifyMaps]);
-  const zuLiuJiaoPoolOf = (issue) => {
-    if (zuLiuJiaoPoolCache.has(issue)) return zuLiuJiaoPoolCache.get(issue);
-    const prevIssue = prevIssueOf(issue, fullData);
-    const texts = [
-      decompTexts[issue] || '',
-      bozhongTexts[issue] || '',
-      decompTexts[prevIssue] || '',
-      bozhongTexts[prevIssue] || '',
-      (pl3Texts.decomp && pl3Texts.decomp[issue]) || '',
-      (pl3Texts.bozhong && pl3Texts.bozhong[issue]) || '',
-      (pl3Texts.decomp && pl3Texts.decomp[prevIssue]) || '',
-      (pl3Texts.bozhong && pl3Texts.bozhong[prevIssue]) || '',
-    ];
-    const badgeMaps = [verifyMaps.dm, verifyMaps.bz, verifyMaps.pdm, verifyMaps.pbz, verifyMaps.p3dm, verifyMaps.p3bz, verifyMaps.p3pdm, verifyMaps.p3pbz];
-    const badges = badgeMaps.map(m => { const v = m.get(issue); return v ? v.level : undefined; });
-    const sets = texts.map((t, ci) => {
-      const g = parseDecompGroups(t);
-      if (g.length === 0) return new Set();
-      if (badges[ci] !== undefined && badges[ci] > 5) return new Set();
-      const r = computeRongCuo(g, ZU6_ALL);
-      const lv5 = r.levels && r.levels[4];
-      return new Set(lv5 ? lv5.numbers.concat(r.none.numbers) : []);
-    });
-    const occ = new Map();
-    for (const cb of ZU6_JIAO_COMBOS) {
-      const [s0, s1, s2, s3] = [sets[cb[0]], sets[cb[1]], sets[cb[2]], sets[cb[3]]];
-      if (s0.size === 0 || s1.size === 0 || s2.size === 0 || s3.size === 0) continue;
-      let arr = [...s0].filter(n => s1.has(n));
-      arr = arr.filter(n => s2.has(n));
-      arr = arr.filter(n => s3.has(n));
-      for (const n of arr) occ.set(n, (occ.get(n) || 0) + 1);
-    }
-    let pool = [];
-    if (occ.size > 0) {
-      let mx = 0;
-      occ.forEach(v => { if (v > mx) mx = v; });
-      pool = [...occ.keys()].filter(n => occ.get(n) === mx).sort();
-    }
-    zuLiuJiaoPoolCache.set(issue, pool);
-    return pool;
-  };
 
   // 渲染一个分解文本框单元格；hasData 决定白底/灰底
   const renderDecompCell = (kind, issue, title) => {
@@ -2535,9 +2487,6 @@ function FullDataTable({
                   <th style={{ borderBottom: '3px solid #a8d8ea' }}>个</th>
                   <th>和值</th>
                   <th>跨度</th>
-                  {simpleView === 'decomp' && (
-                    <th title="组六：当期一行8列分解数据（智取/博众/前1期智取/前1期博众/排字头四列）各取容错5组六号码集（错1至5组），全部70种四列组合求交集，统计每个号码出现次数，出现最多的号码合成本期预测池；点击注数复制号码，打勾=当期开奖号在池内" style={{ borderBottom: '3px solid #8e44ad' }}>组六</th>
-                  )}
                   {simpleCols.map(c => (
                     <React.Fragment key={'dcTh_' + c.kind}>
                       <th title={c.title} style={{ borderBottom: `3px solid ${thColor(c.kind)}` }}>{c.th}</th>
@@ -2567,15 +2516,6 @@ function FullDataTable({
                     <td className="number" style={{ ...digitStyle, background: '#e8f4fd' }}>{item.d3}</td>
                     <td style={{ fontWeight: 700, color: sumColor }}>{item.sum}</td>
                     <td style={{ fontWeight: 700, color: spanColor }}>{item.span}</td>
-                    {simpleView === 'decomp' && (
-                      <td style={{ padding: '2px 4px' }}>
-                        {(() => {
-                          const pool = zuLiuJiaoPoolOf(item.issue);
-                          const drawn = '' + item.d1 + item.d2 + item.d3;
-                          return pool.length > 0 ? <ClickableCount count={pool.length} hit={pool.includes(drawn)} numbers={pool} /> : <span style={{ color: '#999' }}>-</span>;
-                        })()}
-                      </td>
-                    )}
                     {simpleCols.flatMap(c => [
                       renderDecompCell(c.kind, item.issue, c.title),
                       ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, item.issue)) : []),
@@ -2598,14 +2538,6 @@ function FullDataTable({
                     <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                     <td style={{ fontWeight: 700, color: '#000' }}>-</td>
                     <td style={{ fontWeight: 700, color: '#000' }}>-</td>
-                    {simpleView === 'decomp' && (
-                      <td style={{ padding: '2px 4px', background: '#f0f8ff' }}>
-                        {(() => {
-                          const pool = zuLiuJiaoPoolOf(reservedIssue);
-                          return pool.length > 0 ? <ClickableCount count={pool.length} hit={null} numbers={pool} color="#1b5e20" /> : <span style={{ color: '#999' }}>-</span>;
-                        })()}
-                      </td>
-                    )}
                     {simpleCols.flatMap(c => [
                       renderDecompCell(c.kind, reservedIssue, c.title),
                       ...(simpleView === 'decomp' && c.kind === 'bozhong' ? PREV_DECOMP_COLS.map(p => renderPrevDecompCell(p.kind, reservedIssue)) : []),
