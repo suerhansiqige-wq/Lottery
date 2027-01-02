@@ -1060,7 +1060,7 @@ function App() {
   }
   const headerNode = (
       <header className="header" data-app-header style={{ display: IS_STATIC_HOST && window.top !== window.self ? 'none' : undefined }}>
-        <h1>福彩3D数据页</h1>
+        <h1>{viewDocTitle}</h1>
         <div style={{ flex: '1 1 0' }} />
         {/* 开奖直播：夹在标题与右侧彩种链接之间，两侧纯spacer均分余量实现居中，变窄时自动让位不重叠 */}
         <a
