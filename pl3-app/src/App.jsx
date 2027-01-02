@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { lotteryData as staticLotteryData, enrichData } from './data/lotteryDataOptimized.js'
 import decompositionData from './data/decompositionData.json'
 import bozhongData from './data/bozhongData.json'
+import duanZuZQData from './data/duanZuZQData.json'
+import duanZuBZData from './data/duanZuBZData.json'
 import { parseDecompGroups, computeRongCuo } from './utils/decompRongCuo.js'
 import { nextIssueOf, prevIssueOf } from './utils/issueRoll.js'
 import { getAddSubNumbersPro } from './utils/addSubPool.js'
@@ -29,6 +31,8 @@ function normalizeTexts(obj) {
 }
 const DECOMP_BASE = normalizeTexts(decompositionData);
 const BOZHONG_BASE = normalizeTexts(bozhongData);
+const DUANZU_ZQ_BASE = normalizeTexts(duanZuZQData);
+const DUANZU_BZ_BASE = normalizeTexts(duanZuBZData);
 
 // ============================================================
 // 【数据开关】与福彩3D 同一开关机制、同一当前取值：true = 智取/博众两列全表空白（对齐福彩3D 现状）；
@@ -39,6 +43,9 @@ const BOZHONG_BASE = normalizeTexts(bozhongData);
 const DECOMP_BLANK = false;
 const DECOMP_BASELINE = DECOMP_BLANK ? {} : DECOMP_BASE;
 const BOZHONG_BASELINE = DECOMP_BLANK ? {} : BOZHONG_BASE;
+// 断组文本磁盘基线（2027-01-02 云端 Gist 下载补全）：pl3 114期 26242 至 27003，localStorage 改动覆盖在基线之上
+const DUANZU_ZQ_BASELINE = DECOMP_BLANK ? {} : DUANZU_ZQ_BASE;
+const DUANZU_BZ_BASELINE = DECOMP_BLANK ? {} : DUANZU_BZ_BASE;
 
 function App({ forceView } = {}) {
   const [extraData, setExtraData] = useState([])
@@ -68,8 +75,8 @@ function App({ forceView } = {}) {
   });
   const [bozhongTexts, setBozhongTextsState] = useState(() => normalizeTexts({ ...BOZHONG_BASELINE, ...loadOverrides('pl3_bozhongTexts') }));
   const [lajiTexts, setLajiTextsState] = useState(() => normalizeTexts({ ...loadOverrides('pl3_lajiTexts') }));
-  const [duanZuZQTexts, setDuanZuZQTextsState] = useState(() => normalizeTexts({ ...loadOverrides('pl3_duanZuZQTexts') }));
-  const [duanZuBZTexts, setDuanZuBZTextsState] = useState(() => normalizeTexts({ ...loadOverrides('pl3_duanZuBZTexts') }));
+  const [duanZuZQTexts, setDuanZuZQTextsState] = useState(() => normalizeTexts({ ...DUANZU_ZQ_BASELINE, ...loadOverrides('pl3_duanZuZQTexts') }));
+  const [duanZuBZTexts, setDuanZuBZTextsState] = useState(() => normalizeTexts({ ...DUANZU_BZ_BASELINE, ...loadOverrides('pl3_duanZuBZTexts') }));
   // 密码保护已解除：强制清空所有锁定状态
   const emptyLockSet = useMemo(() => new Set(), []);
   const [lockedDecomp, setLockedDecompState] = useState(emptyLockSet);
@@ -465,12 +472,12 @@ function App({ forceView } = {}) {
         safeSetItem('pl3_lajiTexts', JSON.stringify(merged));
       }
       if (data.duanZuZQTexts && Object.keys(data.duanZuZQTexts).length > 0) {
-        const merged = merge({}, data.duanZuZQTexts);
+        const merged = merge(DUANZU_ZQ_BASELINE, data.duanZuZQTexts);
         setDuanZuZQTextsState(merged);
         safeSetItem('pl3_duanZuZQTexts', JSON.stringify(merged));
       }
       if (data.duanZuBZTexts && Object.keys(data.duanZuBZTexts).length > 0) {
-        const merged = merge({}, data.duanZuBZTexts);
+        const merged = merge(DUANZU_BZ_BASELINE, data.duanZuBZTexts);
         setDuanZuBZTextsState(merged);
         safeSetItem('pl3_duanZuBZTexts', JSON.stringify(merged));
       }
